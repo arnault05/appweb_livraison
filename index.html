@@ -54,10 +54,6 @@
   .small button { min-height: 50px; background: #262c35; font-size: 15px; font-weight: 600; }
   .small .ok { background: var(--done); color: #fff; }
   .disabled { opacity: .3; pointer-events: none; }
-  .codebox { border-radius: 14px; background: #1e232b; border: 2px dashed var(--sms); display: flex; flex-direction: column;
-    align-items: center; justify-content: center; min-height: 62px; }
-  .codebox small { color: var(--mute); font-size: 12px; }
-  .codebox b { font-size: 22px; letter-spacing: .08em; color: var(--sms); }
   .b-take { background: rgba(242,182,50,.18); color: var(--sms); }
   .home { border-color: var(--call); }
   .home input { width: 100%; font: inherit; font-size: 34px; font-weight: 800; text-align: center; color: var(--txt);
@@ -197,7 +193,7 @@ async function readTicket(id) {
     Object.assign(it, {
       nom: d.nom, telephone: d.telephone, numero: d.numero, appartement: d.appartement, rue: d.rue,
       code_postal: d.code_postal, ville: d.ville, paiement: d.paiement || 'inconnu', montant: d.montant,
-      monnaie: d.monnaie, notes: d.notes, canal: d.canal || 'direct', code_takeaway: d.code_takeaway, commande: d.numero_commande, confiance: d.confiance || 'haute',
+      monnaie: d.monnaie, notes: d.notes, canal: d.canal || 'direct', commande: d.numero_commande, confiance: d.confiance || 'haute',
       state: 'ok'
     });
     delete photos[id];
@@ -268,10 +264,10 @@ function cardHTML(it, n) {
     <div class="grid">
       <a class="btn waze ${noAddr}" href="https://waze.com/ul?q=${enc}&navigate=yes">Waze</a>
       <a class="btn maps ${noAddr}" href="https://maps.apple.com/?daddr=${enc}&dirflg=d">Plans</a>
-      <a class="btn call ${noTel}" href="tel:${tel}">${it.canal === 'takeaway' ? 'Appeler Takeaway' : 'Appeler'}</a>
       ${it.canal === 'takeaway'
-        ? `<div class="codebox"><small>Code à taper</small><b>${esc(it.code_takeaway || '—')}</b></div>`
-        : `<a class="btn sms ${noTel}" href="sms:${tel}&body=${encodeURIComponent(SMS_TEXT)}">SMS « là »</a>`}
+        ? `<a class="btn call ${noTel}" style="grid-column:1 / -1" href="tel:${tel}">Appeler Takeaway</a>`
+        : `<a class="btn call ${noTel}" href="tel:${tel}">Appeler</a>
+           <a class="btn sms ${noTel}" href="sms:${tel}&body=${encodeURIComponent(SMS_TEXT)}">SMS « là »</a>`}
     </div>
     <div class="small">
       <button data-a="copy" data-id="${it.id}" class="${noAddr}">Copier adresse</button>
@@ -298,13 +294,10 @@ function cardHTML(it, n) {
           ${['paye', 'cb', 'especes', 'inconnu'].map(p => `<option value="${p}" ${it.paiement === p ? 'selected' : ''}>${{ paye: 'Payé en ligne', cb: 'Carte (CB)', especes: 'Espèces', inconnu: 'Inconnu' }[p]}</option>`).join('')}
         </select></div>
       </div>
-      <div class="two">
-        <div><label>Canal</label><select data-f="canal">
-          <option value="direct" ${it.canal !== 'takeaway' ? 'selected' : ''}>Direct</option>
-          <option value="takeaway" ${it.canal === 'takeaway' ? 'selected' : ''}>Takeaway</option>
-        </select></div>
-        <div><label>Code Takeaway</label><input data-f="code_takeaway" inputmode="numeric" value="${esc(it.code_takeaway)}"></div>
-      </div>
+      <label>Canal</label><select data-f="canal">
+        <option value="direct" ${it.canal !== 'takeaway' ? 'selected' : ''}>Direct</option>
+        <option value="takeaway" ${it.canal === 'takeaway' ? 'selected' : ''}>Takeaway</option>
+      </select>
       <label>Notes</label><input data-f="notes" value="${esc(it.notes)}">
       <div class="small" style="grid-template-columns:1fr 1fr">
         <button data-a="del" data-id="${it.id}">Supprimer</button>
