@@ -76,3 +76,6 @@ grant update (retour_eta, retour_min, retour_at) on public.staff to anon;
 
 -- 8. Stats : journal anonyme public.stats_log (rempli par le déclencheur trg_log_livraison) + vue public.stats_soirees.
 --    Aucune donnée client n'y est copiée. Voir la migration « stats_livreurs ».
+
+-- 9. Notifications : table public.push_subs + fonctions get_vapid_public, save_push_sub, push_config, push_targets, push_drop
+--    et fonction serveur « notify » (Supabase Edge Function). Les clés VAPID sont dans private.config (jamais dans ce dépôt).

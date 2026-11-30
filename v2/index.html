@@ -88,6 +88,11 @@
   .assign { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
   .line { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
   .line:first-of-type { border-top: 0; }
+  .line { flex-wrap: wrap; }
+  .acts { display: flex; gap: 6px; margin-left: auto; }
+  .line .who { min-width: 62%; }
+  .line .st { margin-right: auto; }
+  .mini.arrow { width: 36px; padding: 0; }
   .line .who { font-size: 15px; }
   .st { font: 500 12px var(--mono); padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
   .st-attribuee { background: var(--blue-l); color: var(--blue); }
@@ -302,7 +307,7 @@ let pending = [];         // tickets en cours de lecture sur CE téléphone
 const photos = {};        // photos compressées, en mémoire seulement
 const openEdits = new Set();
 // desk : groupe de commandes en préparation (gardé sur le téléphone)
-let group = (() => { try { return JSON.parse(localStorage.getItem('v2_group')) || { livreur: '', ids: [] }; } catch (e) { return { livreur: '', ids: [] }; } })();
+let group = (() => { try { return JSON.parse(localStorage.getItem('v2_group')) || { livreur: '', ids: [], target: null }; } catch (e) { return { livreur: '', ids: [] }; } })();
 const saveGroup = () => localStorage.setItem('v2_group', JSON.stringify(group));
 let loginRole = 'livreur';
 let dirty = false;
@@ -353,6 +358,7 @@ async function refresh() {
     ]);
     staff = s; rows = d;
     banner('');
+    checkNewTour();
     requestRender();
   } catch (e) { banner('Connexion difficile, nouvel essai…'); }
 }
@@ -551,7 +557,7 @@ function renderDriver() {
   $('count').textContent = back ? 'Retour au shop' : finished ? `Tournée ${cur} terminée`
     : cur !== null ? `Tournée ${cur} · ${todo.length} à livrer` : 'Pas de tournée en cours';
   const shopBtn = `<div class="grid" style="grid-template-columns:1fr"><a class="btn waze" href="https://waze.com/ul?q=${encodeURIComponent(SHOP_ADDRESS)}&navigate=yes">Waze vers le shop</a></div>`;
-  let h = pendingCards();
+  let h = pushCard() + pendingCards();
   if (back) {
     const m = minsLeft(rec.retour_eta);
     h += `<div class="card home">
@@ -593,7 +599,7 @@ function renderDriver() {
 function deskCard(it) {
   const i = group.ids.indexOf(it.id);
   return `<div class="card ${i >= 0 ? 'ingroup' : ''}">
-    ${header(it, i >= 0 ? `<div class="num"><small>Sac</small><b>${i + 1}</b></div>` : '')}
+    ${header(it, i >= 0 ? `<div class="num"><small>Sac</small><b>${groupBase() + i + 1}</b></div>` : '')}
     ${badges(it)}
     <div class="small">
       <button data-a="edit" data-id="${it.id}">Modifier / note</button>
@@ -604,21 +610,41 @@ function deskCard(it) {
     </div>
     ${editForm(it)}</div>`;
 }
+const ICON_UP = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', ICON_DN = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// tournées encore ouvertes d'un livreur (pas encore clôturées), où la desk peut rajouter un sac
+function openTours(nom) {
+  return [...new Set(rows.filter(r => r.livreur === nom && r.statut === 'attribuee').map(r => r.tournee || 0))].sort((a, b) => a - b);
+}
+function groupTarget() {   // null = nouvelle tournée, sinon n° d'une tournée déjà envoyée
+  return group.livreur && group.target && openTours(group.livreur).includes(group.target) ? group.target : null;
+}
+function groupBase() {
+  const t = groupTarget(); if (t === null) return 0;
+  const s = tourRows(group.livreur, t).map(r => r.sac || 0); return s.length ? Math.max(...s) : 0;
+}
 function groupBox(pool) {
   const items = group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
   const first = group.livreur ? group.livreur.split(' ')[0] : '';
   const nextT = group.livreur ? maxTour(group.livreur) + 1 : null;
-  const busy = group.livreur && !isReturning(staffRec(group.livreur)) ? currentTour(group.livreur) : null;
+  const target = groupTarget(), base = groupBase(), open = group.livreur ? openTours(group.livreur) : [];
+  const busy = target === null && group.livreur && !isReturning(staffRec(group.livreur)) ? currentTour(group.livreur) : null;
   return `<div class="card group">
-    <div class="name">Prochaine tournée${nextT ? ' · ' + esc(first) + ' tournée ' + nextT : ''}</div>
+    <div class="name">${target !== null ? esc(first) + ' · ajout à la tournée ' + target : 'Prochaine tournée' + (nextT ? ' · ' + esc(first) + ' tournée ' + nextT : '')}</div>
     <div class="muted">Ajoute les commandes dans l'ordre des sacs (1, 2, 3…), choisis le livreur, puis envoie la tournée d'un coup. Tu peux la préparer pendant qu'il est encore en route.</div>
     <label>Livreur</label>
     <button class="picker" data-a="pickGroupDriver">${group.livreur ? `<span>${esc(group.livreur)}</span>` : '<span class="ph">Choisir…</span>'}${CHEV}</button>
+    ${open.length ? `<label>Où mettre ces commandes ?</label>
+      <div class="chips" style="flex-wrap:wrap">
+        <button data-a="gTarget" data-v="" class="${target === null ? 'on' : ''}">Nouvelle tournée ${nextT}</button>
+        ${open.map(t => `<button data-a="gTarget" data-v="${t}" class="${target === t ? 'on' : ''}">Ajouter à la tournée ${t}</button>`).join('')}
+      </div>` : ''}
     ${busy !== null ? `<div class="muted" style="margin-top:6px">${esc(first)} est encore en tournée ${busy} : il verra celle-ci quand il rentrera au shop.</div>` : ''}
-    ${items.length ? items.map((r, i) => `<div class="line"><div class="who"><b>Sac ${i + 1}</b> · ${esc(r.nom || 'Client')} · ${esc(shortAddress(r))}</div>${r.commande ? `<span class="cmdmini">#${esc(r.commande)}</span>` : ''}</div>`).join('')
+    ${target !== null ? `<div class="muted" style="margin-top:6px">Les sacs déjà envoyés gardent leur numéro (1 à ${base}). Tu pourras changer l'ordre ensuite dans « Livreurs ».</div>` : ''}
+    ${items.length ? items.map((r, i) => `<div class="line"><div class="who"><b>Sac ${base + i + 1}</b> · ${esc(r.nom || 'Client')} · ${esc(shortAddress(r))}</div>${r.commande ? `<span class="cmdmini">#${esc(r.commande)}</span>` : ''}
+        <div class="acts"><button class="mini arrow ${i ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="-1" aria-label="Monter">${ICON_UP}</button><button class="mini arrow ${i < items.length - 1 ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="1" aria-label="Descendre">${ICON_DN}</button></div></div>`).join('')
       : '<div class="muted" style="margin-top:10px">Aucune commande dans la tournée. Touche « Ajouter à la tournée » sur les tickets ci-dessous.</div>'}
     <button class="primary" style="margin-top:12px;min-height:56px" data-a="sendGroup" ${group.livreur && items.length ? '' : 'disabled'}>
-      ${items.length ? `Envoyer la tournée (${items.length} sac${items.length > 1 ? 's' : ''})${first ? ' à ' + esc(first) : ''}` : 'Envoyer la tournée'}</button>
+      ${items.length ? (target !== null ? `Ajouter ${items.length} sac${items.length > 1 ? 's' : ''} à la tournée ${target}` : `Envoyer la tournée (${items.length} sac${items.length > 1 ? 's' : ''})${first ? ' à ' + esc(first) : ''}`) : 'Envoyer la tournée'}</button>
     ${items.length ? '<div class="small" style="grid-template-columns:1fr"><button data-a="clearGroup">Vider la tournée</button></div>' : ''}
   </div>`;
 }
@@ -656,7 +682,10 @@ function renderDesk() {
         <div class="who"><b>T${esc(r.tournee ?? '?')} · Sac ${esc(r.sac ?? '?')}</b> · ${esc(shortAddress(r))}</div>
         ${r.commande ? `<span class="cmdmini">#${esc(r.commande)}</span>` : ''}
         <span class="st st-${r.statut}">${r.statut === 'livree' ? 'Livré' : ((r.tournee || 0) > cur || ret ? 'Prête' : 'En route')}</span>
-        ${r.statut === 'attribuee' ? `<button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button>` : ''}
+        ${r.statut === 'attribuee' ? `<div class="acts">
+          <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="-1" aria-label="Monter">${ICON_UP}</button>
+          <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="1" aria-label="Descendre">${ICON_DN}</button>
+          <button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button></div>` : ''}
       </div>`).join('')}</div>`;
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
   $('list').innerHTML = h;
@@ -796,6 +825,59 @@ function renderInner() {
   me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
 }
 
+// ================= Notifications côté livreur =================
+const PUSH_KEY = 'v2_push';
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isStandalone = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function pushCard() {
+  if (me.role !== 'livreur' || localStorage.getItem(PUSH_KEY) === me.nom || localStorage.getItem('v2_push_skip')) return '';
+  if (!pushSupported()) {
+    return isStandalone() ? '' : `<div class="card" data-key="push"><div class="name">Recevoir une notification à chaque tournée</div>
+      <div class="muted" style="margin-top:4px">Ajoute d'abord Livro à ton écran d'accueil (Safari → Partager → « Sur l'écran d'accueil »), puis ouvre-le depuis l'icône.</div>
+      <div class="small" style="grid-template-columns:1fr"><button data-a="pushSkip">Plus tard</button></div></div>`;
+  }
+  return `<div class="card" data-key="push"><div class="name">Recevoir une notification à chaque tournée</div>
+    <div class="muted" style="margin-top:4px">Ton téléphone sonne quand la desk t'envoie une tournée, même si l'app est fermée.</div>
+    <button class="primary" style="margin-top:12px;min-height:52px" data-a="pushOn">Activer les notifications</button>
+    <div class="small" style="grid-template-columns:1fr"><button data-a="pushSkip">Plus tard</button></div></div>`;
+}
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function enablePush() {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('refus');
+  const reg = await navigator.serviceWorker.register('sw.js');
+  await navigator.serviceWorker.ready;
+  const key = await api('rpc/get_vapid_public', { method: 'POST', body: {} });
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+  const j = sub.toJSON();
+  await api('rpc/save_push_sub', { method: 'POST', body: { p_livreur: me.nom, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth } });
+  localStorage.setItem(PUSH_KEY, me.nom);
+  await fetch(SUPABASE_URL + '/functions/v1/notify', { method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'x-team-code': localStorage.getItem(CODE_KEY) || '', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ livreur: me.nom, test: true }) });
+}
+// quand l'app est ouverte : petit message dès qu'une nouvelle tournée arrive
+let knownMine = null;
+function checkNewTour() {
+  if (!me || me.role !== 'livreur') return;
+  const mine = rows.filter(r => r.livreur === me.nom && r.statut === 'attribuee').map(r => r.id);
+  if (knownMine) {
+    const fresh = mine.filter(id => !knownMine.has(id) && !rows.find(r => r.id === id && r.cree_par === me.nom));
+    if (fresh.length) { toast(fresh.length > 1 ? fresh.length + ' nouveaux sacs pour toi' : 'Nouveau sac pour toi'); if (navigator.vibrate) navigator.vibrate([120, 60, 120]); }
+  }
+  knownMine = new Set(mine);
+}
+
+// ================= Notification au livreur (Web Push) =================
+async function notifyDriver(livreur, tournee, n, ajout) {
+  try {
+    await fetch(SUPABASE_URL + '/functions/v1/notify', { method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'x-team-code': localStorage.getItem(CODE_KEY) || '', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ livreur, tournee, n, ajout }) });
+  } catch (e) { /* la notification est un bonus : l'envoi de la tournée a déjà réussi */ }
+}
+
 // ================= Liste de choix (style liste blanche) =================
 const CHEV = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHECK = '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -827,6 +909,12 @@ document.addEventListener('click', async e => {
   try {
     switch (b.dataset.a) {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
+      case 'pushSkip': localStorage.setItem('v2_push_skip', '1'); render(); break;
+      case 'pushOn':
+        b.disabled = true; b.textContent = 'Activation…';
+        try { await enablePush(); render(); toast('Notifications activées'); }
+        catch (err) { render(); toast(err.message === 'refus' ? 'Autorise les notifications dans Réglages → Notifications → Livro' : 'Activation impossible, réessaie'); }
+        break;
       case 'aeOpen': adminEdit = b.dataset.k; render(); break;
       case 'aeCancel': adminEdit = null; render(); break;
       case 'aeRole': b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
@@ -916,15 +1004,31 @@ document.addEventListener('click', async e => {
       case 'ungroup': group.ids = group.ids.filter(x => x !== id); saveGroup(); render(); break;
       case 'clearGroup': group.ids = []; saveGroup(); render(); break;
       case 'pickGroupDriver':
-        openPicker(b, namesFor('livreur'), group.livreur, v => { group.livreur = v; saveGroup(); render(); });
+        openPicker(b, namesFor('livreur'), group.livreur, v => { group.livreur = v; group.target = null; saveGroup(); render(); });
         break;
+      case 'gTarget': group.target = b.dataset.v ? +b.dataset.v : null; saveGroup(); render(); break;
+      case 'gMove': {
+        const i = +b.dataset.i, j = i + +b.dataset.d;
+        const ids = group.ids.filter(id => rows.some(r => r.id === id && r.statut === 'a_attribuer'));
+        if (j < 0 || j >= ids.length) break;
+        [ids[i], ids[j]] = [ids[j], ids[i]]; group.ids = ids; saveGroup(); render(); break;
+      }
+      case 'swapSac': {   // tournée déjà envoyée : échanger avec le sac voisin
+        const r = rows.find(x => x.id === id); if (!r) break;
+        const list = tourRows(r.livreur, r.tournee || 0).sort((a, c) => (a.sac || 0) - (c.sac || 0));
+        const k = list.findIndex(x => x.id === id), o = list[k + +b.dataset.d]; if (!o) break;
+        const sa = r.sac, sb = o.sac;
+        await Promise.all([patch(r.id, { sac: sb }), patch(o.id, { sac: sa })]); render(); toast('Ordre modifié'); break;
+      }
       case 'sendGroup': {
         if (!group.livreur || !group.ids.length) break;
-        const who = group.livreur, ids = [...group.ids], tour = maxTour(who) + 1;
+        const who = group.livreur, ids = [...group.ids], target = groupTarget(), base = groupBase();
+        const tour = target !== null ? target : maxTour(who) + 1;
         b.disabled = true; b.textContent = 'Envoi…';
-        await Promise.all(ids.map((gid, i) => patch(gid, { livreur: who, tournee: tour, sac: i + 1, statut: 'attribuee' })));
-        group = { livreur: '', ids: [] }; saveGroup(); render();
-        toast('Tournée ' + tour + ' envoyée à ' + who.split(' ')[0]);
+        await Promise.all(ids.map((gid, i) => patch(gid, { livreur: who, tournee: tour, sac: base + i + 1, statut: 'attribuee' })));
+        group = { livreur: '', ids: [], target: null }; saveGroup(); render();
+        notifyDriver(who, tour, ids.length, target !== null);
+        toast(target !== null ? ids.length + ' sac' + (ids.length > 1 ? 's' : '') + ' ajouté' + (ids.length > 1 ? 's' : '') + ' à la tournée ' + tour : 'Tournée ' + tour + ' envoyée à ' + who.split(' ')[0]);
         break;
       }
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
@@ -948,7 +1052,7 @@ $('statsBtn').onclick = async () => {
   try { await loadStats(); statsMode = true; statsPeriod = 'soir'; resetAnimations(); render(); window.scrollTo(0, 0); }
   catch (e) { toast('Stats indisponibles, réessaie'); }
 };
-$('switchBtn').onclick = () => { statsMode = false; localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); me = null; openLogin(); };
+$('switchBtn').onclick = () => { statsMode = false; knownMine = null; localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); me = null; openLogin(); };
 $('adminLink').onclick = () => { $('adminBox').classList.toggle('hidden'); $('adminCode').focus(); };
 $('adminEnter').onclick = async () => {
   const c = $('adminCode').value.trim().toUpperCase(); if (!c) return;
@@ -1023,6 +1127,7 @@ function start() {
   try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { me = null; }
   if (!me) return openLogin();
   show('vApp'); render(); refresh();
+  if (pushSupported() && localStorage.getItem(PUSH_KEY)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 setInterval(() => { if (me && document.visibilityState === 'visible') refresh(); }, POLL_MS);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me) refresh(); });
