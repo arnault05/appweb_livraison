@@ -53,3 +53,11 @@ create extension if not exists pg_cron;
 select cron.unschedule(jobid) from cron.job where jobname = 'purge_livraisons';
 select cron.schedule('purge_livraisons', '0 3 * * *',
   $$delete from public.deliveries where created_at < now() - interval '6 hours'$$);
+
+-- 6. Tournées et retour au shop (ajouté ensuite)
+alter table public.deliveries add column if not exists tournee int;
+alter table public.staff add column if not exists retour_eta timestamptz;
+alter table public.staff add column if not exists retour_min int;
+alter table public.staff add column if not exists retour_at timestamptz;
+select cron.schedule('reset_retours', '5 3 * * *',
+  $$update public.staff set retour_eta = null, retour_min = null, retour_at = null$$);
