@@ -91,6 +91,15 @@
   .mini { min-height: 36px !important; padding: 0 10px; font-size: 13px !important; background: var(--soft); border-radius: 10px; }
   .home { border: 2px solid var(--call); }
   .group { border: 2px solid var(--txt); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+  .tile small { display: block; color: var(--mute); font-size: 13px; font-weight: 600; }
+  .tile b { display: block; font-size: 32px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .tile span { color: var(--mute); font-size: 13px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .tbl th { text-align: left; color: var(--mute); font-size: 12px; font-weight: 700; text-transform: uppercase; padding: 6px 4px; }
+  .tbl td { padding: 10px 4px; border-top: 1px solid var(--line); }
+  .tbl .r { text-align: right; }
   .eta { font-size: 34px; font-weight: 800; margin-top: 6px; }
   .etaDesk { color: var(--paye); font-weight: 800; font-size: 18px; }
   .etaDesk small { font-weight: 600; font-size: 14px; }
@@ -177,7 +186,10 @@
       <h1 id="hello"></h1>
       <div class="muted" id="count"></div>
     </div>
-    <button class="ghost" style="min-height:40px" id="switchBtn">Changer</button>
+    <div style="display:flex;gap:8px">
+      <button class="ghost" style="min-height:40px" id="statsBtn">Stats</button>
+      <button class="ghost" style="min-height:40px" id="switchBtn">Changer</button>
+    </div>
   </header>
 
   <div id="scanZone">
@@ -610,9 +622,73 @@ const capName = v => v.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu,
 const rpc = (fn, args) => api('rpc/' + fn, { method: 'POST', body: Object.assign({ p_code: localStorage.getItem(ADMIN_KEY) || '' }, args) });
 async function reloadStaff() { staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at&order=nom.asc'); }
 
+// ================= Stats (journal anonyme, sans données client) =================
+let statsMode = false, statsData = [], statsPeriod = 'soir';
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const soireeNow = () => new Date(Date.now() - 6 * 3600 * 1000);       // après minuit, ça compte encore pour la soirée d'avant
+function periodStart(p) {
+  const d = soireeNow(); d.setHours(12, 0, 0, 0);
+  if (p === 'semaine') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   // lundi
+  if (p === 'mois') d.setDate(1);
+  if (p === 'tout') d.setDate(d.getDate() - 120);
+  return ymd(d);
+}
+async function loadStats() {
+  const since = new Date(); since.setDate(since.getDate() - 125);
+  let q = 'stats_soirees?select=*&order=soiree.desc&soiree=gte.' + ymd(since);
+  if (me.role === 'livreur') q += '&livreur=eq.' + encodeURIComponent(me.nom);
+  statsData = await api(q) || [];
+}
+function agg(list) {
+  const a = { livraisons: 0, tournees: 0, soirees: new Set(), especes: 0, cb: 0 };
+  list.forEach(r => { a.livraisons += r.livraisons; a.tournees += r.tournees; a.soirees.add(r.soiree); a.especes += +r.especes; a.cb += +r.cb; });
+  a.nbSoirees = a.soirees.size; return a;
+}
+const fmt1 = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
+const dayLabel = d => new Date(d + 'T12:00').toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+function renderStats() {
+  const solo = me.role === 'livreur';
+  const from = periodStart(statsPeriod);
+  const list = statsData.filter(r => r.soiree >= from);
+  const a = agg(list);
+  const labels = { soir: 'Ce soir', semaine: 'Cette semaine', mois: 'Ce mois', tout: '4 derniers mois' };
+  $('count').textContent = (solo ? 'Mes stats' : 'Stats de l\'équipe') + ' · ' + labels[statsPeriod];
+  let h = `<div class="chips">${Object.keys(labels).map(k => `<button data-a="statsPeriod" data-v="${k}" class="${k === statsPeriod ? 'on' : ''}" style="font-size:14px">${{ soir: 'Soir', semaine: 'Semaine', mois: 'Mois', tout: '4 mois' }[k]}</button>`).join('')}</div>`;
+  const tile = (l, v, sub) => `<div class="tile"><small>${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+  h += `<div class="tiles">
+    ${tile('Livraisons', a.livraisons)}
+    ${tile('Tournées', a.tournees)}
+    ${statsPeriod === 'soir'
+      ? tile('Sacs par tournée', a.tournees ? fmt1(a.livraisons / a.tournees) : '–')
+      : tile('Soirées', a.nbSoirees)}
+    ${statsPeriod === 'soir'
+      ? tile('Encaissé', euro(a.especes + a.cb) || '0,00 €', `Espèces ${euro(a.especes) || '0,00 €'} · CB ${euro(a.cb) || '0,00 €'}`)
+      : tile('Par soirée', a.nbSoirees ? fmt1(a.livraisons / a.nbSoirees) : '–', 'livraisons en moyenne')}
+  </div>`;
+  if (!solo) {
+    const by = {};
+    list.forEach(r => (by[r.livreur] = by[r.livreur] || []).push(r));
+    const ranking = Object.entries(by).map(([n, l]) => [n, agg(l)]).sort((x, y) => y[1].livraisons - x[1].livraisons);
+    h += `<h2>Par livreur</h2><div class="card"><table class="tbl"><tr><th>Livreur</th><th class="r">Livr.</th><th class="r">Tourn.</th><th class="r">Soirées</th></tr>
+      ${ranking.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="r"><b>${x.livraisons}</b></td><td class="r">${x.tournees}</td><td class="r">${x.nbSoirees}</td></tr>`).join('')
+        || '<tr><td colspan="4" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>`;
+  }
+  const days = {};
+  list.forEach(r => { const d = days[r.soiree] = days[r.soiree] || { l: 0, t: 0, a: r.premiere, z: r.derniere };
+    d.l += r.livraisons; d.t += r.tournees; if (r.premiere < d.a) d.a = r.premiere; if (r.derniere > d.z) d.z = r.derniere; });
+  const dk = Object.keys(days).sort().reverse();
+  h += `<h2>Par soirée</h2><div class="card"><table class="tbl"><tr><th>Soirée</th><th class="r">Livr.</th><th class="r">Tourn.</th><th class="r">Horaires</th></tr>
+    ${dk.map(d => `<tr><td>${dayLabel(d)}</td><td class="r"><b>${days[d].l}</b></td><td class="r">${days[d].t}</td><td class="r">${hhmm(days[d].a)}–${hhmm(days[d].z)}</td></tr>`).join('')
+      || '<tr><td colspan="4" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>
+    <div class="muted" style="margin-top:10px">Les stats ne gardent aucune donnée client : seulement qui a livré, quand, et le type de paiement.</div>`;
+  $('list').innerHTML = h;
+}
+
 function render() {
   dirty = false;
   if (!me) return;
+  $('statsBtn').textContent = statsMode ? 'Retour' : 'Stats';
+  if (statsMode) { $('scanZone').classList.add('hidden'); $('hello').textContent = 'Stats'; return renderStats(); }
   $('scanZone').classList.toggle('hidden', me.role === 'admin');
   $('hello').textContent = me.role === 'admin' ? 'Admin' : (me.role === 'desk' ? 'Desk · ' : '') + me.nom.split(' ')[0];
   me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
@@ -646,6 +722,7 @@ document.addEventListener('click', async e => {
   const id = b.dataset.id, it = rows.find(x => x.id === id), lid = b.dataset.lid;
   try {
     switch (b.dataset.a) {
+      case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
       case 'aeOpen': adminEdit = b.dataset.k; render(); break;
       case 'aeCancel': adminEdit = null; render(); break;
       case 'aeRole': b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
@@ -757,7 +834,12 @@ $('galBtn').onclick = () => $('galInput').click();
 $('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('manBtn').onclick = addManual;
-$('switchBtn').onclick = () => { localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); me = null; openLogin(); };
+$('statsBtn').onclick = async () => {
+  if (statsMode) { statsMode = false; render(); window.scrollTo(0, 0); return; }
+  try { await loadStats(); statsMode = true; statsPeriod = 'soir'; render(); window.scrollTo(0, 0); }
+  catch (e) { toast('Stats indisponibles, réessaie'); }
+};
+$('switchBtn').onclick = () => { statsMode = false; localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); me = null; openLogin(); };
 $('adminLink').onclick = () => { $('adminBox').classList.toggle('hidden'); $('adminCode').focus(); };
 $('adminEnter').onclick = async () => {
   const c = $('adminCode').value.trim().toUpperCase(); if (!c) return;

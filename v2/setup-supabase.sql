@@ -73,3 +73,6 @@ language sql stable security definer set search_path = '' as $$
 revoke delete, update on public.staff from anon;
 grant update (retour_eta, retour_min, retour_at) on public.staff to anon;
 -- + fonctions admin_check, admin_delete_staff, admin_update_staff, admin_reset_soiree (voir migration « admin_profiles »)
+
+-- 8. Stats : journal anonyme public.stats_log (rempli par le déclencheur trg_log_livraison) + vue public.stats_soirees.
+--    Aucune donnée client n'y est copiée. Voir la migration « stats_livreurs ».
