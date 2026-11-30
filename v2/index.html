@@ -127,8 +127,12 @@
     <select id="nameSelect"></select>
     <button class="ghost" style="width:100%;margin-top:8px" id="newBtn">Je suis nouveau</button>
     <div id="newBox" class="hidden">
-      <label>Prénom et nom</label>
-      <input id="newName" autocomplete="off" placeholder="ex. Arnault Lambillotte">
+      <div class="two" style="grid-template-columns:1fr 1fr">
+        <div><label>Prénom</label>
+          <input id="newFirst" name="given-name" autocomplete="given-name" autocapitalize="words" autocorrect="off" placeholder="Jean"></div>
+        <div><label>Nom</label>
+          <input id="newLast" name="family-name" autocomplete="family-name" autocapitalize="words" autocorrect="off" placeholder="Dupont"></div>
+      </div>
       <button class="ghost" style="width:100%;margin-top:8px" id="newSave">Ajouter mon nom</button>
     </div>
     <button class="primary" style="margin-top:14px" id="loginBtn">C'est moi</button>
@@ -540,14 +544,16 @@ document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => {
   loginRole = b.dataset.role;
   document.querySelectorAll('[data-role]').forEach(x => x.classList.toggle('on', x === b));
 });
-$('newBtn').onclick = () => { $('newBox').classList.toggle('hidden'); $('newName').focus(); };
+$('newBtn').onclick = () => { $('newBox').classList.toggle('hidden'); $('newFirst').focus(); };
 $('newSave').onclick = async () => {
-  const nom = $('newName').value.trim().replace(/\s+/g, ' ');
-  if (nom.length < 2) return toast('Écris ton prénom et ton nom');
+  const cap = v => v.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  const first = cap($('newFirst').value), last = cap($('newLast').value);
+  if (!first || !last) return toast('Écris ton prénom et ton nom');
+  const nom = first + ' ' + last;
   try {
     if (!staff.includes(nom)) await api('staff', { method: 'POST', body: { nom } });
     staff = (await api('staff?select=nom&order=nom.asc')).map(x => x.nom);
-    fillNames(nom); $('newBox').classList.add('hidden'); $('newName').value = ''; toast('Nom ajouté');
+    fillNames(nom); $('newBox').classList.add('hidden'); $('newFirst').value = ''; $('newLast').value = ''; toast('Nom ajouté');
   } catch (e) { toast("Impossible d'ajouter le nom"); }
 };
 $('loginBtn').onclick = () => {
