@@ -197,7 +197,11 @@
   .modal.closing { animation: fadeOut .18s forwards; }
   .modal.closing .sheet { animation: sheetOut .18s ease forwards; }
   .eyebrow { display: inline-block; font: 500 12px var(--mono); color: var(--blue); background: var(--blue-l); padding: 5px 10px; border-radius: 999px; }
-  .tipLogos { display: flex; gap: 12px; margin: 16px 0 4px; }
+  .tipShot { position: relative; margin-top: 14px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
+  .tipShot img { display: block; width: 100%; height: auto; }
+  .tipShot span { position: absolute; left: 10px; bottom: 10px; font: 500 11px var(--mono); background: rgba(255,255,255,.92); padding: 4px 8px; border-radius: 999px; }
+  .tipLogos { display: flex; gap: 12px; margin: 14px 0 4px; }
+  .modal .sheet { max-height: calc(100vh - 40px); overflow-y: auto; }
   .tipLogos img { width: 52px; height: 52px; }
   .tipText { font-size: 16px; line-height: 1.45; margin: 10px 0 0; }
   @keyframes sheetIn { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
@@ -298,7 +302,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tipTitle" style="text-align:left">
     <div class="eyebrow">Astuce · plus d'efficacité</div>
     <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Trouve la bonne maison du premier coup</div>
-    <div class="tipLogos"><img src="logos/plans.png?v=1" alt="Plans"><img src="logos/gmaps.png?v=1" alt="Google Maps"></div>
+    <div class="tipShot"><img src="logos/vue3d.jpg?v=1" alt="Vue de la carte avec les maisons en 3D"><span>Vue 3D dans Plans</span></div>
     <p class="tipText">Pour aller chez le client, lance <b>Plans</b> ou <b>Google Maps</b> : à l'approche de l'adresse, les <b>maisons s'affichent en 3D</b> sur la carte. Tu vois tout de suite à quoi ressemble la rue et quelle maison est la bonne, même la nuit.</p>
     <p class="tipText muted">Choisis ton app <b>avant de démarrer</b>. Si tu préfères Waze pour les radars, garde-le : ne change jamais d'app en roulant, arrête-toi d'abord.</p>
     <button class="primary" style="margin-top:14px" id="tipOk">Compris</button>
