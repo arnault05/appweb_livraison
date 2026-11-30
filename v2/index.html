@@ -162,6 +162,12 @@
     </div>
     <button class="primary" style="margin-top:14px" id="loginBtn">C'est moi</button>
   </div>
+  <button class="ghost" style="width:100%;margin-top:14px;border:0;background:transparent" id="adminLink">Accès admin</button>
+  <div class="card hidden" id="adminBox">
+    <div class="name">Code admin</div>
+    <input id="adminCode" style="margin-top:10px" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code admin">
+    <button class="primary" style="margin-top:10px" id="adminEnter">Entrer</button>
+  </div>
 </section>
 
 <!-- ===== Application ===== -->
@@ -174,10 +180,12 @@
     <button class="ghost" style="min-height:40px" id="switchBtn">Changer</button>
   </header>
 
+  <div id="scanZone">
   <button class="btn primary" id="camBtn">Photographier un ticket</button>
   <div class="row">
     <button class="ghost" id="galBtn">Depuis la galerie</button>
     <button class="ghost" id="manBtn">Ajouter à la main</button>
+  </div>
   </div>
   <input type="file" id="camInput" accept="image/*" capture="environment">
   <input type="file" id="galInput" accept="image/*" multiple>
@@ -239,7 +247,8 @@ async function api(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined
   });
   if (!res.ok) throw new Error('Serveur : ' + res.status + ' ' + (await res.text()).slice(0, 120));
-  return res.status === 204 ? null : res.json();
+  const txt = await res.text();
+  return txt ? JSON.parse(txt) : null;
 }
 const since = () => new Date(Date.now() - 12 * 3600 * 1000).toISOString();
 
@@ -262,6 +271,7 @@ async function patch(id, fields) {
 
 // ne pas redessiner pendant qu'on tape
 function requestRender() {
+  if (me && me.role === 'admin' && (adminEdit || ($('anFirst') && ($('anFirst').value || $('anLast').value)))) { dirty = true; return; }
   const a = document.activeElement;
   if (openEdits.size || (a && a.matches && a.matches('#list input, #list select'))) { dirty = true; return; }
   render();
@@ -562,11 +572,50 @@ function renderDesk() {
   $('list').innerHTML = h;
 }
 
+// ================= Rendu : admin =================
+const ADMIN_KEY = 'v2_admin';
+let adminEdit = null;      // 'nom|role' du profil en cours de modification
+function adminRow(x) {
+  const key = x.nom + '|' + x.role;
+  if (adminEdit === key) return `<div class="line" style="display:block">
+      <label>Nom complet</label><input id="aeName" value="${esc(x.nom)}">
+      <label>Rôle</label>
+      <div class="chips"><button data-a="aeRole" data-v="livreur" class="${x.role === 'livreur' ? 'on' : ''}">Livreur</button>
+        <button data-a="aeRole" data-v="desk" class="${x.role === 'desk' ? 'on' : ''}">Desk</button></div>
+      <div class="small" style="grid-template-columns:1fr 1fr"><button data-a="aeCancel">Annuler</button>
+        <button class="ok" data-a="aeSave" data-k="${esc(key)}">Enregistrer</button></div></div>`;
+  return `<div class="line"><div class="who" style="font-size:17px">${esc(x.nom)}</div>
+    <button class="mini" data-a="aeOpen" data-k="${esc(key)}">Modifier</button>
+    <button class="mini" style="color:var(--warn)" data-a="aeDel" data-k="${esc(key)}">Supprimer</button></div>`;
+}
+function renderAdmin() {
+  const L = staff.filter(x => x.role === 'livreur'), D = staff.filter(x => x.role === 'desk');
+  $('count').textContent = `${L.length} livreur${L.length > 1 ? 's' : ''} · ${D.length} desk${D.length > 1 ? 's' : ''}`;
+  $('list').innerHTML = `
+    <div class="card"><div class="name">Ajouter une personne</div>
+      <div class="two" style="grid-template-columns:1fr 1fr">
+        <div><label>Prénom</label><input id="anFirst" autocapitalize="words" placeholder="Jean"></div>
+        <div><label>Nom</label><input id="anLast" autocapitalize="words" placeholder="Dupont"></div></div>
+      <div class="chips"><button data-a="anRole" data-v="livreur" class="${adminNewRole === 'livreur' ? 'on' : ''}">Livreur</button>
+        <button data-a="anRole" data-v="desk" class="${adminNewRole === 'desk' ? 'on' : ''}">Desk</button></div>
+      <button class="primary" style="margin-top:10px;min-height:52px" data-a="anAdd">Ajouter</button></div>
+    <h2>Livreurs (${L.length})</h2><div class="card">${L.map(adminRow).join('') || '<div class="muted">Aucun livreur.</div>'}</div>
+    <h2>Desks (${D.length})</h2><div class="card">${D.map(adminRow).join('') || '<div class="muted">Aucune desk.</div>'}</div>
+    <h2>Soirée</h2><div class="card">
+      <div class="muted">Efface toutes les livraisons et les heures de retour (par exemple après des tests). Les profils sont gardés.</div>
+      <div class="small" style="grid-template-columns:1fr"><button style="color:var(--warn)" data-a="aReset">Effacer toutes les livraisons</button></div></div>`;
+}
+let adminNewRole = 'livreur';
+const capName = v => v.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const rpc = (fn, args) => api('rpc/' + fn, { method: 'POST', body: Object.assign({ p_code: localStorage.getItem(ADMIN_KEY) || '' }, args) });
+async function reloadStaff() { staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at&order=nom.asc'); }
+
 function render() {
   dirty = false;
   if (!me) return;
-  $('hello').textContent = (me.role === 'desk' ? 'Desk · ' : '') + me.nom.split(' ')[0];
-  me.role === 'desk' ? renderDesk() : renderDriver();
+  $('scanZone').classList.toggle('hidden', me.role === 'admin');
+  $('hello').textContent = me.role === 'admin' ? 'Admin' : (me.role === 'desk' ? 'Desk · ' : '') + me.nom.split(' ')[0];
+  me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
 }
 
 // ================= Liste de choix (style liste blanche) =================
@@ -597,6 +646,34 @@ document.addEventListener('click', async e => {
   const id = b.dataset.id, it = rows.find(x => x.id === id), lid = b.dataset.lid;
   try {
     switch (b.dataset.a) {
+      case 'aeOpen': adminEdit = b.dataset.k; render(); break;
+      case 'aeCancel': adminEdit = null; render(); break;
+      case 'aeRole': b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
+      case 'aeSave': {
+        const [nom, role] = b.dataset.k.split('|');
+        const nn = capName($('aeName').value), nr = b.closest('.line').querySelector('[data-a=aeRole].on').dataset.v;
+        if (!nn) return toast('Nom vide');
+        await rpc('admin_update_staff', { p_nom: nom, p_role: role, p_new_nom: nn, p_new_role: nr });
+        adminEdit = null; await reloadStaff(); render(); toast('Profil modifié'); break;
+      }
+      case 'aeDel': {
+        const [nom, role] = b.dataset.k.split('|');
+        if (!confirm(`Supprimer le profil « ${nom} » (${role}) ?`)) break;
+        await rpc('admin_delete_staff', { p_nom: nom, p_role: role });
+        await reloadStaff(); render(); toast('Profil supprimé'); break;
+      }
+      case 'anRole': adminNewRole = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
+      case 'anAdd': {
+        const f = capName($('anFirst').value), l = capName($('anLast').value);
+        if (!f || !l) return toast('Prénom et nom');
+        const nom = f + ' ' + l;
+        if (staff.some(x => x.nom === nom && x.role === adminNewRole)) return toast('Existe déjà');
+        await api('staff', { method: 'POST', body: { nom, role: adminNewRole } });
+        await reloadStaff(); render(); toast(nom + ' ajouté'); break;
+      }
+      case 'aReset':
+        if (!confirm('Effacer TOUTES les livraisons de la soirée ?')) break;
+        await rpc('admin_reset_soiree', {}); await refresh(); render(); toast('Livraisons effacées'); break;
       case 'retry': readTicket(lid); break;
       case 'dropErr': pending = pending.filter(x => x.lid !== lid); delete photos[lid]; render(); break;
       case 'manualFromErr': pending = pending.filter(x => x.lid !== lid); delete photos[lid]; await addManual(); break;
@@ -680,7 +757,17 @@ $('galBtn').onclick = () => $('galInput').click();
 $('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('manBtn').onclick = addManual;
-$('switchBtn').onclick = () => { localStorage.removeItem(ME_KEY); me = null; openLogin(); };
+$('switchBtn').onclick = () => { localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); me = null; openLogin(); };
+$('adminLink').onclick = () => { $('adminBox').classList.toggle('hidden'); $('adminCode').focus(); };
+$('adminEnter').onclick = async () => {
+  const c = $('adminCode').value.trim().toUpperCase(); if (!c) return;
+  try {
+    const ok = await api('rpc/admin_check', { method: 'POST', body: { p_code: c } });
+    if (ok !== true) return toast('Code admin incorrect');
+    localStorage.setItem(ADMIN_KEY, c); me = { nom: 'Admin', role: 'admin' }; localStorage.setItem(ME_KEY, JSON.stringify(me));
+    $('adminCode').value = ''; $('adminBox').classList.add('hidden'); show('vApp'); render(); refresh();
+  } catch (e) { toast('Erreur réseau'); }
+};
 
 // ================= Code d'équipe & connexion =================
 $('codeSave').onclick = () => { const v = $('codeInput').value.trim(); if (v) { localStorage.setItem(CODE_KEY, v); start(); } };

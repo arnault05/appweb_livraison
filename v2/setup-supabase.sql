@@ -61,3 +61,15 @@ alter table public.staff add column if not exists retour_min int;
 alter table public.staff add column if not exists retour_at timestamptz;
 select cron.schedule('reset_retours', '5 3 * * *',
   $$update public.staff set retour_eta = null, retour_min = null, retour_at = null$$);
+
+-- 7. Profil admin (remplacer CODE_ADMIN). Seul l'admin peut supprimer / renommer un profil.
+create schema if not exists private;
+create table if not exists private.config (k text primary key, v text not null);
+insert into private.config values ('admin_code', 'CODE_ADMIN') on conflict (k) do update set v = excluded.v;
+revoke all on schema private from anon, authenticated;
+create or replace function public.admin_ok(p_code text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.team_ok() and exists (select 1 from private.config where k = 'admin_code' and v = p_code) $$;
+revoke delete, update on public.staff from anon;
+grant update (retour_eta, retour_min, retour_at) on public.staff to anon;
+-- + fonctions admin_check, admin_delete_staff, admin_update_staff, admin_reset_soiree (voir migration « admin_profiles »)
