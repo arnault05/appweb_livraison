@@ -481,7 +481,7 @@ function renderDriver() {
       <div class="eta">Arrivée ${hhmm(rec.retour_eta)}</div>
       <div class="muted">${m > 0 ? 'dans ' + m + ' min · ' : ''}La desk est prévenue.</div>
       ${shopBtn}
-      <button class="wa" data-a="wa">Envoyer aussi « ${esc(rec.retour_min)} » sur WhatsApp</button>
+      <button class="primary" style="margin-top:8px;background:var(--call)" data-a="arrived">Je suis arrivé</button>
       <div class="small" style="grid-template-columns:1fr"><button data-a="goHome">Recalculer depuis ma position</button></div></div>`;
     if (todo.length) h += `<h2>Tournée ${cur} · t'attend au shop</h2>`;
   }
@@ -791,7 +791,11 @@ document.addEventListener('click', async e => {
           render();
         }
         break;
-      case 'wa': { const rec = staffRec(me.nom); if (rec && rec.retour_min) location.href = 'whatsapp://send?text=' + encodeURIComponent(rec.retour_min); break; }
+      case 'arrived': {
+        const clear = { retour_eta: null, retour_min: null, retour_at: null };
+        await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: clear });
+        Object.assign(staffRec(me.nom) || {}, clear); render(); toast('Bien arrivé'); window.scrollTo(0, 0); break;
+      }
       case 'goHome': {
         b.disabled = true; b.textContent = 'Calcul en cours…';
         let min = null;
