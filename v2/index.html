@@ -189,7 +189,8 @@ const CODE_KEY = 'v2_code', ME_KEY = 'v2_me';
 
 // ================= État =================
 let me = null;            // { nom, role: 'desk'|'livreur' }
-let staff = [];           // noms de l'équipe
+let staff = [];           // équipe : [{ nom, role: 'livreur'|'desk' }]
+const namesFor = role => staff.filter(x => x.role === role).map(x => x.nom);
 let rows = [];            // livraisons de la soirée (base Supabase)
 let pending = [];         // tickets en cours de lecture sur CE téléphone
 const photos = {};        // photos compressées, en mémoire seulement
@@ -233,10 +234,10 @@ const since = () => new Date(Date.now() - 12 * 3600 * 1000).toISOString();
 async function refresh() {
   try {
     const [s, d] = await Promise.all([
-      api('staff?select=nom&order=nom.asc'),
+      api('staff?select=nom,role&order=nom.asc'),
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
-    staff = s.map(x => x.nom); rows = d;
+    staff = s; rows = d;
     banner('');
     requestRender();
   } catch (e) { banner('Connexion difficile, nouvel essai…'); }
@@ -474,7 +475,7 @@ function openPicker(anchor, options, selected, onPick) {
   const box = document.createElement('div'); box.className = 'pick';
   box.innerHTML = options.length
     ? options.map(o => `<button data-v="${esc(o)}" class="${o === selected ? 'sel' : ''}"><span>${esc(o)}</span>${o === selected ? CHECK : ''}</button>`).join('')
-    : '<div class="pick-empty">Aucun nom pour l\'instant. Utilise « Je suis nouveau ».</div>';
+    : '<div class="pick-empty">Aucun nom dans cette liste pour l\'instant. Utilise « Je suis nouveau ».</div>';
   const below = window.innerHeight - r.bottom - 16, above = r.top - 16;
   box.style.left = Math.max(12, r.left) + 'px';
   box.style.width = Math.min(r.width, window.innerWidth - 24) + 'px';
@@ -532,7 +533,7 @@ document.addEventListener('click', async e => {
         location.href = 'whatsapp://send?text=' + encodeURIComponent(v); break;
       }
       case 'pickDriver':
-        openPicker(b, staff, drafts[id].livreur, v => { drafts[id].livreur = v; drafts[id].sac = null; render(); });
+        openPicker(b, namesFor('livreur'), drafts[id].livreur, v => { drafts[id].livreur = v; drafts[id].sac = null; render(); });
         break;
       case 'sac': drafts[id].sac = parseInt(b.dataset.n, 10); render(); break;
       case 'send': {
@@ -563,21 +564,22 @@ $('codeSave').onclick = () => { const v = $('codeInput').value.trim(); if (v) { 
 
 let pickedName = '';
 function fillNames(selected) {
-  pickedName = selected && staff.includes(selected) ? selected : '';
+  pickedName = selected && namesFor(loginRole).includes(selected) ? selected : '';
   $('nameLabel').textContent = pickedName || 'Choisis ton nom…';
   $('nameLabel').classList.toggle('ph', !pickedName);
 }
-$('nameBtn').onclick = () => openPicker($('nameBtn'), staff, pickedName, v => fillNames(v));
+$('nameBtn').onclick = () => openPicker($('nameBtn'), namesFor(loginRole), pickedName, v => fillNames(v));
 async function openLogin() {
   show('vLogin');
   document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('on', b.dataset.role === loginRole));
-  try { staff = (await api('staff?select=nom&order=nom.asc')).map(x => x.nom); banner(''); }
+  try { staff = await api('staff?select=nom,role&order=nom.asc'); banner(''); }
   catch (e) { banner("Impossible de charger les noms. Vérifie le réseau ou le code d'équipe."); }
   fillNames();
 }
 document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => {
   loginRole = b.dataset.role;
   document.querySelectorAll('[data-role]').forEach(x => x.classList.toggle('on', x === b));
+  fillNames(pickedName);   // la liste change : on garde le nom seulement s'il existe dans ce rôle
 });
 $('newBtn').onclick = () => { $('newBox').classList.toggle('hidden'); $('newFirst').focus(); };
 $('newSave').onclick = async () => {
@@ -586,8 +588,8 @@ $('newSave').onclick = async () => {
   if (!first || !last) return toast('Écris ton prénom et ton nom');
   const nom = first + ' ' + last;
   try {
-    if (!staff.includes(nom)) await api('staff', { method: 'POST', body: { nom } });
-    staff = (await api('staff?select=nom&order=nom.asc')).map(x => x.nom);
+    if (!namesFor(loginRole).includes(nom)) await api('staff', { method: 'POST', body: { nom, role: loginRole } });
+    staff = await api('staff?select=nom,role&order=nom.asc');
     fillNames(nom); $('newBox').classList.add('hidden'); $('newFirst').value = ''; $('newLast').value = ''; toast('Nom ajouté');
   } catch (e) { toast("Impossible d'ajouter le nom"); }
 };

@@ -10,10 +10,12 @@ language sql stable as $$
   select coalesce(current_setting('request.headers', true)::json->>'x-team-code', '') = 'CODE_EQUIPE'
 $$;
 
--- 2. Liste des noms de l'équipe
+-- 2. Liste des noms de l'équipe (rôle livreur ou desk)
 create table if not exists public.staff (
   id uuid primary key default gen_random_uuid(),
-  nom text not null unique,
+  nom text not null,
+  role text not null default 'livreur' check (role in ('livreur', 'desk')),
+  unique (nom, role),
   created_at timestamptz not null default now()
 );
 
