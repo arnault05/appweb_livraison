@@ -492,7 +492,7 @@ function header(it, label) {
       <div class="addr">${esc([it.numero, it.rue].filter(Boolean).join(' ') || 'Adresse manquante')}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</div>
       <div class="muted">${esc([it.code_postal, it.ville].filter(Boolean).join(' '))}</div>
     </div>
-    ${it.commande ? `<div class="cmd"><small>Commande</small><b>${esc(it.commande)}</b></div>` : ''}</div>`;
+    ${it.commande ? `<div class="cmd"><small>Commande</small><b>${esc(String(it.commande).replace(/^#/, ""))}</b></div>` : ''}</div>`;
 }
 function editForm(it) {
   const f = (k, l, extra = '') => `<div><label>${l}</label><input data-f="${k}" value="${esc(it[k])}" ${extra}></div>`;
@@ -654,7 +654,7 @@ function groupBox(pool) {
       </div>` : ''}
     ${busy !== null ? `<div class="muted" style="margin-top:6px">${esc(first)} est encore en tournée ${busy} : il verra celle-ci quand il rentrera au shop.</div>` : ''}
     ${target !== null ? `<div class="muted" style="margin-top:6px">Les sacs déjà envoyés gardent leur numéro (1 à ${base}). Tu pourras changer l'ordre ensuite dans « Livreurs ».</div>` : ''}
-    ${items.length ? items.map((r, i) => `<div class="line"><div class="who"><b>Sac ${base + i + 1}</b> · ${esc(r.nom || 'Client')} · ${esc(shortAddress(r))}</div>${r.commande ? `<span class="cmdmini">${esc(r.commande)}</span>` : ''}
+    ${items.length ? items.map((r, i) => `<div class="line"><div class="who"><b>Sac ${base + i + 1}</b> · ${esc(r.nom || 'Client')} · ${esc(shortAddress(r))}</div>${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ""))}</span>` : ''}
         <div class="acts"><button class="mini arrow ${i ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="-1" aria-label="Monter">${ICON_UP}</button><button class="mini arrow ${i < items.length - 1 ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="1" aria-label="Descendre">${ICON_DN}</button></div></div>`).join('')
       : '<div class="muted" style="margin-top:10px">Aucune commande dans la tournée. Touche « Ajouter à la tournée » sur les tickets ci-dessous.</div>'}
     <button class="primary" style="margin-top:12px;min-height:56px" data-a="sendGroup" ${group.livreur && items.length ? '' : 'disabled'}>
@@ -694,7 +694,7 @@ function renderDesk() {
     return `<div class="card"><div class="name">${esc(n)}</div><div style="margin-top:2px">${status}</div>
       ${list.map(r => `<div class="line">
         <div class="who"><b>T${esc(r.tournee ?? '?')} · Sac ${esc(r.sac ?? '?')}</b> · ${esc(shortAddress(r))}</div>
-        ${r.commande ? `<span class="cmdmini">${esc(r.commande)}</span>` : ''}
+        ${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ""))}</span>` : ''}
         <span class="st st-${r.statut}">${r.statut === 'livree' ? 'Livré' : ((r.tournee || 0) > cur || ret ? 'Prête' : 'En route')}</span>
         ${r.statut === 'attribuee' ? `<div class="acts">
           <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="-1" aria-label="Monter">${ICON_UP}</button>
