@@ -1,0 +1,53 @@
+-- ============================================================
+-- Tournée v2 : installation Supabase
+-- A coller UNE FOIS dans Supabase > SQL Editor > New query > Run.
+-- Remplacer CODE_EQUIPE (une seule fois, étape 1) par le code d'équipe.
+-- ============================================================
+
+-- 1. Code d'équipe : toute requête doit envoyer l'en-tête x-team-code avec la bonne valeur.
+create or replace function public.team_ok() returns boolean
+language sql stable as $$
+  select coalesce(current_setting('request.headers', true)::json->>'x-team-code', '') = 'CODE_EQUIPE'
+$$;
+
+-- 2. Liste des noms de l'équipe
+create table if not exists public.staff (
+  id uuid primary key default gen_random_uuid(),
+  nom text not null unique,
+  created_at timestamptz not null default now()
+);
+
+-- 3. Livraisons de la soirée
+create table if not exists public.deliveries (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  cree_par text,
+  livreur text,
+  sac int,
+  statut text not null default 'a_attribuer'
+    check (statut in ('a_attribuer', 'attribuee', 'livree', 'archivee')),
+  livree_at timestamptz,
+  nom text, telephone text, canal text default 'direct',
+  numero text, appartement text, rue text, code_postal text, ville text,
+  paiement text default 'inconnu', montant numeric, monnaie text,
+  notes text, commande text, confiance text default 'haute'
+);
+
+-- 4. Sécurité : sans le code d'équipe, on ne voit et ne modifie rien.
+alter table public.staff enable row level security;
+alter table public.deliveries enable row level security;
+
+drop policy if exists staff_team on public.staff;
+create policy staff_team on public.staff for all to anon
+  using (public.team_ok()) with check (public.team_ok());
+
+drop policy if exists deliveries_team on public.deliveries;
+create policy deliveries_team on public.deliveries for all to anon
+  using (public.team_ok()) with check (public.team_ok());
+
+-- 5. Effacement automatique : chaque nuit vers 4-5 h du matin, toutes les livraisons sont supprimées.
+create extension if not exists pg_cron;
+select cron.unschedule(jobid) from cron.job where jobname = 'purge_livraisons';
+select cron.schedule('purge_livraisons', '0 3 * * *',
+  $$delete from public.deliveries where created_at < now() - interval '6 hours'$$);

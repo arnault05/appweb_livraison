@@ -1,0 +1,11 @@
+{
+  "name": "Tournée v2",
+  "short_name": "Tournée v2",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    { "src": "../icon-180.png?v=2", "sizes": "180x180", "type": "image/png" },
+    { "src": "../icon-512.png?v=2", "sizes": "512x512", "type": "image/png" }
+  ]
+}

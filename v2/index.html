@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tournée v2">
+<meta name="theme-color" content="#0b0d10">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../icon-180.png?v=2">
+<title>Tournée v2</title>
+<style>
+  :root {
+    --bg: #0b0d10; --card: #161a20; --line: #262c35; --txt: #e8eaed; --mute: #8a93a0;
+    --waze: #33ccff; --maps: #4c8dff; --call: #2fbf71; --sms: #f2b632; --done: #3a404a;
+    --paye: #2fbf71; --cb: #4c8dff; --cash: #ff8a3d; --warn: #ff5d5d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt);
+    font: 17px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 24px); }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 15px; color: var(--mute); margin: 26px 0 0; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .muted { color: var(--mute); font-size: 14px; }
+  button, .btn { font: inherit; color: inherit; border: 0; border-radius: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; text-decoration: none; user-select: none; }
+  .primary { width: 100%; min-height: 60px; background: #e8eaed; color: #0b0d10; font-weight: 700; font-size: 19px; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row > * { flex: 1; }
+  .ghost { background: transparent; border: 1px solid var(--line); min-height: 48px; color: var(--mute); font-size: 15px; padding: 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-top: 14px; }
+  .card.low { border-color: var(--warn); }
+  .top { display: flex; gap: 10px; align-items: flex-start; }
+  .num { flex: 0 0 auto; min-width: 46px; height: 46px; padding: 0 8px; border-radius: 12px; background: #e8eaed; color: #0b0d10;
+    font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .num small { font-size: 10px; font-weight: 700; text-transform: uppercase; }
+  .num b { font-size: 20px; }
+  .who { flex: 1; min-width: 0; }
+  .name { font-weight: 700; font-size: 18px; }
+  .addr { font-size: 20px; font-weight: 600; margin-top: 2px; word-wrap: break-word; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .badge { padding: 4px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+  .b-paye { background: rgba(47,191,113,.18); color: var(--paye); }
+  .b-cb { background: rgba(76,141,255,.2); color: var(--cb); }
+  .b-especes { background: rgba(255,138,61,.2); color: var(--cash); }
+  .b-inconnu, .b-info { background: #262c35; color: var(--mute); }
+  .b-warn { background: rgba(255,93,93,.2); color: var(--warn); }
+  .b-take { background: rgba(242,182,50,.18); color: var(--sms); }
+  .notes { margin-top: 8px; padding: 8px 10px; background: #1e232b; border-radius: 10px; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .grid .btn { min-height: 62px; font-weight: 700; font-size: 18px; color: #0b0d10; }
+  .waze { background: var(--waze); } .maps { background: var(--maps); color: #fff !important; }
+  .call { background: var(--call); } .sms { background: var(--sms); }
+  .small { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; margin-top: 8px; }
+  .small button { min-height: 50px; background: #262c35; font-size: 15px; font-weight: 600; }
+  .small .ok { background: var(--done); color: #fff; }
+  .small .go { background: var(--call); color: #0b0d10; font-weight: 800; }
+  .disabled { opacity: .3; pointer-events: none; }
+  .edit { display: none; margin-top: 10px; }
+  .edit.on { display: block; }
+  label { display: block; font-size: 13px; color: var(--mute); margin-top: 8px; }
+  input, select { width: 100%; font: inherit; font-size: 17px; color: var(--txt);
+    background: #0f1216; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  select { -webkit-appearance: none; appearance: none; }
+  .two { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+  .loading { display: flex; align-items: center; gap: 12px; }
+  .spin { width: 26px; height: 26px; border: 3px solid var(--line); border-top-color: #e8eaed; border-radius: 50%;
+    animation: s 0.8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .err { color: var(--warn); }
+  .doneList .card { opacity: .45; padding: 10px 14px; }
+  .chips { display: flex; gap: 6px; margin-top: 8px; }
+  .chips button { flex: 1; min-height: 46px; background: #262c35; font-weight: 800; font-size: 18px; }
+  .chips button.on { background: #e8eaed; color: #0b0d10; }
+  .assign { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .line { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .line:first-of-type { border-top: 0; }
+  .line .who { font-size: 15px; }
+  .st { font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .st-attribuee { background: rgba(76,141,255,.2); color: var(--cb); }
+  .st-livree, .st-archivee { background: rgba(47,191,113,.18); color: var(--paye); }
+  .mini { min-height: 36px !important; padding: 0 10px; font-size: 13px !important; background: #262c35; border-radius: 10px; }
+  .home { border-color: var(--call); }
+  .home input { font-size: 34px; font-weight: 800; text-align: center; margin-top: 10px; }
+  .wa { background: #25d366; color: #0b0d10; min-height: 62px; font-weight: 800; font-size: 18px; width: 100%; margin-top: 8px; }
+  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .roles button { min-height: 64px; background: #262c35; font-weight: 800; font-size: 19px; }
+  .roles button.on { background: #e8eaed; color: #0b0d10; }
+  .banner { background: rgba(255,93,93,.15); color: var(--warn); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 15px; display: none; }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%);
+    background: #e8eaed; color: #0b0d10; padding: 12px 18px; border-radius: 12px; font-weight: 700; opacity: 0;
+    transition: opacity .2s; pointer-events: none; z-index: 10; }
+  .toast.on { opacity: 1; }
+  input[type=file] { display: none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="banner" id="banner"></div>
+
+<!-- ===== Code d'équipe ===== -->
+<section id="vCode" class="hidden">
+  <h1>Tournée</h1>
+  <div class="card">
+    <div class="name">Code d'équipe</div>
+    <div class="muted">Colle le code reçu de l'équipe (une seule fois sur ce téléphone).</div>
+    <input id="codeInput" style="margin:10px 0" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code d'équipe">
+    <button class="primary" id="codeSave">Valider</button>
+  </div>
+</section>
+
+<!-- ===== Qui es-tu ? ===== -->
+<section id="vLogin" class="hidden">
+  <h1>Tournée</h1>
+  <div class="muted">Sushi Shop Wavre</div>
+  <div class="card">
+    <div class="name">Tu es</div>
+    <div class="roles">
+      <button data-role="livreur">Livreur</button>
+      <button data-role="desk">Desk</button>
+    </div>
+    <label>Ton nom</label>
+    <select id="nameSelect"></select>
+    <button class="ghost" style="width:100%;margin-top:8px" id="newBtn">Je suis nouveau</button>
+    <div id="newBox" class="hidden">
+      <label>Prénom et nom</label>
+      <input id="newName" autocomplete="off" placeholder="ex. Arnault Lambillotte">
+      <button class="ghost" style="width:100%;margin-top:8px" id="newSave">Ajouter mon nom</button>
+    </div>
+    <button class="primary" style="margin-top:14px" id="loginBtn">C'est moi</button>
+  </div>
+</section>
+
+<!-- ===== Application ===== -->
+<section id="vApp" class="hidden">
+  <header>
+    <div>
+      <h1 id="hello"></h1>
+      <div class="muted" id="count"></div>
+    </div>
+    <button class="ghost" style="min-height:40px" id="switchBtn">Changer</button>
+  </header>
+
+  <button class="btn primary" id="camBtn">Photographier un ticket</button>
+  <div class="row">
+    <button class="ghost" id="galBtn">Depuis la galerie</button>
+    <button class="ghost" id="manBtn">Ajouter à la main</button>
+  </div>
+  <input type="file" id="camInput" accept="image/*" capture="environment">
+  <input type="file" id="galInput" accept="image/*" multiple>
+
+  <div id="list"></div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ================= Réglages =================
+const SUPABASE_URL = 'A_REMPLIR';        // ex. https://abcdefgh.supabase.co
+const SUPABASE_KEY = 'A_REMPLIR';        // clé "anon public" (publique par conception)
+const WEBHOOK = 'https://arnault.app.n8n.cloud/webhook/sushi-ticket';
+const SMS_TEXT = "Bonjour, c'est votre livreur Sushi Shop Wavre, je suis devant chez vous.";
+const SHOP_ADDRESS = 'Chaussée de Louvain 198, 1300 Wavre, Belgique';
+const POLL_MS = 4000;
+const CODE_KEY = 'v2_code', ME_KEY = 'v2_me';
+
+// ================= État =================
+let me = null;            // { nom, role: 'desk'|'livreur' }
+let staff = [];           // noms de l'équipe
+let rows = [];            // livraisons de la soirée (base Supabase)
+let pending = [];         // tickets en cours de lecture sur CE téléphone
+const photos = {};        // photos compressées, en mémoire seulement
+const openEdits = new Set();
+const drafts = {};        // desk : { [id]: { livreur, sac } }
+let loginRole = 'livreur';
+let dirty = false;
+
+// ================= Utilitaires =================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1600); }
+function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.style.display = msg ? 'block' : 'none'; }
+function show(view) { ['vCode', 'vLogin', 'vApp'].forEach(v => $(v).classList.toggle('hidden', v !== view)); }
+function fullAddress(it) {
+  const street = [it.rue, it.numero].filter(Boolean).join(' ');
+  const city = [it.code_postal, it.ville].filter(Boolean).join(' ');
+  return [street, city, (street || city) ? 'Belgique' : ''].filter(Boolean).join(', ');
+}
+function shortAddress(it) { return [[it.numero, it.rue].filter(Boolean).join(' '), it.ville].filter(Boolean).join(', ') || 'Adresse manquante'; }
+const cleanPhone = p => String(p || '').replace(/[^\d+]/g, '');
+const euro = n => (n !== null && n !== '' && !isNaN(n)) ? Number(n).toFixed(2).replace('.', ',') + ' €' : '';
+
+// ================= Supabase (API REST) =================
+async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    method,
+    headers: {
+      apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY,
+      'x-team-code': localStorage.getItem(CODE_KEY) || '',
+      'Content-Type': 'application/json', Prefer: 'return=representation'
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!res.ok) throw new Error('Serveur : ' + res.status + ' ' + (await res.text()).slice(0, 120));
+  return res.status === 204 ? null : res.json();
+}
+const since = () => new Date(Date.now() - 12 * 3600 * 1000).toISOString();
+
+async function refresh() {
+  try {
+    const [s, d] = await Promise.all([
+      api('staff?select=nom&order=nom.asc'),
+      api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
+    ]);
+    staff = s.map(x => x.nom); rows = d;
+    banner('');
+    requestRender();
+  } catch (e) { banner('Connexion difficile, nouvel essai…'); }
+}
+async function patch(id, fields) {
+  fields.updated_at = new Date().toISOString();
+  const r = await api('deliveries?id=eq.' + id, { method: 'PATCH', body: fields });
+  const i = rows.findIndex(x => x.id === id); if (i >= 0 && r && r[0]) rows[i] = r[0];
+}
+
+// ne pas redessiner pendant qu'on tape
+function requestRender() {
+  const a = document.activeElement;
+  if (openEdits.size || (a && a.matches && a.matches('#list input, #list select'))) { dirty = true; return; }
+  render();
+}
+
+// ================= Lecture des tickets (n8n) =================
+function compress(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      const r = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Photo illisible')); };
+    img.src = url;
+  });
+}
+function nextSac(nom) {
+  const used = rows.filter(r => r.livreur === nom && (r.statut === 'attribuee' || r.statut === 'livree')).map(r => r.sac || 0);
+  return used.length ? Math.max(...used) + 1 : 1;
+}
+function ownerFields() {
+  return me.role === 'livreur'
+    ? { cree_par: me.nom, livreur: me.nom, statut: 'attribuee', sac: nextSac(me.nom) }
+    : { cree_par: me.nom, statut: 'a_attribuer' };
+}
+async function readTicket(lid) {
+  const p = pending.find(x => x.lid === lid); if (!p) return;
+  p.state = 'loading'; p.error = null; render();
+  try {
+    const body = new URLSearchParams({ token: localStorage.getItem(CODE_KEY) || '', image: photos[lid] });
+    const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 60000);
+    const res = await fetch(WEBHOOK, { method: 'POST', body, signal: ctrl.signal }); clearTimeout(to);
+    if (res.status === 401) throw new Error("Code d'équipe refusé");
+    if (!res.ok) throw new Error('Erreur lecture (' + res.status + ')');
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.erreur || 'Lecture impossible');
+    const rec = Object.assign({
+      nom: d.nom, telephone: d.telephone, canal: d.canal || 'direct', numero: d.numero, appartement: d.appartement,
+      rue: d.rue, code_postal: d.code_postal, ville: d.ville, paiement: d.paiement || 'inconnu', montant: d.montant,
+      monnaie: d.monnaie, notes: d.notes, commande: d.numero_commande, confiance: d.confiance || 'haute'
+    }, ownerFields());
+    const r = await api('deliveries', { method: 'POST', body: rec });
+    rows.push(r[0]);
+    pending = pending.filter(x => x.lid !== lid); delete photos[lid];
+  } catch (e) {
+    p.state = 'error'; p.error = e.name === 'AbortError' ? 'Trop long, vérifie le réseau' : e.message;
+  }
+  render();
+}
+async function addPhotos(files) {
+  for (const f of files) {
+    const lid = uid(); pending.push({ lid, state: 'loading' }); render();
+    try { photos[lid] = await compress(f); readTicket(lid); }
+    catch (e) { const p = pending.find(x => x.lid === lid); p.state = 'error'; p.error = e.message; render(); }
+  }
+}
+
+// ================= Rendu : morceaux communs =================
+function payBadge(it) {
+  const m = euro(it.montant);
+  if (it.paiement === 'paye') return '<span class="badge b-paye">Payé en ligne</span>';
+  if (it.paiement === 'cb') return '<span class="badge b-cb">Carte (CB)' + (m ? ' · ' + m : '') + '</span>';
+  if (it.paiement === 'especes') return '<span class="badge b-especes">Espèces' + (m ? ' · ' + m : '') + '</span>';
+  return '<span class="badge b-inconnu">Paiement ?' + (m ? ' · ' + m : '') + '</span>';
+}
+function badges(it) {
+  return `<div class="badges">${payBadge(it)}
+    ${it.paiement === 'especes' && it.monnaie ? `<span class="badge b-especes">Monnaie : ${esc(it.monnaie)}</span>` : ''}
+    ${it.confiance === 'basse' ? '<span class="badge b-warn">À vérifier</span>' : ''}
+    ${it.canal === 'takeaway' ? '<span class="badge b-take">Takeaway</span>' : ''}
+    ${it.commande ? `<span class="badge b-info">#${esc(it.commande)}</span>` : ''}</div>
+    ${it.notes ? `<div class="notes">${esc(it.notes)}</div>` : ''}`;
+}
+function header(it, label) {
+  return `<div class="top">${label}
+    <div class="who">
+      <div class="name">${esc(it.nom || 'Client')}</div>
+      <div class="addr">${esc([it.numero, it.rue].filter(Boolean).join(' ') || 'Adresse manquante')}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</div>
+      <div class="muted">${esc([it.code_postal, it.ville].filter(Boolean).join(' '))}</div>
+    </div></div>`;
+}
+function editForm(it) {
+  const f = (k, l, extra = '') => `<div><label>${l}</label><input data-f="${k}" value="${esc(it[k])}" ${extra}></div>`;
+  return `<div class="edit ${openEdits.has(it.id) ? 'on' : ''}" id="edit-${it.id}">
+    ${f('nom', 'Nom')}
+    <div class="two">${f('numero', 'N°')}${f('rue', 'Rue')}</div>
+    <div class="two">${f('code_postal', 'Code postal', 'inputmode="numeric"')}${f('ville', 'Ville')}</div>
+    <div class="two">${f('appartement', 'Appt / boîte')}${f('telephone', 'Téléphone', 'type="tel"')}</div>
+    <div class="two">${f('montant', 'Montant €', 'inputmode="decimal"')}
+      <div><label>Paiement</label><select data-f="paiement">
+        ${[['paye', 'Payé en ligne'], ['cb', 'Carte (CB)'], ['especes', 'Espèces'], ['inconnu', 'Inconnu']].map(([v, t]) => `<option value="${v}" ${it.paiement === v ? 'selected' : ''}>${t}</option>`).join('')}
+      </select></div></div>
+    <div class="two">
+      <div><label>Canal</label><select data-f="canal">
+        <option value="direct" ${it.canal !== 'takeaway' ? 'selected' : ''}>Direct</option>
+        <option value="takeaway" ${it.canal === 'takeaway' ? 'selected' : ''}>Takeaway</option></select></div>
+      ${f('notes', 'Notes')}</div>
+    ${me.role === 'livreur' ? `<label>N° de sac</label><input data-f="sac" inputmode="numeric" value="${esc(it.sac)}">` : ''}
+    <div class="small" style="grid-template-columns:1fr 1fr">
+      <button data-a="del" data-id="${it.id}">Supprimer</button>
+      <button data-a="saveEdit" data-id="${it.id}" class="ok">Enregistrer</button>
+    </div></div>`;
+}
+function pendingCards() {
+  return pending.map(p => p.state === 'loading'
+    ? `<div class="card"><div class="loading"><div class="spin"></div><div>Lecture du ticket…</div></div></div>`
+    : `<div class="card low"><div class="err">${esc(p.error || 'Erreur')}</div>
+        <div class="small" style="grid-template-columns:1fr 1fr 1fr">
+          ${photos[p.lid] ? `<button data-a="retry" data-lid="${p.lid}">Réessayer</button>` : '<span></span>'}
+          <button data-a="manualFromErr" data-lid="${p.lid}">Saisir à la main</button>
+          <button data-a="dropErr" data-lid="${p.lid}">Supprimer</button></div></div>`).join('');
+}
+
+// ================= Rendu : livreur =================
+function driverCard(it) {
+  const addr = fullAddress(it), enc = encodeURIComponent(addr), tel = cleanPhone(it.telephone);
+  const noAddr = addr ? '' : 'disabled', noTel = tel ? '' : 'disabled';
+  return `<div class="card ${it.confiance === 'basse' ? 'low' : ''}">
+    ${header(it, `<div class="num"><small>Sac</small><b>${esc(it.sac ?? '?')}</b></div>`)}
+    ${badges(it)}
+    <div class="grid">
+      <a class="btn waze ${noAddr}" href="https://waze.com/ul?q=${enc}&navigate=yes">Waze</a>
+      <a class="btn maps ${noAddr}" href="https://maps.apple.com/?daddr=${enc}&dirflg=d">Plans</a>
+      ${it.canal === 'takeaway'
+        ? `<a class="btn call ${noTel}" style="grid-column:1 / -1" href="tel:${tel}">Appeler Takeaway</a>`
+        : `<a class="btn call ${noTel}" href="tel:${tel}">Appeler</a>
+           <a class="btn sms ${noTel}" href="sms:${tel}&body=${encodeURIComponent(SMS_TEXT)}">SMS « là »</a>`}
+    </div>
+    <div class="small">
+      <button data-a="copy" data-id="${it.id}" class="${noAddr}">Copier adresse</button>
+      <button data-a="edit" data-id="${it.id}">Modifier</button>
+      <button data-a="done" data-id="${it.id}" class="ok">Livré</button>
+    </div>
+    ${editForm(it)}</div>`;
+}
+function renderDriver() {
+  const mine = rows.filter(r => r.livreur === me.nom);
+  const todo = mine.filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 99) - (b.sac || 99));
+  const done = mine.filter(r => r.statut === 'livree');
+  $('count').textContent = `${todo.length} à livrer · ${done.length} livrée(s)`;
+  let h = pendingCards() + todo.map(driverCard).join('');
+  if (!todo.length && !done.length && !pending.length) {
+    h += `<div class="card"><div class="muted">Aucune livraison pour toi. Elles apparaissent ici dès que la desk te les envoie, ou scanne tes tickets toi-même.</div></div>`;
+  }
+  if (!todo.length && done.length) {
+    h += `<div class="card home">
+      <div class="name">Tout est livré — retour au shop</div>
+      <div class="muted">Lance Waze vers le shop, lis le temps, envoie-le à l'équipe, puis démarre.</div>
+      <div class="grid" style="grid-template-columns:1fr"><a class="btn waze" href="https://waze.com/ul?q=${encodeURIComponent(SHOP_ADDRESS)}&navigate=yes">Waze vers le shop</a></div>
+      <input id="mins" type="number" inputmode="numeric" placeholder="min" min="1" max="120">
+      <button class="wa" data-a="wa">Envoyer sur WhatsApp</button>
+      <div class="small" style="grid-template-columns:1fr"><button data-a="endTour">Fin de tournée</button></div></div>`;
+  }
+  if (done.length) {
+    h += `<h2>Livrées</h2><div class="doneList">` + done.map(it => `<div class="card"><div class="top">
+      <div class="who"><div class="name">${esc(it.nom || 'Client')}</div><div class="muted">Sac ${esc(it.sac ?? '?')} · ${esc(shortAddress(it))}</div></div>
+      <button class="ghost" style="min-height:40px" data-a="undo" data-id="${it.id}">Annuler</button></div></div>`).join('') + `</div>`;
+  }
+  $('list').innerHTML = h;
+}
+
+// ================= Rendu : desk =================
+function deskCard(it) {
+  const d = drafts[it.id] || (drafts[it.id] = { livreur: '', sac: null });
+  const sac = d.sac || (d.livreur ? nextSac(d.livreur) : null);
+  return `<div class="card ${it.confiance === 'basse' ? 'low' : ''}">
+    ${header(it, '')}
+    ${badges(it)}
+    <div class="assign">
+      <label>Livreur</label>
+      <select data-draft="livreur" data-id="${it.id}">
+        <option value="">Choisir…</option>
+        ${staff.map(n => `<option ${d.livreur === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+      </select>
+      <label>N° de sac</label>
+      <div class="chips">${[1, 2, 3, 4, 5].map(n => `<button data-a="sac" data-id="${it.id}" data-n="${n}" class="${sac === n ? 'on' : ''}">${n}</button>`).join('')}</div>
+    </div>
+    <div class="small">
+      <button data-a="edit" data-id="${it.id}">Modifier</button>
+      <button data-a="del" data-id="${it.id}">Supprimer</button>
+      <button data-a="send" data-id="${it.id}" class="go ${d.livreur ? '' : 'disabled'}">Envoyer</button>
+    </div>
+    ${editForm(it)}</div>`;
+}
+function renderDesk() {
+  const pool = rows.filter(r => r.statut === 'a_attribuer');
+  const active = rows.filter(r => r.statut === 'attribuee' || r.statut === 'livree');
+  const byDriver = {};
+  active.forEach(r => (byDriver[r.livreur || '?'] = byDriver[r.livreur || '?'] || []).push(r));
+  $('count').textContent = `${pool.length} à attribuer · ${active.filter(r => r.statut === 'attribuee').length} en route`;
+  let h = pendingCards();
+  h += `<h2>À attribuer</h2>` + (pool.length ? pool.map(deskCard).join('') : `<div class="card"><div class="muted">Rien à attribuer. Photographie les tickets des prochains sacs.</div></div>`);
+  h += `<h2>Livreurs en tournée</h2>`;
+  const names = Object.keys(byDriver).sort();
+  h += names.length ? names.map(n => {
+    const list = byDriver[n].sort((a, b) => (a.sac || 99) - (b.sac || 99));
+    const left = list.filter(r => r.statut === 'attribuee').length;
+    return `<div class="card"><div class="name">${esc(n)} <span class="muted">· ${left ? left + ' à livrer' : 'tout livré'}</span></div>
+      ${list.map(r => `<div class="line">
+        <div class="who"><b>Sac ${esc(r.sac ?? '?')}</b> · ${esc(shortAddress(r))}</div>
+        <span class="st st-${r.statut}">${r.statut === 'livree' ? 'Livré' : 'En route'}</span>
+        ${r.statut === 'attribuee' ? `<button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button>` : ''}
+      </div>`).join('')}</div>`;
+  }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
+  $('list').innerHTML = h;
+}
+
+function render() {
+  dirty = false;
+  if (!me) return;
+  $('hello').textContent = (me.role === 'desk' ? 'Desk · ' : '') + me.nom.split(' ')[0];
+  me.role === 'desk' ? renderDesk() : renderDriver();
+}
+
+// ================= Actions =================
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const id = b.dataset.id, it = rows.find(x => x.id === id), lid = b.dataset.lid;
+  try {
+    switch (b.dataset.a) {
+      case 'retry': readTicket(lid); break;
+      case 'dropErr': pending = pending.filter(x => x.lid !== lid); delete photos[lid]; render(); break;
+      case 'manualFromErr': pending = pending.filter(x => x.lid !== lid); delete photos[lid]; await addManual(); break;
+      case 'edit':
+        openEdits.has(id) ? openEdits.delete(id) : openEdits.add(id);
+        $('edit-' + id).classList.toggle('on'); if (!openEdits.size && dirty) render(); break;
+      case 'saveEdit': {
+        const f = {};
+        $('edit-' + id).querySelectorAll('[data-f]').forEach(inp => {
+          let v = inp.value.trim();
+          if (inp.dataset.f === 'montant') v = v ? parseFloat(v.replace(',', '.')) : null;
+          if (inp.dataset.f === 'sac') v = v ? parseInt(v, 10) : null;
+          f[inp.dataset.f] = v === '' ? null : v;
+        });
+        f.confiance = 'haute';
+        await patch(id, f); openEdits.delete(id); render(); toast('Enregistré'); break;
+      }
+      case 'del':
+        if (confirm('Supprimer cette livraison ?')) {
+          await api('deliveries?id=eq.' + id, { method: 'DELETE' });
+          rows = rows.filter(x => x.id !== id); openEdits.delete(id); render();
+        }
+        break;
+      case 'copy':
+        try { await navigator.clipboard.writeText(fullAddress(it)); toast('Adresse copiée'); }
+        catch (err) { prompt('Copie cette adresse :', fullAddress(it)); }
+        break;
+      case 'done': await patch(id, { statut: 'livree', livree_at: new Date().toISOString() }); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+      case 'undo': await patch(id, { statut: 'attribuee', livree_at: null }); render(); break;
+      case 'endTour':
+        if (confirm('Terminer ta tournée ? Les livraisons faites disparaissent de ton écran.')) {
+          for (const r of rows.filter(r => r.livreur === me.nom && r.statut === 'livree')) await patch(r.id, { statut: 'archivee' });
+          render();
+        }
+        break;
+      case 'wa': {
+        const v = ($('mins').value || '').trim();
+        if (!/^\d{1,3}$/.test(v)) { toast('Tape le nombre de minutes'); $('mins').focus(); break; }
+        location.href = 'whatsapp://send?text=' + encodeURIComponent(v); break;
+      }
+      case 'sac': drafts[id].sac = parseInt(b.dataset.n, 10); render(); break;
+      case 'send': {
+        const d = drafts[id]; if (!d || !d.livreur) break;
+        await patch(id, { livreur: d.livreur, sac: d.sac || nextSac(d.livreur), statut: 'attribuee' });
+        delete drafts[id]; render(); toast('Envoyé à ' + d.livreur.split(' ')[0]); break;
+      }
+      case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
+    }
+  } catch (err) { toast('Erreur réseau, réessaie'); }
+});
+document.addEventListener('change', e => {
+  const s = e.target.closest('[data-draft]'); if (!s) return;
+  drafts[s.dataset.id].livreur = s.value; drafts[s.dataset.id].sac = null;
+  s.blur(); render();
+});
+
+async function addManual() {
+  try {
+    const r = await api('deliveries', { method: 'POST', body: Object.assign({ paiement: 'inconnu', confiance: 'basse', canal: 'direct' }, ownerFields()) });
+    rows.push(r[0]); openEdits.add(r[0].id); render();
+  } catch (e) { toast('Erreur réseau, réessaie'); }
+}
+$('camBtn').onclick = () => $('camInput').click();
+$('galBtn').onclick = () => $('galInput').click();
+$('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
+$('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
+$('manBtn').onclick = addManual;
+$('switchBtn').onclick = () => { localStorage.removeItem(ME_KEY); me = null; openLogin(); };
+
+// ================= Code d'équipe & connexion =================
+$('codeSave').onclick = () => { const v = $('codeInput').value.trim(); if (v) { localStorage.setItem(CODE_KEY, v); start(); } };
+
+function fillNames(selected) {
+  $('nameSelect').innerHTML = `<option value="">Choisis ton nom…</option>` +
+    staff.map(n => `<option ${n === selected ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
+async function openLogin() {
+  show('vLogin');
+  document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('on', b.dataset.role === loginRole));
+  try { staff = (await api('staff?select=nom&order=nom.asc')).map(x => x.nom); banner(''); }
+  catch (e) { banner("Impossible de charger les noms. Vérifie le réseau ou le code d'équipe."); }
+  fillNames();
+}
+document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => {
+  loginRole = b.dataset.role;
+  document.querySelectorAll('[data-role]').forEach(x => x.classList.toggle('on', x === b));
+});
+$('newBtn').onclick = () => { $('newBox').classList.toggle('hidden'); $('newName').focus(); };
+$('newSave').onclick = async () => {
+  const nom = $('newName').value.trim().replace(/\s+/g, ' ');
+  if (nom.length < 2) return toast('Écris ton prénom et ton nom');
+  try {
+    if (!staff.includes(nom)) await api('staff', { method: 'POST', body: { nom } });
+    staff = (await api('staff?select=nom&order=nom.asc')).map(x => x.nom);
+    fillNames(nom); $('newBox').classList.add('hidden'); $('newName').value = ''; toast('Nom ajouté');
+  } catch (e) { toast("Impossible d'ajouter le nom"); }
+};
+$('loginBtn').onclick = () => {
+  const nom = $('nameSelect').value; if (!nom) return toast('Choisis ton nom');
+  me = { nom, role: loginRole }; localStorage.setItem(ME_KEY, JSON.stringify(me));
+  show('vApp'); render(); refresh();
+};
+
+// ================= Démarrage =================
+let poller = null;
+function start() {
+  if (SUPABASE_URL === 'A_REMPLIR') { show('vCode'); banner('Configuration Supabase manquante (voir README).'); return; }
+  const m = location.hash.match(/code=([^&]+)/);
+  if (m) localStorage.setItem(CODE_KEY, decodeURIComponent(m[1]));
+  if (!localStorage.getItem(CODE_KEY)) return show('vCode');
+  try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { me = null; }
+  if (!me) return openLogin();
+  show('vApp'); render(); refresh();
+}
+setInterval(() => { if (me && document.visibilityState === 'visible') refresh(); }, POLL_MS);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me) refresh(); });
+document.addEventListener('focusout', () => setTimeout(() => { if (dirty) requestRender(); }, 50));
+start();
+</script>
+</body>
+</html>
