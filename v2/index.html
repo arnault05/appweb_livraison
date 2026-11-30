@@ -96,6 +96,19 @@
   .toast.on { opacity: 1; }
   input[type=file] { display: none; }
   .hidden { display: none !important; }
+  .picker { width: 100%; min-height: 54px; justify-content: space-between; padding: 0 14px; background: #0f1216;
+    border: 1px solid var(--line); border-radius: 12px; font-size: 18px; text-align: left; }
+  .picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker .ph { color: var(--mute); }
+  .picker svg { flex: 0 0 auto; margin-left: 8px; opacity: .7; }
+  .pick-back { position: fixed; inset: 0; z-index: 20; }
+  .pick { position: fixed; z-index: 21; background: #fff; color: #111; border-radius: 16px; overflow-y: auto;
+    -webkit-overflow-scrolling: touch; box-shadow: 0 12px 40px rgba(0,0,0,.45); padding: 6px; }
+  .pick button { width: 100%; min-height: 54px; justify-content: space-between; padding: 0 14px; border-radius: 12px;
+    background: transparent; color: #111; font-size: 18px; text-align: left; }
+  .pick button.sel { background: #ececec; }
+  .pick button:active { background: #e2e2e2; }
+  .pick-empty { padding: 16px; color: #777; }
 </style>
 </head>
 <body>
@@ -124,7 +137,7 @@
       <button data-role="desk">Desk</button>
     </div>
     <label>Ton nom</label>
-    <select id="nameSelect"></select>
+    <button class="picker" id="nameBtn"><span id="nameLabel" class="ph">Choisis ton nom…</span><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="ghost" style="width:100%;margin-top:8px" id="newBtn">Je suis nouveau</button>
     <div id="newBox" class="hidden">
       <div class="two" style="grid-template-columns:1fr 1fr">
@@ -407,10 +420,7 @@ function deskCard(it) {
     ${badges(it)}
     <div class="assign">
       <label>Livreur</label>
-      <select data-draft="livreur" data-id="${it.id}">
-        <option value="">Choisir…</option>
-        ${staff.map(n => `<option ${d.livreur === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}
-      </select>
+      <button class="picker" data-a="pickDriver" data-id="${it.id}">${d.livreur ? `<span>${esc(d.livreur)}</span>` : '<span class="ph">Choisir…</span>'}${CHEV}</button>
       <label>N° de sac</label>
       <div class="chips">${[1, 2, 3, 4, 5].map(n => `<button data-a="sac" data-id="${it.id}" data-n="${n}" class="${sac === n ? 'on' : ''}">${n}</button>`).join('')}</div>
     </div>
@@ -449,6 +459,28 @@ function render() {
   if (!me) return;
   $('hello').textContent = (me.role === 'desk' ? 'Desk · ' : '') + me.nom.split(' ')[0];
   me.role === 'desk' ? renderDesk() : renderDriver();
+}
+
+// ================= Liste de choix (style liste blanche) =================
+const CHEV = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHECK = '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function closePicker() { document.querySelectorAll('.pick, .pick-back').forEach(e => e.remove()); }
+function openPicker(anchor, options, selected, onPick) {
+  closePicker();
+  const r = anchor.getBoundingClientRect();
+  const back = document.createElement('div'); back.className = 'pick-back'; back.onclick = closePicker;
+  const box = document.createElement('div'); box.className = 'pick';
+  box.innerHTML = options.length
+    ? options.map(o => `<button data-v="${esc(o)}" class="${o === selected ? 'sel' : ''}"><span>${esc(o)}</span>${o === selected ? CHECK : ''}</button>`).join('')
+    : '<div class="pick-empty">Aucun nom pour l\'instant. Utilise « Je suis nouveau ».</div>';
+  const below = window.innerHeight - r.bottom - 16, above = r.top - 16;
+  box.style.left = Math.max(12, r.left) + 'px';
+  box.style.width = Math.min(r.width, window.innerWidth - 24) + 'px';
+  if (below >= 260 || below >= above) { box.style.top = (r.bottom + 6) + 'px'; box.style.maxHeight = below + 'px'; }
+  else { box.style.bottom = (window.innerHeight - r.top + 6) + 'px'; box.style.maxHeight = above + 'px'; }
+  box.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; closePicker(); onPick(b.dataset.v); };
+  document.body.append(back, box);
+  const sel = box.querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'center' });
 }
 
 // ================= Actions =================
@@ -497,6 +529,9 @@ document.addEventListener('click', async e => {
         if (!/^\d{1,3}$/.test(v)) { toast('Tape le nombre de minutes'); $('mins').focus(); break; }
         location.href = 'whatsapp://send?text=' + encodeURIComponent(v); break;
       }
+      case 'pickDriver':
+        openPicker(b, staff, drafts[id].livreur, v => { drafts[id].livreur = v; drafts[id].sac = null; render(); });
+        break;
       case 'sac': drafts[id].sac = parseInt(b.dataset.n, 10); render(); break;
       case 'send': {
         const d = drafts[id]; if (!d || !d.livreur) break;
@@ -506,11 +541,6 @@ document.addEventListener('click', async e => {
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
     }
   } catch (err) { toast('Erreur réseau, réessaie'); }
-});
-document.addEventListener('change', e => {
-  const s = e.target.closest('[data-draft]'); if (!s) return;
-  drafts[s.dataset.id].livreur = s.value; drafts[s.dataset.id].sac = null;
-  s.blur(); render();
 });
 
 async function addManual() {
@@ -529,10 +559,13 @@ $('switchBtn').onclick = () => { localStorage.removeItem(ME_KEY); me = null; ope
 // ================= Code d'équipe & connexion =================
 $('codeSave').onclick = () => { const v = $('codeInput').value.trim(); if (v) { localStorage.setItem(CODE_KEY, v); start(); } };
 
+let pickedName = '';
 function fillNames(selected) {
-  $('nameSelect').innerHTML = `<option value="">Choisis ton nom…</option>` +
-    staff.map(n => `<option ${n === selected ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  pickedName = selected && staff.includes(selected) ? selected : '';
+  $('nameLabel').textContent = pickedName || 'Choisis ton nom…';
+  $('nameLabel').classList.toggle('ph', !pickedName);
 }
+$('nameBtn').onclick = () => openPicker($('nameBtn'), staff, pickedName, v => fillNames(v));
 async function openLogin() {
   show('vLogin');
   document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('on', b.dataset.role === loginRole));
@@ -557,7 +590,7 @@ $('newSave').onclick = async () => {
   } catch (e) { toast("Impossible d'ajouter le nom"); }
 };
 $('loginBtn').onclick = () => {
-  const nom = $('nameSelect').value; if (!nom) return toast('Choisis ton nom');
+  const nom = pickedName; if (!nom) return toast('Choisis ton nom');
   me = { nom, role: loginRole }; localStorage.setItem(ME_KEY, JSON.stringify(me));
   show('vApp'); render(); refresh();
 };
