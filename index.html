@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Tournée">
 <meta name="theme-color" content="#0b0d10">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
 <title>Tournée</title>
 <style>
   :root {
@@ -99,7 +99,7 @@
 </div>
 
 <div id="main">
-  <button class="btn scan" id="camBtn">📷 Photographier un ticket</button>
+  <button class="btn scan" id="camBtn">Photographier un ticket</button>
   <div class="row">
     <button class="ghost" id="galBtn">Depuis la galerie</button>
     <button class="ghost" id="manBtn">Ajouter à la main</button>
@@ -272,7 +272,7 @@ function cardHTML(it, n) {
     <div class="small">
       <button data-a="copy" data-id="${it.id}" class="${noAddr}">Copier adresse</button>
       <button data-a="edit" data-id="${it.id}">Modifier</button>
-      <button data-a="done" data-id="${it.id}" class="ok">✓ Livré</button>
+      <button data-a="done" data-id="${it.id}" class="ok">Livré</button>
     </div>
     <div class="edit" id="edit-${it.id}">
       <label>Nom</label><input data-f="nom" value="${esc(it.nom)}">
@@ -315,14 +315,14 @@ function render() {
         <div class="name">Tout est livré — retour au shop</div>
         <div class="muted">Lance Waze vers le shop, lis le temps, envoie-le à l'équipe, puis démarre.</div>
         <div class="grid" style="grid-template-columns:1fr">
-          <a class="btn waze" href="https://waze.com/ul?q=${encodeURIComponent(SHOP_ADDRESS)}&navigate=yes">Waze → Shop</a>
+          <a class="btn waze" href="https://waze.com/ul?q=${encodeURIComponent(SHOP_ADDRESS)}&navigate=yes">Waze vers le shop</a>
         </div>
         <input id="mins" type="number" inputmode="numeric" placeholder="min" min="1" max="120">
         <button class="wa" data-a="wa">Envoyer sur WhatsApp</button>
         <div class="small" style="grid-template-columns:1fr"><button data-a="end">Fin de tournée (effacer)</button></div>
       </div>` : '');
   $('doneList').innerHTML = done.map(it => `<div class="card"><div class="top">
-      <div class="who"><div class="name">✓ ${esc(it.nom || 'Client')}</div><div class="muted">${esc(fullAddress(it))}</div></div>
+      <div class="who"><div class="name">${esc(it.nom || 'Client')}</div><div class="muted">${esc(fullAddress(it))}</div></div>
       <button class="ghost" style="min-height:40px;padding:0 12px" data-a="undo" data-id="${it.id}">Annuler</button>
     </div></div>`).join('');
   $('doneWrap').style.display = done.length ? '' : 'none';
