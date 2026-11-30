@@ -365,7 +365,7 @@ async function readTicket(lid) {
     const rec = Object.assign({
       nom: d.nom, telephone: d.telephone, canal: d.canal || 'direct', numero: d.numero, appartement: d.appartement,
       rue: d.rue, code_postal: d.code_postal, ville: d.ville, paiement: d.paiement || 'inconnu', montant: d.montant,
-      monnaie: d.monnaie, notes: d.notes, commande: d.numero_commande, confiance: d.confiance || 'haute'
+      monnaie: d.monnaie, notes: null, commande: d.numero_commande, confiance: d.confiance || 'haute'
     }, ownerFields());
     const r = await api('deliveries', { method: 'POST', body: rec });
     rows.push(r[0]);
@@ -388,16 +388,13 @@ function payBadge(it) {
   const m = euro(it.montant);
   if (it.paiement === 'paye') return '<span class="badge b-paye">Payé en ligne</span>';
   if (it.paiement === 'cb') return '<span class="badge b-cb">Carte (CB)' + (m ? ' · ' + m : '') + '</span>';
-  if (it.paiement === 'especes') return '<span class="badge b-especes">Espèces' + (m ? ' · ' + m : '') + '</span>';
+  if (it.paiement === 'especes') return '<span class="badge b-especes">Espèces' + (m ? ' · ' + m : '') + (it.monnaie ? ' · ' + esc(it.monnaie) : '') + '</span>';
   return '<span class="badge b-inconnu">Paiement ?' + (m ? ' · ' + m : '') + '</span>';
 }
 function badges(it) {
-  return `<div class="badges">${payBadge(it)}
-    ${it.paiement === 'especes' && it.monnaie ? `<span class="badge b-especes">Monnaie : ${esc(it.monnaie)}</span>` : ''}
-    ${it.confiance === 'basse' ? '<span class="badge b-warn">À vérifier</span>' : ''}
-    ${it.canal === 'takeaway' ? '<span class="badge b-take">Takeaway</span>' : ''}
-</div>
-    ${it.notes ? `<div class="notes">${esc(it.notes)}</div>` : ''}`;
+  // le livreur voit seulement le paiement, + la note si la desk en a ajouté une
+  return `<div class="badges">${payBadge(it)}</div>
+    ${it.notes ? `<div class="notes"><b>Note :</b> ${esc(it.notes)}</div>` : ''}`;
 }
 function header(it, label) {
   return `<div class="top">${label}
@@ -423,7 +420,8 @@ function editForm(it) {
       <div><label>Canal</label><select data-f="canal">
         <option value="direct" ${it.canal !== 'takeaway' ? 'selected' : ''}>Direct</option>
         <option value="takeaway" ${it.canal === 'takeaway' ? 'selected' : ''}>Takeaway</option></select></div>
-      ${f('notes', 'Notes')}</div>
+      <div></div></div>
+    <label>Note pour le livreur (si le ticket en a une)</label><input data-f="notes" value="${esc(it.notes)}" placeholder="ex. sonner chez le voisin">
     ${me.role === 'livreur' ? `<label>N° de sac</label><input data-f="sac" inputmode="numeric" value="${esc(it.sac)}">` : ''}
     <div class="small" style="grid-template-columns:1fr 1fr">
       <button data-a="del" data-id="${it.id}">Supprimer</button>
@@ -444,7 +442,7 @@ function pendingCards() {
 function driverCard(it) {
   const addr = fullAddress(it), enc = encodeURIComponent(addr), tel = cleanPhone(it.telephone);
   const noAddr = addr ? '' : 'disabled', noTel = tel ? '' : 'disabled';
-  return `<div class="card ${it.confiance === 'basse' ? 'low' : ''}">
+  return `<div class="card">
     ${header(it, `<div class="num"><small>Sac</small><b>${esc(it.sac ?? '?')}</b></div>`)}
     ${badges(it)}
     <div class="grid">
@@ -514,11 +512,11 @@ function renderDriver() {
 // ================= Rendu : desk =================
 function deskCard(it) {
   const i = group.ids.indexOf(it.id);
-  return `<div class="card ${it.confiance === 'basse' ? 'low' : ''} ${i >= 0 ? 'ingroup' : ''}">
+  return `<div class="card ${i >= 0 ? 'ingroup' : ''}">
     ${header(it, i >= 0 ? `<div class="num"><small>Sac</small><b>${i + 1}</b></div>` : '')}
     ${badges(it)}
     <div class="small">
-      <button data-a="edit" data-id="${it.id}">Modifier</button>
+      <button data-a="edit" data-id="${it.id}">Modifier / note</button>
       <button data-a="del" data-id="${it.id}">Supprimer</button>
       ${i >= 0
         ? `<button data-a="ungroup" data-id="${it.id}">Retirer de la tournée</button>`
