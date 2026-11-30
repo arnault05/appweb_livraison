@@ -117,6 +117,39 @@
   .toast.on { opacity: 1; }
   input[type=file] { display: none; }
   .hidden { display: none !important; }
+  /* ---- Animations ---- */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fadeOut { to { opacity: 0; } }
+  @keyframes popIn { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes popInUp { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes popOut { to { opacity: 0; transform: translateY(-4px) scale(.98); } }
+  @keyframes leave { to { opacity: 0; transform: translateX(40px) scale(.97); } }
+  @keyframes logoIn { from { opacity: 0; transform: translateY(10px) scale(.85); } to { opacity: 1; transform: none; } }
+  @keyframes bump { 50% { transform: scale(1.06); } }
+  .enter { animation: fadeUp .38s cubic-bezier(.2,.8,.2,1) both; }
+  .leave { animation: leave .24s ease-in forwards; pointer-events: none; }
+  .viewIn { animation: fadeUp .4s cubic-bezier(.2,.8,.2,1) both; }
+  .brand img { animation: logoIn .6s cubic-bezier(.2,.8,.2,1) both; }
+  .brand h1 { animation: fadeUp .5s .08s cubic-bezier(.2,.8,.2,1) both; }
+  .brand .tag { animation: fadeUp .5s .14s cubic-bezier(.2,.8,.2,1) both; }
+  .entry .card { animation: fadeUp .5s .2s cubic-bezier(.2,.8,.2,1) both; }
+  .pick { animation: popIn .2s cubic-bezier(.2,.8,.2,1) both; transform-origin: top center; }
+  .pick.up { animation-name: popInUp; transform-origin: bottom center; }
+  .pick-back { animation: fadeIn .2s both; }
+  .pick.closing { animation: popOut .15s ease forwards; pointer-events: none; }
+  .pick-back.closing { animation: fadeOut .15s forwards; pointer-events: none; }
+  .edit.on { animation: fadeUp .25s cubic-bezier(.2,.8,.2,1) both; }
+  #newBox:not(.hidden), #adminBox:not(.hidden) { animation: fadeUp .25s cubic-bezier(.2,.8,.2,1) both; }
+  button, .btn, .picker { transition: transform .14s ease, background-color .22s ease, color .22s ease, opacity .22s ease, box-shadow .22s ease; }
+  button:active, .btn:active { transform: scale(.96); }
+  .chips button.on, .roles button.on { animation: bump .25s ease; }
+  .toast { transform: translate(-50%, 16px) scale(.96); transition: opacity .22s ease, transform .3s cubic-bezier(.2,.8,.2,1); }
+  .toast.on { transform: translate(-50%, 0) scale(1); }
+  .spin { animation-duration: .7s; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+  }
   /* ---- Pages d'entrée (code d'équipe, choix du nom) ---- */
   body.entryMode { background: linear-gradient(180deg, #fff1f2 0%, #ffffff 45%, #f4f5f7 100%); min-height: 100vh; }
   .entry { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40px);
@@ -258,6 +291,8 @@ function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.style
 function show(view) {
   ['vCode', 'vLogin', 'vApp'].forEach(v => $(v).classList.toggle('hidden', v !== view));
   document.body.classList.toggle('entryMode', view !== 'vApp');
+  const el = $(view); el.classList.remove('viewIn'); void el.offsetWidth; el.classList.add('viewIn');
+  resetAnimations();
 }
 function fullAddress(it) {
   const street = [it.rue, it.numero].filter(Boolean).join(' ');
@@ -702,9 +737,32 @@ function renderStats() {
   $('list').innerHTML = h;
 }
 
+const seen = new Set();
+function keyOf(el) {
+  if (el.dataset.key) return el.dataset.key;
+  if (el.classList.contains('tile')) return 'tile:' + statsPeriod + ':' + (el.querySelector('small') || el).textContent;
+  const idEl = el.querySelector('[data-id],[data-lid],[data-k]');
+  const id = idEl && (idEl.dataset.id || idEl.dataset.lid || idEl.dataset.k);
+  const label = (el.querySelector('.name,th,small') || el).textContent.trim().slice(0, 60);
+  return el.tagName + ':' + (id || '') + ':' + label;
+}
+function animateNew() {
+  let n = 0;
+  $('list').querySelectorAll(':scope > .card, :scope > h2, :scope > .tiles > .tile, :scope > .doneList > .card, :scope > .chips').forEach(el => {
+    const k = keyOf(el);
+    if (seen.has(k)) return;
+    seen.add(k); el.classList.add('enter'); el.style.animationDelay = Math.min(n++, 7) * 45 + 'ms';
+  });
+}
+function resetAnimations() { seen.clear(); }
+
 function render() {
   dirty = false;
   if (!me) return;
+  renderInner();
+  animateNew();
+}
+function renderInner() {
   $('statsBtn').textContent = statsMode ? 'Retour' : 'Stats';
   if (statsMode) { $('scanZone').classList.add('hidden'); $('hello').textContent = 'Stats'; return renderStats(); }
   $('scanZone').classList.toggle('hidden', me.role === 'admin');
@@ -715,9 +773,11 @@ function render() {
 // ================= Liste de choix (style liste blanche) =================
 const CHEV = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHECK = '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function closePicker() { document.querySelectorAll('.pick, .pick-back').forEach(e => e.remove()); }
+function closePicker() {
+  document.querySelectorAll('.pick:not(.closing), .pick-back:not(.closing)').forEach(e => { e.classList.add('closing'); setTimeout(() => e.remove(), 160); });
+}
 function openPicker(anchor, options, selected, onPick) {
-  closePicker();
+  document.querySelectorAll('.pick, .pick-back').forEach(e => e.remove());   // rouverte vite : on enlève l'ancienne tout de suite
   const r = anchor.getBoundingClientRect();
   const back = document.createElement('div'); back.className = 'pick-back'; back.onclick = closePicker;
   const box = document.createElement('div'); box.className = 'pick';
@@ -728,7 +788,7 @@ function openPicker(anchor, options, selected, onPick) {
   box.style.left = Math.max(12, r.left) + 'px';
   box.style.width = Math.min(r.width, window.innerWidth - 24) + 'px';
   if (below >= 260 || below >= above) { box.style.top = (r.bottom + 6) + 'px'; box.style.maxHeight = below + 'px'; }
-  else { box.style.bottom = (window.innerHeight - r.top + 6) + 'px'; box.style.maxHeight = above + 'px'; }
+  else { box.style.bottom = (window.innerHeight - r.top + 6) + 'px'; box.style.maxHeight = above + 'px'; box.classList.add('up'); }
   box.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; closePicker(); onPick(b.dataset.v); };
   document.body.append(back, box);
   const sel = box.querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'center' });
@@ -801,6 +861,7 @@ document.addEventListener('click', async e => {
           await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: { retour_eta: null, retour_min: null, retour_at: null } });
           Object.assign(staffRec(me.nom) || {}, { retour_eta: null, retour_min: null, retour_at: null });
         }
+        { const c = b.closest('.card'); if (c) { c.classList.add('leave'); await new Promise(r => setTimeout(r, 230)); } }
         await patch(id, { statut: 'livree', livree_at: new Date().toISOString() }); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
       case 'undo': await patch(id, { statut: 'attribuee', livree_at: null }); render(); break;
       case 'endTour':
@@ -857,8 +918,8 @@ $('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value =
 $('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('manBtn').onclick = addManual;
 $('statsBtn').onclick = async () => {
-  if (statsMode) { statsMode = false; render(); window.scrollTo(0, 0); return; }
-  try { await loadStats(); statsMode = true; statsPeriod = 'soir'; render(); window.scrollTo(0, 0); }
+  if (statsMode) { statsMode = false; resetAnimations(); render(); window.scrollTo(0, 0); return; }
+  try { await loadStats(); statsMode = true; statsPeriod = 'soir'; resetAnimations(); render(); window.scrollTo(0, 0); }
   catch (e) { toast('Stats indisponibles, réessaie'); }
 };
 $('switchBtn').onclick = () => { statsMode = false; localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); me = null; openLogin(); };
