@@ -210,7 +210,6 @@
   <div class="brand">
     <div class="mark"><i></i>livro</div><br>
     <div class="tag">Livraisons · Sushi Shop Wavre</div>
-    <div class="hl">Tes sacs.<br><em>Tes tournées.</em></div>
   </div>
   <div class="card">
     <div class="name">Code d'équipe</div>
@@ -225,7 +224,6 @@
   <div class="brand">
     <div class="mark"><i></i>livro</div><br>
     <div class="tag">Livraisons · Sushi Shop Wavre</div>
-    <div class="hl">Tes sacs.<br><em>Tes tournées.</em></div>
   </div>
   <div class="card">
     <div class="roles" style="margin-top:0">
@@ -742,7 +740,8 @@ function renderStats() {
       ? tile('Sacs par tournée', a.tournees ? fmt1(a.livraisons / a.tournees) : '–')
       : tile('Soirées', a.nbSoirees)}
     ${statsPeriod === 'soir'
-      ? tile('Encaissé', euro(a.especes + a.cb) || '0,00 €', `Espèces ${euro(a.especes) || '0,00 €'} · CB ${euro(a.cb) || '0,00 €'}`)
+      ? tile('Horaires', list.length ? hhmm(list.reduce((m, r) => r.premiere < m ? r.premiere : m, list[0].premiere)) : '–',
+          list.length ? 'jusqu\'à ' + hhmm(list.reduce((m, r) => r.derniere > m ? r.derniere : m, list[0].derniere)) : 'pas encore de livraison')
       : tile('Par soirée', a.nbSoirees ? fmt1(a.livraisons / a.nbSoirees) : '–', 'livraisons en moyenne')}
   </div>`;
   if (!solo) {
