@@ -196,6 +196,10 @@
   .modal .x { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; background: var(--soft); color: var(--txt); }
   .modal.closing { animation: fadeOut .18s forwards; }
   .modal.closing .sheet { animation: sheetOut .18s ease forwards; }
+  .eyebrow { display: inline-block; font: 500 12px var(--mono); color: var(--blue); background: var(--blue-l); padding: 5px 10px; border-radius: 999px; }
+  .tipLogos { display: flex; gap: 12px; margin: 16px 0 4px; }
+  .tipLogos img { width: 52px; height: 52px; }
+  .tipText { font-size: 16px; line-height: 1.45; margin: 10px 0 0; }
   @keyframes sheetIn { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
   @keyframes sheetOut { to { opacity: 0; transform: translateY(12px) scale(.97); } }
   #adminBox:not(.hidden) { animation: fadeUp .25s cubic-bezier(.2,.8,.2,1) both; }
@@ -286,6 +290,18 @@
     <input id="newFirst" name="given-name" autocomplete="given-name" autocapitalize="words" autocorrect="off" placeholder="Prénom" style="margin-top:18px">
     <input id="newLast" name="family-name" autocomplete="family-name" autocapitalize="words" autocorrect="off" placeholder="Nom" style="margin-top:10px">
     <button class="primary" style="margin-top:16px" id="newSave">Créer mon profil</button>
+  </div>
+</div>
+
+<!-- ===== Pop-up « Astuce » (livreur, affichée une fois) ===== -->
+<div class="modal hidden" id="tipModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tipTitle" style="text-align:left">
+    <div class="eyebrow">Astuce · plus d'efficacité</div>
+    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Trouve la bonne maison du premier coup</div>
+    <div class="tipLogos"><img src="logos/plans.png?v=1" alt="Plans"><img src="logos/gmaps.png?v=1" alt="Google Maps"></div>
+    <p class="tipText">Pour aller chez le client, lance <b>Plans</b> ou <b>Google Maps</b> : à l'approche de l'adresse, les <b>maisons s'affichent en 3D</b> sur la carte. Tu vois tout de suite à quoi ressemble la rue et quelle maison est la bonne, même la nuit.</p>
+    <p class="tipText muted">Choisis ton app <b>avant de démarrer</b>. Si tu préfères Waze pour les radars, garde-le : ne change jamais d'app en roulant, arrête-toi d'abord.</p>
+    <button class="primary" style="margin-top:14px" id="tipOk">Compris</button>
   </div>
 </div>
 
@@ -1111,6 +1127,19 @@ function closeNewModal() {
   setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
 $('newBtn').onclick = openNewModal;
+// astuce 3D : montrée une seule fois aux livreurs
+const TIP_KEY = 'v2_tip3d';
+function maybeShowTip() {
+  if (!me || me.role !== 'livreur' || localStorage.getItem(TIP_KEY)) return;
+  setTimeout(() => { if (me && me.role === 'livreur' && !localStorage.getItem(TIP_KEY)) $('tipModal').classList.remove('hidden', 'closing'); }, 700);
+}
+function closeTip() {
+  localStorage.setItem(TIP_KEY, '1');
+  const m = $('tipModal'); m.classList.add('closing');
+  setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
+}
+$('tipOk').onclick = closeTip;
+$('tipModal').onclick = e => { if (e.target === $('tipModal')) closeTip(); };
 $('newClose').onclick = closeNewModal;
 $('newModal').onclick = e => { if (e.target === $('newModal')) closeNewModal(); };
 ['newFirst', 'newLast'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); id === 'newFirst' ? $('newLast').focus() : $('newSave').click(); } }));
@@ -1128,7 +1157,7 @@ $('newSave').onclick = async () => {
 $('loginBtn').onclick = () => {
   const nom = pickedName; if (!nom) return toast('Choisis ton nom');
   me = { nom, role: loginRole }; localStorage.setItem(ME_KEY, JSON.stringify(me));
-  show('vApp'); render(); refresh();
+  show('vApp'); render(); refresh(); maybeShowTip();
 };
 
 // ================= Démarrage =================
@@ -1140,7 +1169,7 @@ function start() {
   if (!localStorage.getItem(CODE_KEY)) return show('vCode');
   try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { me = null; }
   if (!me) return openLogin();
-  show('vApp'); render(); refresh();
+  show('vApp'); render(); refresh(); maybeShowTip();
   if (pushSupported() && localStorage.getItem(PUSH_KEY)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 setInterval(() => { if (me && document.visibilityState === 'visible') refresh(); }, POLL_MS);
