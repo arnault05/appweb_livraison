@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tournée">
+<meta name="theme-color" content="#0b0d10">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Tournée</title>
+<style>
+  :root {
+    --bg: #0b0d10; --card: #161a20; --line: #262c35; --txt: #e8eaed; --mute: #8a93a0;
+    --waze: #33ccff; --maps: #4c8dff; --call: #2fbf71; --sms: #f2b632; --done: #3a404a;
+    --paye: #2fbf71; --cb: #4c8dff; --cash: #ff8a3d; --warn: #ff5d5d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt);
+    font: 17px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 24px); }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  h1 { font-size: 22px; margin: 0; }
+  .muted { color: var(--mute); font-size: 14px; }
+  button, .btn { font: inherit; color: inherit; border: 0; border-radius: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; text-decoration: none; user-select: none; }
+  .scan { width: 100%; min-height: 64px; background: #e8eaed; color: #0b0d10; font-weight: 700; font-size: 19px; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row > * { flex: 1; }
+  .ghost { background: transparent; border: 1px solid var(--line); min-height: 48px; color: var(--mute); font-size: 15px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-top: 14px; }
+  .card.low { border-color: var(--warn); }
+  .top { display: flex; gap: 10px; align-items: flex-start; }
+  .num { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #e8eaed; color: #0b0d10;
+    font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .who { flex: 1; min-width: 0; }
+  .name { font-weight: 700; font-size: 18px; }
+  .addr { font-size: 20px; font-weight: 600; margin-top: 2px; word-wrap: break-word; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .badge { padding: 4px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+  .b-paye { background: rgba(47,191,113,.18); color: var(--paye); }
+  .b-cb { background: rgba(76,141,255,.2); color: var(--cb); }
+  .b-especes { background: rgba(255,138,61,.2); color: var(--cash); }
+  .b-inconnu, .b-info { background: #262c35; color: var(--mute); }
+  .b-warn { background: rgba(255,93,93,.2); color: var(--warn); }
+  .notes { margin-top: 8px; padding: 8px 10px; background: #1e232b; border-radius: 10px; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .grid .btn { min-height: 62px; font-weight: 700; font-size: 18px; color: #0b0d10; }
+  .waze { background: var(--waze); } .maps { background: var(--maps); color: #fff !important; }
+  .call { background: var(--call); } .sms { background: var(--sms); }
+  .small { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; margin-top: 8px; }
+  .small button { min-height: 50px; background: #262c35; font-size: 15px; font-weight: 600; }
+  .small .ok { background: var(--done); color: #fff; }
+  .disabled { opacity: .3; pointer-events: none; }
+  .edit { display: none; margin-top: 10px; }
+  .edit.on { display: block; }
+  .edit label { display: block; font-size: 13px; color: var(--mute); margin-top: 8px; }
+  .edit input, .edit select, .edit textarea { width: 100%; font: inherit; font-size: 17px; color: var(--txt);
+    background: #0f1216; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .edit .two { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+  .loading { display: flex; align-items: center; gap: 12px; }
+  .spin { width: 26px; height: 26px; border: 3px solid var(--line); border-top-color: #e8eaed; border-radius: 50%;
+    animation: s 0.8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .err { color: var(--warn); }
+  .doneList .card { opacity: .45; padding: 10px 14px; }
+  h2 { font-size: 15px; color: var(--mute); margin: 26px 0 0; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%);
+    background: #e8eaed; color: #0b0d10; padding: 12px 18px; border-radius: 12px; font-weight: 700; opacity: 0;
+    transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  .setup input { width: 100%; font: inherit; padding: 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: #0f1216; color: var(--txt); margin: 10px 0; }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Tournée</h1>
+    <div class="muted" id="count"></div>
+  </div>
+  <button class="ghost" style="min-height:40px;padding:0 14px" id="endBtn">Fin de tournée</button>
+</header>
+
+<div id="setup" class="card setup" style="display:none">
+  <div class="name">Première utilisation</div>
+  <div class="muted">Colle le code d'accès (une seule fois, il reste sur ce téléphone).</div>
+  <input id="tokenInput" placeholder="Code d'accès" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button class="scan" id="tokenSave">Enregistrer</button>
+</div>
+
+<div id="main">
+  <button class="btn scan" id="camBtn">📷 Photographier un ticket</button>
+  <div class="row">
+    <button class="ghost" id="galBtn">Depuis la galerie</button>
+    <button class="ghost" id="manBtn">Ajouter à la main</button>
+  </div>
+  <input type="file" id="camInput" accept="image/*" capture="environment">
+  <input type="file" id="galInput" accept="image/*" multiple>
+
+  <div id="list"></div>
+  <div id="doneWrap" style="display:none">
+    <h2>Livrées</h2>
+    <div id="doneList" class="doneList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Réglages ----------
+const WEBHOOK = 'https://arnault.app.n8n.cloud/webhook/sushi-ticket';
+const SMS_TEXT = "Bonjour, c'est votre livreur Sushi Shop Wavre, je suis devant chez vous.";
+const MAX_AGE_MS = 6 * 60 * 60 * 1000;   // fiches effacées automatiquement après 6 h
+const STORE = 'sushi_tour_v1';
+const TOKEN_KEY = 'sushi_token';
+
+// ---------- État ----------
+let items = [];                 // fiches (stockées UNIQUEMENT sur ce téléphone)
+const photos = {};              // photos compressées, en mémoire seulement (pour "Réessayer")
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (s && Date.now() - s.ts < MAX_AGE_MS) items = s.items || [];
+    else localStorage.removeItem(STORE);
+  } catch (e) { items = []; }
+  // une lecture interrompue (app fermée) ne reviendra jamais : on la passe en erreur
+  items.forEach(it => { if (it.state === 'loading') { it.state = 'error'; it.error = 'Lecture interrompue'; } });
+}
+function save() {
+  localStorage.setItem(STORE, JSON.stringify({ ts: Date.now(), items }));
+}
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+// ---------- Utilitaires ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1600);
+}
+function fullAddress(it) {
+  const street = [it.rue, it.numero].filter(Boolean).join(' ');
+  const city = [it.code_postal, it.ville].filter(Boolean).join(' ');
+  return [street, city, (street || city) ? 'Belgique' : ''].filter(Boolean).join(', ');
+}
+function cleanPhone(p) { return String(p || '').replace(/[^\d+]/g, ''); }
+function euro(n) { return (typeof n === 'number' && !isNaN(n)) ? n.toFixed(2).replace('.', ',') + ' €' : ''; }
+
+// ---------- Compression photo (≈1600 px, JPEG) ----------
+function compress(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 1600;
+      const r = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Photo illisible')); };
+    img.src = url;
+  });
+}
+
+// ---------- Appel n8n ----------
+async function readTicket(id) {
+  const it = items.find(x => x.id === id); if (!it) return;
+  it.state = 'loading'; it.error = null; save(); render();
+  try {
+    const body = new URLSearchParams({ token: localStorage.getItem(TOKEN_KEY) || '', image: photos[id] });
+    const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 60000);
+    const res = await fetch(WEBHOOK, { method: 'POST', body, signal: ctrl.signal });
+    clearTimeout(to);
+    if (res.status === 401) { localStorage.removeItem(TOKEN_KEY); throw new Error("Code d'accès refusé"); }
+    if (!res.ok) throw new Error('Erreur serveur (' + res.status + ')');
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.erreur || 'Lecture impossible');
+    Object.assign(it, {
+      nom: d.nom, telephone: d.telephone, numero: d.numero, appartement: d.appartement, rue: d.rue,
+      code_postal: d.code_postal, ville: d.ville, paiement: d.paiement || 'inconnu', montant: d.montant,
+      monnaie: d.monnaie, notes: d.notes, commande: d.numero_commande, confiance: d.confiance || 'haute',
+      state: 'ok'
+    });
+    delete photos[id];
+  } catch (e) {
+    it.state = 'error';
+    it.error = e.name === 'AbortError' ? 'Trop long, vérifie le réseau' : e.message;
+  }
+  save(); render();
+  if (!localStorage.getItem(TOKEN_KEY)) showSetup();
+}
+
+async function addPhotos(files) {
+  for (const f of files) {
+    const id = uid();
+    items.push({ id, state: 'loading', delivered: false });
+    save(); render();
+    try { photos[id] = await compress(f); readTicket(id); }
+    catch (e) { const it = items.find(x => x.id === id); it.state = 'error'; it.error = e.message; save(); render(); }
+  }
+}
+
+// ---------- Rendu ----------
+function payBadge(it) {
+  const m = euro(it.montant);
+  if (it.paiement === 'paye') return '<span class="badge b-paye">Payé en ligne</span>';
+  if (it.paiement === 'cb') return '<span class="badge b-cb">Carte (CB)' + (m ? ' · ' + m : '') + '</span>';
+  if (it.paiement === 'especes') return '<span class="badge b-especes">Espèces' + (m ? ' · ' + m : '') + '</span>';
+  return '<span class="badge b-inconnu">Paiement ?' + (m ? ' · ' + m : '') + '</span>';
+}
+
+function cardHTML(it, n) {
+  if (it.state === 'loading') {
+    return `<div class="card"><div class="loading"><div class="spin"></div><div>Lecture du ticket…</div></div></div>`;
+  }
+  if (it.state === 'error') {
+    return `<div class="card low"><div class="err">${esc(it.error || 'Erreur')}</div>
+      <div class="small" style="grid-template-columns:1fr 1fr 1fr">
+        ${photos[it.id] ? `<button data-a="retry" data-id="${it.id}">Réessayer</button>` : '<span></span>'}
+        <button data-a="manual" data-id="${it.id}">Saisir à la main</button>
+        <button data-a="del" data-id="${it.id}">Supprimer</button>
+      </div></div>`;
+  }
+  const addr = fullAddress(it);
+  const enc = encodeURIComponent(addr);
+  const tel = cleanPhone(it.telephone);
+  const noAddr = addr ? '' : 'disabled';
+  const noTel = tel ? '' : 'disabled';
+  const low = it.confiance === 'basse';
+  const streetLine = [it.numero, it.rue].filter(Boolean).join(' ');
+  const cityLine = [it.code_postal, it.ville].filter(Boolean).join(' ');
+  return `<div class="card ${low ? 'low' : ''}">
+    <div class="top">
+      <div class="num">${n}</div>
+      <div class="who">
+        <div class="name">${esc(it.nom || 'Client')}</div>
+        <div class="addr">${esc(streetLine || 'Adresse manquante')}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</div>
+        <div class="muted">${esc(cityLine)}</div>
+      </div>
+    </div>
+    <div class="badges">
+      ${payBadge(it)}
+      ${it.paiement === 'especes' && it.monnaie ? `<span class="badge b-especes">Monnaie : ${esc(it.monnaie)}</span>` : ''}
+      ${low ? '<span class="badge b-warn">À vérifier</span>' : ''}
+      ${it.commande ? `<span class="badge b-info">#${esc(it.commande)}</span>` : ''}
+    </div>
+    ${it.notes ? `<div class="notes">${esc(it.notes)}</div>` : ''}
+    <div class="grid">
+      <a class="btn waze ${noAddr}" href="https://waze.com/ul?q=${enc}&navigate=yes">Waze</a>
+      <a class="btn maps ${noAddr}" href="https://maps.apple.com/?daddr=${enc}&dirflg=d">Plans</a>
+      <a class="btn call ${noTel}" href="tel:${tel}">Appeler</a>
+      <a class="btn sms ${noTel}" href="sms:${tel}&body=${encodeURIComponent(SMS_TEXT)}">SMS « là »</a>
+    </div>
+    <div class="small">
+      <button data-a="copy" data-id="${it.id}" class="${noAddr}">Copier adresse</button>
+      <button data-a="edit" data-id="${it.id}">Modifier</button>
+      <button data-a="done" data-id="${it.id}" class="ok">✓ Livré</button>
+    </div>
+    <div class="edit" id="edit-${it.id}">
+      <label>Nom</label><input data-f="nom" value="${esc(it.nom)}">
+      <div class="two">
+        <div><label>N°</label><input data-f="numero" value="${esc(it.numero)}"></div>
+        <div><label>Rue</label><input data-f="rue" value="${esc(it.rue)}"></div>
+      </div>
+      <div class="two">
+        <div><label>Code postal</label><input data-f="code_postal" inputmode="numeric" value="${esc(it.code_postal)}"></div>
+        <div><label>Ville</label><input data-f="ville" value="${esc(it.ville)}"></div>
+      </div>
+      <div class="two">
+        <div><label>Appt / boîte</label><input data-f="appartement" value="${esc(it.appartement)}"></div>
+        <div><label>Téléphone</label><input data-f="telephone" type="tel" value="${esc(it.telephone)}"></div>
+      </div>
+      <div class="two">
+        <div><label>Montant €</label><input data-f="montant" inputmode="decimal" value="${it.montant ?? ''}"></div>
+        <div><label>Paiement</label><select data-f="paiement">
+          ${['paye', 'cb', 'especes', 'inconnu'].map(p => `<option value="${p}" ${it.paiement === p ? 'selected' : ''}>${{ paye: 'Payé en ligne', cb: 'Carte (CB)', especes: 'Espèces', inconnu: 'Inconnu' }[p]}</option>`).join('')}
+        </select></div>
+      </div>
+      <label>Notes</label><input data-f="notes" value="${esc(it.notes)}">
+      <div class="small" style="grid-template-columns:1fr 1fr">
+        <button data-a="del" data-id="${it.id}">Supprimer</button>
+        <button data-a="saveEdit" data-id="${it.id}" class="ok">Enregistrer</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function render() {
+  const todo = items.filter(x => !x.delivered);
+  const done = items.filter(x => x.delivered);
+  $('list').innerHTML = todo.map((it, i) => cardHTML(it, i + 1)).join('');
+  $('doneList').innerHTML = done.map(it => `<div class="card"><div class="top">
+      <div class="who"><div class="name">✓ ${esc(it.nom || 'Client')}</div><div class="muted">${esc(fullAddress(it))}</div></div>
+      <button class="ghost" style="min-height:40px;padding:0 12px" data-a="undo" data-id="${it.id}">Annuler</button>
+    </div></div>`).join('');
+  $('doneWrap').style.display = done.length ? '' : 'none';
+  $('count').textContent = items.length ? `${todo.length} à livrer · ${done.length} livrée(s)` : 'Aucun ticket';
+}
+
+// ---------- Actions ----------
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const id = b.dataset.id; const it = items.find(x => x.id === id);
+  switch (b.dataset.a) {
+    case 'retry': readTicket(id); break;
+    case 'manual':
+      Object.assign(it, { state: 'ok', paiement: 'inconnu', confiance: 'basse' }); delete photos[id];
+      save(); render(); $('edit-' + id).classList.add('on'); break;
+    case 'del':
+      if (confirm('Supprimer cette fiche ?')) { items = items.filter(x => x.id !== id); delete photos[id]; save(); render(); }
+      break;
+    case 'edit': $('edit-' + id).classList.toggle('on'); break;
+    case 'saveEdit': {
+      $('edit-' + id).querySelectorAll('[data-f]').forEach(inp => {
+        let v = inp.value.trim();
+        if (inp.dataset.f === 'montant') v = v ? parseFloat(v.replace(',', '.')) : null;
+        it[inp.dataset.f] = v === '' ? null : v;
+      });
+      it.confiance = 'haute'; save(); render(); toast('Enregistré'); break;
+    }
+    case 'copy':
+      try { await navigator.clipboard.writeText(fullAddress(it)); toast('Adresse copiée'); }
+      catch (err) { prompt('Copie cette adresse :', fullAddress(it)); }
+      break;
+    case 'done': it.delivered = true; save(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+    case 'undo': it.delivered = false; save(); render(); break;
+  }
+});
+
+$('camBtn').onclick = () => { if (!localStorage.getItem(TOKEN_KEY)) return showSetup(); $('camInput').click(); };
+$('galBtn').onclick = () => { if (!localStorage.getItem(TOKEN_KEY)) return showSetup(); $('galInput').click(); };
+$('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
+$('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
+$('manBtn').onclick = () => {
+  const id = uid(); items.push({ id, state: 'ok', paiement: 'inconnu', confiance: 'basse', delivered: false });
+  save(); render(); $('edit-' + id).classList.add('on');
+};
+$('endBtn').onclick = () => {
+  if (!items.length || confirm('Effacer toutes les fiches de cette tournée ?')) {
+    items = []; for (const k in photos) delete photos[k]; localStorage.removeItem(STORE); render();
+  }
+};
+
+// ---------- Code d'accès ----------
+function showSetup() { $('setup').style.display = ''; $('tokenInput').focus(); }
+$('tokenSave').onclick = () => {
+  const v = $('tokenInput').value.trim(); if (!v) return;
+  localStorage.setItem(TOKEN_KEY, v); $('setup').style.display = 'none'; toast('Code enregistré');
+  items.filter(x => x.state === 'error' && photos[x.id]).forEach(x => readTicket(x.id));
+};
+
+// ---------- Démarrage ----------
+// lien d'installation : .../#code=XXXX enregistre le code (le # n'est jamais envoyé au serveur).
+// On le laisse dans l'adresse pour que l'icône de l'écran d'accueil le garde aussi.
+const m = location.hash.match(/code=([^&]+)/);
+if (m) localStorage.setItem(TOKEN_KEY, decodeURIComponent(m[1]));
+load(); render();
+if (!localStorage.getItem(TOKEN_KEY)) showSetup();
+// purge auto si l'app reste ouverte longtemps
+setInterval(() => {
+  try { const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (s && Date.now() - s.ts > MAX_AGE_MS) { items = []; localStorage.removeItem(STORE); render(); } } catch (e) {}
+}, 10 * 60 * 1000);
+</script>
+</body>
+</html>
