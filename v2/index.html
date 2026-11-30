@@ -180,7 +180,17 @@
   .pick.closing { animation: popOut .15s ease forwards; pointer-events: none; }
   .pick-back.closing { animation: fadeOut .15s forwards; pointer-events: none; }
   .edit.on { animation: fadeUp .25s cubic-bezier(.2,.8,.2,1) both; }
-  #newBox:not(.hidden), #adminBox:not(.hidden) { animation: fadeUp .25s cubic-bezier(.2,.8,.2,1) both; }
+  .modal { position: fixed; inset: 0; z-index: 40; background: rgba(23,22,27,.45); display: flex; align-items: center; justify-content: center;
+    padding: 20px; animation: fadeIn .22s both; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  .modal .sheet { position: relative; width: 100%; max-width: 420px; background: #fff; border-radius: 28px; padding: 26px 22px 22px;
+    text-align: center; box-shadow: 0 24px 60px rgba(23,22,27,.25); animation: sheetIn .32s cubic-bezier(.2,.8,.2,1) both; }
+  .modal .sheet input { text-align: left; }
+  .modal .x { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; background: var(--soft); color: var(--txt); }
+  .modal.closing { animation: fadeOut .18s forwards; }
+  .modal.closing .sheet { animation: sheetOut .18s ease forwards; }
+  @keyframes sheetIn { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes sheetOut { to { opacity: 0; transform: translateY(12px) scale(.97); } }
+  #adminBox:not(.hidden) { animation: fadeUp .25s cubic-bezier(.2,.8,.2,1) both; }
   button, .btn, .picker { transition: transform .14s ease, background-color .22s ease, color .22s ease, opacity .22s ease, box-shadow .22s ease; }
   button:active, .btn:active { transform: scale(.96); }
   .chips button.on, .roles button.on { animation: bump .25s ease; }
@@ -225,15 +235,6 @@
     <label>Ton nom</label>
     <button class="picker" id="nameBtn"><span id="nameLabel" class="ph">Choisis ton nom…</span><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="ghost" style="width:100%;margin-top:8px" id="newBtn">Je suis nouveau</button>
-    <div id="newBox" class="hidden">
-      <div class="two" style="grid-template-columns:1fr 1fr">
-        <div><label>Prénom</label>
-          <input id="newFirst" name="given-name" autocomplete="given-name" autocapitalize="words" autocorrect="off" placeholder="Jean"></div>
-        <div><label>Nom</label>
-          <input id="newLast" name="family-name" autocomplete="family-name" autocapitalize="words" autocorrect="off" placeholder="Dupont"></div>
-      </div>
-      <button class="ghost" style="width:100%;margin-top:8px" id="newSave">Ajouter mon nom</button>
-    </div>
     <button class="primary red" style="margin-top:14px" id="loginBtn">C'est moi</button>
   </div>
   <button class="ghost" style="width:100%;margin-top:14px;border:0;background:transparent" id="adminLink">Accès admin</button>
@@ -269,6 +270,18 @@
 
   <div id="list"></div>
 </section>
+
+<!-- ===== Pop-up « Je suis nouveau » ===== -->
+<div class="modal hidden" id="newModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="newTitle">
+    <button class="x" id="newClose" aria-label="Fermer"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <div class="name" id="newTitle" style="font-size:24px;letter-spacing:-.03em">Je suis nouveau</div>
+    <div class="muted" style="font-size:15px;margin-top:6px">Ton prénom et ton nom suffisent.<br>Tu seras ajouté à la liste <b id="newRoleLbl">des livreurs</b>.</div>
+    <input id="newFirst" name="given-name" autocomplete="given-name" autocapitalize="words" autocorrect="off" placeholder="Prénom" style="margin-top:18px">
+    <input id="newLast" name="family-name" autocomplete="family-name" autocapitalize="words" autocorrect="off" placeholder="Nom" style="margin-top:10px">
+    <button class="primary" style="margin-top:16px" id="newSave">Créer mon profil</button>
+  </div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -970,7 +983,20 @@ document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-role]').forEach(x => x.classList.toggle('on', x === b));
   fillNames(pickedName);   // la liste change : on garde le nom seulement s'il existe dans ce rôle
 });
-$('newBtn').onclick = () => { $('newBox').classList.toggle('hidden'); $('newFirst').focus(); };
+function openNewModal() {
+  $('newRoleLbl').textContent = loginRole === 'desk' ? 'des desks' : 'des livreurs';
+  const m = $('newModal'); m.classList.remove('hidden', 'closing');
+  setTimeout(() => $('newFirst').focus(), 250);
+}
+function closeNewModal() {
+  const m = $('newModal'); if (m.classList.contains('hidden')) return;
+  m.classList.add('closing'); document.activeElement && document.activeElement.blur();
+  setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
+}
+$('newBtn').onclick = openNewModal;
+$('newClose').onclick = closeNewModal;
+$('newModal').onclick = e => { if (e.target === $('newModal')) closeNewModal(); };
+['newFirst', 'newLast'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); id === 'newFirst' ? $('newLast').focus() : $('newSave').click(); } }));
 $('newSave').onclick = async () => {
   const cap = v => v.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   const first = cap($('newFirst').value), last = cap($('newLast').value);
@@ -979,7 +1005,7 @@ $('newSave').onclick = async () => {
   try {
     if (!namesFor(loginRole).includes(nom)) await api('staff', { method: 'POST', body: { nom, role: loginRole } });
     staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at&order=nom.asc');
-    fillNames(nom); $('newBox').classList.add('hidden'); $('newFirst').value = ''; $('newLast').value = ''; toast('Nom ajouté');
+    fillNames(nom); closeNewModal(); $('newFirst').value = ''; $('newLast').value = ''; toast('Profil créé : ' + first);
   } catch (e) { toast("Impossible d'ajouter le nom"); }
 };
 $('loginBtn').onclick = () => {
