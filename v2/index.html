@@ -15,7 +15,7 @@
   :root {
     --bg: #f4f5f7; --card: #ffffff; --line: #e2e5ea; --txt: #111418; --mute: #6b7280; --soft: #eef0f3;
     --waze: #33ccff; --maps: #2f6fe0; --call: #22b468; --sms: #f2b632; --done: #111418;
-    --paye: #15803d; --cb: #2f6fe0; --cash: #d9661c; --warn: #d93b3b; --take: #a16207;
+    --red: #e11d2e; --paye: #15803d; --cb: #2f6fe0; --cash: #d9661c; --warn: #d93b3b; --take: #a16207;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--txt);
@@ -117,6 +117,18 @@
   .toast.on { opacity: 1; }
   input[type=file] { display: none; }
   .hidden { display: none !important; }
+  /* ---- Pages d'entrée (code d'équipe, choix du nom) ---- */
+  body.entryMode { background: linear-gradient(180deg, #fff1f2 0%, #ffffff 45%, #f4f5f7 100%); min-height: 100vh; }
+  .entry { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40px);
+    display: flex; flex-direction: column; justify-content: center; max-width: 440px; margin: 0 auto; }
+  .brand { text-align: center; margin-bottom: 6px; }
+  .brand img { width: 104px; height: 104px; border-radius: 26px; box-shadow: 0 10px 30px rgba(225,29,46,.18); background: #fff; }
+  .brand h1 { font-size: 40px; letter-spacing: -.02em; margin-top: 12px; color: var(--red); }
+  .brand .tag { color: var(--mute); font-size: 15px; font-weight: 600; margin-top: 2px; }
+  .entry .card { border-radius: 22px; padding: 18px; box-shadow: 0 8px 30px rgba(17,20,24,.06); }
+  .entry .roles button.on { background: var(--red); color: #fff; }
+  .primary.red { background: var(--red); color: #fff; }
+  #adminLink { color: var(--mute); }
   .picker { width: 100%; min-height: 54px; justify-content: space-between; padding: 0 14px; background: #fff;
     border: 1px solid var(--line); border-radius: 12px; font-size: 18px; text-align: left; }
   .picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -137,20 +149,27 @@
 <div class="banner" id="banner"></div>
 
 <!-- ===== Code d'équipe ===== -->
-<section id="vCode" class="hidden">
-  <h1>Livro</h1>
+<section id="vCode" class="hidden entry">
+  <div class="brand">
+    <img src="../icon-512.png?v=3" alt="">
+    <h1>Livro</h1>
+    <div class="tag">Sushi Shop Wavre</div>
+  </div>
   <div class="card">
     <div class="name">Code d'équipe</div>
     <div class="muted">Colle le code reçu de l'équipe (une seule fois sur ce téléphone).</div>
     <input id="codeInput" style="margin:10px 0" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code d'équipe">
-    <button class="primary" id="codeSave">Valider</button>
+    <button class="primary red" id="codeSave">Valider</button>
   </div>
 </section>
 
 <!-- ===== Qui es-tu ? ===== -->
-<section id="vLogin" class="hidden">
-  <h1>Livro</h1>
-  <div class="muted">Sushi Shop Wavre</div>
+<section id="vLogin" class="hidden entry">
+  <div class="brand">
+    <img src="../icon-512.png?v=3" alt="">
+    <h1>Livro</h1>
+    <div class="tag">Sushi Shop Wavre</div>
+  </div>
   <div class="card">
     <div class="roles" style="margin-top:0">
       <button data-role="livreur">Livreur</button>
@@ -168,7 +187,7 @@
       </div>
       <button class="ghost" style="width:100%;margin-top:8px" id="newSave">Ajouter mon nom</button>
     </div>
-    <button class="primary" style="margin-top:14px" id="loginBtn">C'est moi</button>
+    <button class="primary red" style="margin-top:14px" id="loginBtn">C'est moi</button>
   </div>
   <button class="ghost" style="width:100%;margin-top:14px;border:0;background:transparent" id="adminLink">Accès admin</button>
   <div class="card hidden" id="adminBox">
@@ -236,7 +255,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Math.random().toString(36).slice(2, 10);
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1600); }
 function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.style.display = msg ? 'block' : 'none'; }
-function show(view) { ['vCode', 'vLogin', 'vApp'].forEach(v => $(v).classList.toggle('hidden', v !== view)); }
+function show(view) {
+  ['vCode', 'vLogin', 'vApp'].forEach(v => $(v).classList.toggle('hidden', v !== view));
+  document.body.classList.toggle('entryMode', view !== 'vApp');
+}
 function fullAddress(it) {
   const street = [it.rue, it.numero].filter(Boolean).join(' ');
   const city = [it.code_postal, it.ville].filter(Boolean).join(' ');
