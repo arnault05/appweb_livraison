@@ -87,6 +87,8 @@
   .call, .sms { background: var(--card); color: var(--txt) !important; border: 1px solid var(--line); }
   .small { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; margin-top: 8px; }
   .small button { min-height: 50px; background: var(--soft); font-size: 15px; font-weight: 600; }
+  .small.four { grid-template-columns: 1fr 1fr 50px 1.2fr; }
+  .small .trash, .mini.trash { color: var(--warn); }
   .small .ok { background: var(--inv-bg); color: var(--inv-tx); }
   .small .go { background: var(--blue); color: #fff; }
   .disabled { opacity: .3; pointer-events: none; }
@@ -525,6 +527,11 @@ function reserveSlot() {
   const used = Math.max(nextSac(me.nom, tour) - 1, ...waiting.filter(p => p.slot.tour === tour).map(p => p.slot.sac));
   return { takenAt, tour, sac: used + 1 };
 }
+async function renumberTour(livreur, tournee) {   // après une suppression : sacs 1, 2, 3… sans trou
+  const list = rows.filter(r => r.livreur === livreur && (r.tournee || 0) === tournee && (r.statut === 'attribuee' || r.statut === 'livree'))
+    .sort((a, b) => (a.sac || 0) - (b.sac || 0));
+  await Promise.all(list.map((r, i) => r.sac === i + 1 ? null : patch(r.id, { sac: i + 1 })));
+}
 function ownerFields(slot) {
   const base = slot && slot.takenAt ? { created_at: slot.takenAt } : {};
   if (me.role !== 'livreur') return Object.assign(base, { cree_par: me.nom, statut: 'a_attribuer' });
@@ -678,9 +685,10 @@ function driverCard(it, i = 0, list = [it]) {
         : `<a class="btn call ${noTel}" href="tel:${tel}">Appeler</a>
            <a class="btn sms ${noTel}" href="sms:${tel}&body=${encodeURIComponent(SMS_TEXT)}">SMS « là »</a>`}
     </div>
-    <div class="small">
+    <div class="small four">
       <button data-a="copy" data-id="${it.id}" class="${noAddr}">Copier adresse</button>
       <button data-a="edit" data-id="${it.id}">Modifier</button>
+      <button data-a="delTour" data-id="${it.id}" class="trash" aria-label="Supprimer cette commande"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       <button data-a="done" data-id="${it.id}" class="ok">Livré</button>
     </div>
     ${editForm(it)}</div>`;
@@ -824,7 +832,8 @@ function renderDesk() {
         ${r.statut === 'attribuee' ? `<div class="acts">
           <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="-1" aria-label="Monter">${ICON_UP}</button>
           <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="1" aria-label="Descendre">${ICON_DN}</button>
-          <button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button></div>` : ''}
+          <button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button>
+          <button class="mini arrow trash" data-a="delTour" data-id="${r.id}" aria-label="Supprimer cette commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>` : ''}
       </div>`).join('')}</div>`;
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
   $('list').innerHTML = h;
@@ -1328,6 +1337,16 @@ document.addEventListener('click', async e => {
         });
         f.confiance = 'haute';
         await patch(id, f); openEdits.delete(id); render(); toast('Enregistré'); break;
+      }
+      case 'delTour': {
+        const r = rows.find(x => x.id === id); if (!r) break;
+        const label = r.commande ? 'la commande ' + String(r.commande).replace(/^#/, '') : 'cette commande';
+        if (!confirm('Supprimer ' + label + ' de la tournée ?')) break;
+        const c = b.closest('.card'); if (c && c.querySelector('[data-a=done]')) { c.classList.add('leave'); await new Promise(res => setTimeout(res, 230)); }
+        await api('deliveries?id=eq.' + id, { method: 'DELETE' });
+        rows = rows.filter(x => x.id !== id); openEdits.delete(id);
+        await renumberTour(r.livreur, r.tournee || 0);
+        render(); toast('Commande supprimée'); break;
       }
       case 'del':
         if (confirm('Supprimer cette livraison ?')) {
