@@ -931,7 +931,8 @@ function nowCardDesk() {
     <button class="primary" data-a="goTab" data-v="work">${pool ? 'Préparer une tournée' : 'Voir les tournées'}</button></div>`;
 }
 function renderHome() {
-  $('hello').textContent = 'Bonjour ' + (me.role === 'admin' ? '' : me.nom.split(' ')[0]);
+  const h0 = new Date().getHours(), salut = (h0 >= 18 || h0 < 5) ? 'Bonsoir' : 'Bonjour';   // bonsoir de 18 h à 5 h du matin
+  $('hello').textContent = salut + (me.role === 'admin' ? '' : ' ' + me.nom.split(' ')[0]);
   $('count').textContent = roleLabel(me.role) + ' · ' + today();
   let h = '';
   if (me.role === 'livreur') h += nowCardDriver();
