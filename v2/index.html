@@ -109,6 +109,22 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
   .grid .btn { min-height: 60px; font-weight: 600; font-size: 18px; letter-spacing: -.01em; }
   .waze { background: var(--blue); color: #fff !important; }
+  .grid .btn.gpsBtn { background: var(--blue); color: #fff !important; gap: 10px; min-height: 60px; font-size: 19px; }
+  .home .grid .btn.gpsBtn { background: #fff; color: var(--blue) !important; }
+  .modal.sheetBottom { align-items: flex-end; padding: 0; }
+  .modal.sheetBottom .sheet { max-width: none; border-radius: 26px 26px 0 0; padding: 22px 18px calc(env(safe-area-inset-bottom) + 18px);
+    animation: sheetUp .3s cubic-bezier(.2,.8,.2,1) both; }
+  .modal.sheetBottom.closing .sheet { animation: sheetDown .18s ease forwards; }
+  @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes sheetDown { to { transform: translateY(100%); } }
+  .gpsList { margin-top: 12px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .gpsOpt { display: flex; align-items: center; gap: 14px; padding: 12px 16px; min-height: 66px; color: var(--txt); text-decoration: none;
+    font-size: 18px; font-weight: 600; border-top: 1px solid var(--line); background: var(--card); }
+  .gpsOpt:first-child { border-top: 0; }
+  .gpsOpt:active { background: var(--soft); }
+  .gpsOpt img { width: 42px !important; height: 42px !important; }
+  .gpsOpt span { flex: 1; }
+  .gpsOpt i { font-style: normal; color: var(--mute); font-size: 22px; }
   .nav3 { grid-template-columns: 1fr 1fr 1fr; }
   .grid .btn.nav { background: var(--card); border: 1px solid var(--line); min-height: 64px; border-radius: 20px; }
   .home .grid .btn.nav { border-color: transparent; background: #fff; }
@@ -440,6 +456,11 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="payTitle" style="text-align:left" id="payBody"></div>
 </div>
 
+<!-- ===== Choix du GPS (feuille en bas de l'écran) ===== -->
+<div class="modal sheetBottom hidden" id="gpsModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Choisir le GPS" style="text-align:left" id="gpsBody"></div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -701,13 +722,27 @@ function pendingCards() {
 // ---- Logos des apps de navigation (tirés des icônes de l'iPhone, fond retiré) ----
 const logo = n => `<img src="logos/${n}.png?v=1" alt="" width="40" height="40" style="display:block">`;
 const LOGO_WAZE = logo('waze'), LOGO_PLANS = logo('plans'), LOGO_GMAPS = logo('gmaps');
+// un seul bouton « GPS » : au toucher, on choisit Waze, Plans ou Google Maps
 function navButtons(address, label) {
-  const enc = encodeURIComponent(address), off = address ? '' : 'disabled';
-  return `<div class="grid nav3">
-    <a class="btn nav ${off}" href="https://waze.com/ul?q=${enc}&navigate=yes" aria-label="Waze${label}">${LOGO_WAZE}</a>
-    <a class="btn nav ${off}" href="https://maps.apple.com/?daddr=${enc}&dirflg=d" aria-label="Plans${label}">${LOGO_PLANS}</a>
-    <a class="btn nav ${off}" href="https://www.google.com/maps/dir/?api=1&destination=${enc}&travelmode=driving" aria-label="Google Maps${label}">${LOGO_GMAPS}</a>
-  </div>`;
+  const off = address ? '' : 'disabled';
+  return `<div class="grid" style="grid-template-columns:1fr"><button class="btn gpsBtn ${off}" data-a="gps" data-addr="${esc(address)}" data-lbl="${esc(label.trim())}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg><span>GPS${label}</span></button></div>`;
+}
+function openGps(address, label) {
+  const enc = encodeURIComponent(address);
+  const opt = (href, logo, name) => `<a class="gpsOpt" href="${href}" data-a="gpsClose">${logo}<span>${name}</span><i>›</i></a>`;
+  $('gpsBody').innerHTML = `<div class="name" style="font-size:20px">Ouvrir avec…</div>
+    <div class="muted" style="margin-top:2px">${esc(label || address)}</div>
+    <div class="gpsList">
+      ${opt('https://waze.com/ul?q=' + enc + '&navigate=yes', LOGO_WAZE, 'Waze')}
+      ${opt('https://maps.apple.com/?daddr=' + enc + '&dirflg=d', LOGO_PLANS, 'Plans')}
+      ${opt('https://www.google.com/maps/dir/?api=1&destination=' + enc + '&travelmode=driving', LOGO_GMAPS, 'Google Maps')}
+    </div>
+    <button class="ghost" style="width:100%;margin-top:10px" data-a="gpsClose">Annuler</button>`;
+  $('gpsModal').classList.remove('hidden', 'closing');
+}
+function closeGps() {
+  const m = $('gpsModal'); if (m.classList.contains('hidden')) return;
+  m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
 
 // ================= Rendu : livreur =================
@@ -813,7 +848,7 @@ function renderDriver() {
   const finished = cur !== null && !todo.length && done.length;
   $('count').textContent = back ? 'Retour au shop' : finished ? `Tournée ${cur} terminée`
     : cur !== null ? `Tournée ${cur} · ${todo.length} à livrer` : 'Pas de tournée en cours';
-  const shopBtn = `<div class="muted" style="margin-top:14px">Itinéraire vers le shop</div>` + navButtons(SHOP_ADDRESS, ' vers le shop');
+  const shopBtn = navButtons(SHOP_ADDRESS, ' vers le shop');
   let h = pushCard() + pendingCards();
   if (back) {
     const m = minsLeft(rec.retour_eta);
@@ -1424,6 +1459,8 @@ document.addEventListener('click', async e => {
     switch (b.dataset.a) {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
       case 'goTab': setTab(b.dataset.v); break;
+      case 'gps': openGps(b.dataset.addr, b.dataset.lbl); break;
+      case 'gpsClose': closeGps(); break;
       case 'payOk': {
         localStorage.setItem(b.dataset.k, '1');
         const m = $('payModal'); m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
@@ -1659,6 +1696,7 @@ function closeNewModal() {
   setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
 $('newBtn').onclick = openNewModal;
+$('gpsModal').onclick = e => { if (e.target === $('gpsModal')) closeGps(); };
 $('fbModal').onclick = e => { if (e.target === $('fbModal')) closeFb(); };
 // astuce 3D : montrée une seule fois aux livreurs
 // une astuce par rôle, montrée une seule fois
