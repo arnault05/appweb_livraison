@@ -566,7 +566,7 @@ function header(it, label) {
 function editForm(it) {
   const f = (k, l, extra = '') => `<div><label>${l}</label><input data-f="${k}" value="${esc(it[k])}" ${extra}></div>`;
   return `<div class="edit ${openEdits.has(it.id) ? 'on' : ''}" id="edit-${it.id}">
-    ${f('nom', 'Nom')}
+    <div class="two" style="grid-template-columns:1fr 2fr">${f('commande', 'N° commande', 'inputmode="numeric"')}${f('nom', 'Nom')}</div>
     <div class="two">${f('numero', 'N°')}${f('rue', 'Rue')}</div>
     <div class="two">${f('code_postal', 'Code postal', 'inputmode="numeric"')}${f('ville', 'Ville')}</div>
     <div class="two">${f('appartement', 'Appt / boîte')}${f('telephone', 'Téléphone', 'type="tel"')}</div>
@@ -902,6 +902,7 @@ applyTheme();
 // ================= Onglets =================
 let tab = localStorage.getItem('v2_tab') || 'home';
 function setTab(t) {
+  profileView = 'main';
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'home' && me) loadStats().then(() => { if (tab === 'home') render(); }).catch(() => {});
   render(); window.scrollTo(0, 0);
@@ -967,7 +968,44 @@ function renderHome() {
   h += statsLoaded ? statsHTML() : '<div class="card" data-key="st-load"><div class="loading"><div class="spin"></div><div>Chargement des stats…</div></div></div>';
   $('list').innerHTML = h;
 }
+// ---- Historique (journal anonyme : n° de commande, commune, tournée, paiement ; jamais de nom ni d'adresse) ----
+let profileView = 'main', histDays = 7, histData = null, histLoading = false;
+async function loadHistory() {
+  histLoading = true; render();
+  const d = new Date(); d.setDate(d.getDate() - histDays);
+  let q = 'stats_log?select=soiree,livreur,tournee,sac,livree_at,paiement,canal,commande,ville&order=livree_at.desc&limit=1000&soiree=gte.' + ymd(d);
+  if (me.role === 'livreur') q += '&livreur=eq.' + encodeURIComponent(me.nom);
+  try { histData = await api(q) || []; } catch (e) { histData = null; toast('Historique indisponible, réessaie'); }
+  histLoading = false; resetAnimations(); render();
+}
+const payShort = p => ({ paye: 'Payé', cb: 'CB', especes: 'Espèces' }[p] || '—');
+function renderHistory() {
+  $('hello').textContent = 'Historique';
+  const solo = me.role === 'livreur';
+  $('count').textContent = (solo ? 'Mes livraisons' : 'Livraisons de l\'équipe') + ' · ' + histDays + ' derniers jours';
+  let h = `<button class="ghost" style="min-height:40px;margin-bottom:4px" data-a="profBack">‹ Profil</button>
+    <div class="chips">${[7, 30, 90].map(n => `<button data-a="histDays" data-v="${n}" class="${histDays === n ? 'on' : ''}">${n} jours</button>`).join('')}</div>`;
+  if (histLoading || histData === null) { $('list').innerHTML = h + '<div class="card" data-key="h-load"><div class="loading"><div class="spin"></div><div>Chargement…</div></div></div>'; return; }
+  if (!histData.length) { $('list').innerHTML = h + '<div class="card" data-key="h-empty"><div class="muted">Aucune livraison sur cette période.</div></div>'; return; }
+  const by = {};
+  histData.forEach(r => (by[r.soiree] = by[r.soiree] || []).push(r));
+  const tot = histData.length, tours = new Set(histData.map(r => r.soiree + '|' + r.livreur + '|' + r.tournee)).size;
+  h += `<div class="tiles"><div class="tile"><small>Livraisons</small><b>${tot}</b></div><div class="tile"><small>Tournées</small><b>${tours}</b></div></div>`;
+  Object.keys(by).sort().reverse().forEach(day => {
+    const list = by[day].sort((a, b) => a.livree_at < b.livree_at ? 1 : -1);
+    h += `<h2>${dayLabel(day)} · ${list.length} livraison${list.length > 1 ? 's' : ''}</h2><div class="card" data-key="h-${day}" style="padding-top:6px;padding-bottom:6px">` +
+      list.map(r => `<div class="line">
+        <div class="who"><b>${hhmm(r.livree_at)}</b> · T${esc(r.tournee ?? '?')}${r.sac ? ' · Sac ' + esc(r.sac) : ''}${solo ? '' : ' · ' + esc(r.livreur.split(' ')[0])}
+          <div class="muted">${esc(r.ville || 'Commune inconnue')} · ${payShort(r.paiement)}${r.canal === 'takeaway' ? ' · Takeaway' : ''}</div></div>
+        ${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ''))}</span>` : ''}
+      </div>`).join('') + `</div>`;
+  });
+  h += `<div class="muted" style="margin-top:10px">L'historique ne garde aucune donnée client : ni nom, ni rue, ni téléphone. Seulement le n° de commande, la commune, l'heure, la tournée et le type de paiement.</div>`;
+  $('list').innerHTML = h;
+}
+
 function renderProfile() {
+  if (profileView === 'history') return renderHistory();
   $('hello').textContent = 'Profil'; $('count').textContent = 'Livro · Sushi Shop Wavre';
   const initials = me.role === 'admin' ? 'A' : me.nom.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
   const other = me.role === 'livreur' ? 'desk' : me.role === 'desk' ? 'livreur' : null;
@@ -979,6 +1017,7 @@ function renderProfile() {
     <div class="avatar">${esc(initials)}</div>
     <div><div class="name" style="font-size:20px">${esc(me.role === 'admin' ? 'Administrateur' : me.nom)}</div><span class="pill">${roleLabel(me.role)}</span></div></div>`;
   h += `<div class="card" data-key="prof-rows" style="padding-top:4px;padding-bottom:4px">`;
+  h += row('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : 'Toutes les livraisons de l\'équipe');
   if (canSwap) h += row('swapRole', '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 'Passer en ' + roleLabel(other), 'Même nom, autre rôle');
   if (me.role === 'livreur') {
     h += pushSupported()
@@ -1099,6 +1138,9 @@ document.addEventListener('click', async e => {
     switch (b.dataset.a) {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
       case 'goTab': setTab(b.dataset.v); break;
+      case 'history': profileView = 'history'; histData = null; resetAnimations(); render(); window.scrollTo(0, 0); loadHistory(); break;
+      case 'profBack': profileView = 'main'; resetAnimations(); render(); window.scrollTo(0, 0); break;
+      case 'histDays': histDays = +b.dataset.v; loadHistory(); break;
       case 'theme': localStorage.setItem(THEME_KEY, b.dataset.v); applyTheme(); render(); break;
       case 'swapRole': {
         const other = me.role === 'livreur' ? 'desk' : 'livreur';

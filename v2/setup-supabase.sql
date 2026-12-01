@@ -79,3 +79,5 @@ grant update (retour_eta, retour_min, retour_at) on public.staff to anon;
 
 -- 9. Notifications : table public.push_subs + fonctions get_vapid_public, save_push_sub, push_config, push_targets, push_drop
 --    et fonction serveur « notify » (Supabase Edge Function). Les clés VAPID sont dans private.config (jamais dans ce dépôt).
+
+-- 10. Historique : colonnes commande, ville, sac ajoutées à public.stats_log (migration « historique_commandes »). Toujours sans nom, rue ni téléphone.
