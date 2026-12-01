@@ -1468,6 +1468,7 @@ const I_TIP = '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1
 function renderProfile() {
   if (profileView === 'history') return renderHistory();
   if (profileView === 'prefs') return renderPrefs();
+  if (profileView === 'ai') return renderAi();
   $('hello').textContent = 'Profil'; $('count').textContent = 'Livro · Sushi Shop Wavre';
   const initials = me.role === 'admin' ? 'A' : me.nom.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
   const other = me.role === 'livreur' ? 'desk' : me.role === 'desk' ? 'livreur' : null;
@@ -1477,6 +1478,7 @@ function renderProfile() {
     <div><div class="name" style="font-size:20px">${esc(me.role === 'admin' ? 'Administrateur' : me.nom)}</div><span class="pill">${roleLabel(me.role)}</span></div></div>`;
   h += `<div class="card" data-key="prof-rows" style="padding-top:4px;padding-bottom:4px">`;
   h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : 'Toutes les livraisons de l\'équipe');
+  if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
   h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? 'Notifications, GPS, SMS, rappels, thème' : 'Thème de l\'application');
   if (me.role === 'livreur') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Les maisons en 3D avec Plans / Google Maps');
   if (me.role === 'desk') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Préparer la tournée avant le retour du livreur');
@@ -1486,6 +1488,64 @@ function renderProfile() {
   if (canSwap) h += pRow('swapRole', '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 'Passer en ' + roleLabel(other), 'Même nom, autre rôle');
   h += pRow('switchUser', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>', me.role === 'admin' ? 'Quitter le mode admin' : 'Changer de profil', 'Revenir à l\'écran de choix du nom', 'danger');
   h += `</div><div class="muted" style="text-align:center;margin-top:16px">Livro · données clients effacées chaque nuit</div>`;
+  $('list').innerHTML = h;
+}
+
+// ---- Admin : crédits IA (compteur de tokens tenu par n8n, aucune donnée client) ----
+let aiData = null, aiLoading = false, aiErr = '';
+async function loadAi() {
+  aiLoading = true; aiErr = ''; render();
+  try { aiData = await rpc('admin_ai_usage', {}); } catch (e) { aiErr = 'Chargement impossible'; }
+  aiLoading = false; render();
+}
+const usd = n => (Number(n) || 0).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
+const usd3 = n => (Number(n) || 0).toLocaleString('fr-BE', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' $';
+const ktok = n => n >= 1e6 ? (n / 1e6).toLocaleString('fr-BE', { maximumFractionDigits: 1 }) + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n || 0);
+function renderAi() {
+  $('hello').textContent = 'Crédits IA'; $('count').textContent = 'Lecture des tickets par Claude';
+  let h = `<button class="ghost" style="min-height:40px;margin-bottom:4px" data-a="profBack">‹ Profil</button>`;
+  if (!aiData) { $('list').innerHTML = h + `<div class="card muted" style="text-align:center">${aiErr || 'Chargement…'}</div>`; return; }
+  const P = aiData.periodes || {}, z = { scans: 0, erreurs: 0, in: 0, out: 0, cout: 0 };
+  const g = k => Object.assign({}, z, P[k] || {});
+  const tot = g('total'), rec = g('recharge');
+  const avg = tot.scans ? tot.cout / tot.scans : 0;
+  if (aiData.credit != null) {
+    const left = Math.max(0, aiData.credit - rec.cout), pct = aiData.credit > 0 ? Math.round(left / aiData.credit * 100) : 0;
+    const scansLeft = avg > 0 ? Math.floor(left / avg) : null;
+    const d = new Date(aiData.credit_at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' });
+    h += `<div class="card" data-key="ai-left">
+      <div class="muted" style="font-size:14px">Solde estimé</div>
+      <div style="font-size:34px;font-weight:800;letter-spacing:-.5px;margin:2px 0 8px">${usd(left)}</div>
+      <div style="height:10px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct < 15 ? '#E5484D' : 'var(--blue)'};border-radius:99px"></div></div>
+      <div class="muted" style="margin-top:8px;font-size:14px">${pct} % de la recharge de ${usd(aiData.credit)} du ${d} · ${usd(rec.cout)} utilisés${scansLeft != null ? ` · encore ≈ ${scansLeft.toLocaleString('fr-BE')} tickets` : ''}</div>
+      ${pct < 15 ? `<div style="margin-top:10px;font-weight:700;color:#E5484D">Bientôt à sec : pense à recharger sur la console Anthropic.</div>` : ''}
+    </div>`;
+  } else {
+    h += `<div class="card" data-key="ai-left"><div style="font-weight:700">Solde pas encore configuré</div>
+      <div class="muted" style="margin-top:4px;font-size:14px">Anthropic ne donne pas le solde restant par API. Indique ton solde actuel ci-dessous (visible sur la console) : Livro décomptera chaque ticket lu à partir de maintenant.</div></div>`;
+  }
+  const row = (l, x) => `<div style="display:grid;grid-template-columns:1.3fr .8fr 1fr 1fr;gap:6px;padding:10px 0;border-top:1px solid var(--line);font-size:15px">
+    <span style="font-weight:600">${l}</span><span>${x.scans}</span><span>${ktok(x.in + x.out)}</span><span style="text-align:right;font-weight:700">${usd(x.cout)}</span></div>`;
+  h += `<h2>Consommation</h2><div class="card" data-key="ai-tab" style="padding-top:8px;padding-bottom:6px">
+    <div class="muted" style="display:grid;grid-template-columns:1.3fr .8fr 1fr 1fr;gap:6px;font-size:13px;padding-bottom:6px"><span></span><span>Tickets</span><span>Tokens</span><span style="text-align:right">Coût</span></div>
+    ${row('Aujourd\'hui', g('jour'))}${row('7 jours', g('7j'))}${row('Ce mois', g('mois'))}${row('Depuis le début', tot)}
+  </div>
+  <div class="card" data-key="ai-avg" style="display:flex;gap:10px">
+    <div style="flex:1"><div class="muted" style="font-size:13px">Coût moyen / ticket</div><div style="font-size:20px;font-weight:800">${tot.scans ? usd3(avg) : '–'}</div></div>
+    <div style="flex:1"><div class="muted" style="font-size:13px">Pour 100 tickets</div><div style="font-size:20px;font-weight:800">${tot.scans ? usd(avg * 100) : '–'}</div></div>
+    <div style="flex:1"><div class="muted" style="font-size:13px">Lectures ratées</div><div style="font-size:20px;font-weight:800">${tot.erreurs}</div></div>
+  </div>`;
+  h += `<h2>${aiData.credit != null ? 'Tu as rechargé ?' : 'Solde actuel'}</h2><div class="card" data-key="ai-set">
+    <div class="muted" style="font-size:14px">Entre le solde affiché sur la console Anthropic (en dollars). Le compteur repart de là.</div>
+    <form autocomplete="off" onsubmit="return false" style="display:flex;gap:8px;margin-top:10px">
+      <input id="aiCredit" name="credit-livro" type="number" inputmode="decimal" step="0.01" min="0" placeholder="ex. 10" style="flex:1">
+      <button class="primary" style="width:auto;padding:0 18px;min-height:50px" data-a="aiSetCredit">Enregistrer</button>
+    </form></div>`;
+  h += `<div class="card" data-key="ai-links" style="padding-top:4px;padding-bottom:4px">
+    ${pRow('aiConsole', '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 'Voir le vrai solde', 'Console Anthropic · facturation')}
+    ${pRow('aiReload', '<path d="M20 12a8 8 0 1 1-2.3-5.7L20 8"/><path d="M20 3v5h-5"/>', 'Actualiser', aiLoading ? 'Chargement…' : 'Les chiffres se mettent à jour après chaque ticket lu')}
+  </div>
+  <div class="muted" style="text-align:center;margin-top:12px;font-size:13px">Estimation au tarif Claude Sonnet 5.5 (2 $ / M tokens lus, 10 $ / M écrits). Seuls les compteurs sont gardés, jamais le contenu des tickets.${aiData.premier ? ' Compteur actif depuis le ' + new Date(aiData.premier).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + '.' : ''}</div>`;
   $('list').innerHTML = h;
 }
 
@@ -1661,6 +1721,15 @@ document.addEventListener('click', async e => {
       case 'fbType': fbType = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
       case 'fbSend': b.disabled = true; try { await sendFeedback(); } catch (err) { toast('Envoi impossible, réessaie'); } b.disabled = false; break;
       case 'fbDone': await rpc('admin_feedback_delete', { p_id: b.dataset.k }); adminFb = adminFb.filter(f => f.id !== b.dataset.k); render(); toast('Retour retiré'); break;
+      case 'aiUsage': profileView = 'ai'; aiData = null; resetAnimations(); render(); window.scrollTo(0, 0); loadAi(); break;
+      case 'aiReload': loadAi(); break;
+      case 'aiConsole': window.open('https://platform.claude.com/settings/billing', '_blank'); break;
+      case 'aiSetCredit': {
+        const v = parseFloat(($('aiCredit').value || '').replace(',', '.'));
+        if (!(v >= 0) || v > 10000) { toast('Montant invalide'); break; }
+        try { await rpc('admin_set_credit', { p_amount: v }); toast('Solde enregistré : ' + usd(v)); loadAi(); } catch (e) { toast('Enregistrement impossible'); }
+        break;
+      }
       case 'prefs': profileView = 'prefs'; resetAnimations(); render(); window.scrollTo(0, 0); break;
       case 'history': profileView = 'history'; histData = null; resetAnimations(); render(); window.scrollTo(0, 0); loadHistory(); break;
       case 'profBack': profileView = 'main'; resetAnimations(); render(); window.scrollTo(0, 0); break;

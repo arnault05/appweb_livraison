@@ -85,3 +85,6 @@ grant update (retour_eta, retour_min, retour_at) on public.staff to anon;
 -- 11. Idées & retours : table public.feedback (envoi par l équipe, lecture réservée à l admin via admin_feedback / admin_feedback_delete).
 
 -- 12. Estimation du retour : deliveries.lat/lon (coordonnées de l adresse, effacées chaque nuit) ; staff.est_eta/est_at (heure estimée, jamais la position du livreur).
+
+-- 13. Crédits IA : table public.ai_usage (date + nombre de tokens par ticket lu, rien d'autre), remplie par n8n via log_ai_usage.
+--     Lecture réservée à l'admin : admin_ai_usage (consommation, coût estimé) et admin_set_credit (solde de départ, stocké dans private.config).
