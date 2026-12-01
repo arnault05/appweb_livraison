@@ -801,7 +801,6 @@ function navButtons(address, label) {
 // ---- Texte du SMS « je suis là » (personnalisable dans Profil, propre à chaque téléphone) ----
 const SMS_KEY = 'v2_sms';
 const smsText = () => (localStorage.getItem(SMS_KEY) || '').trim() || SMS_TEXT;
-const smsWithName = () => `Bonjour, c'est ${me.nom.split(' ')[0]}, votre livreur Sushi Shop Wavre. Je suis devant chez vous.`;
 
 const GPS_KEY = 'v2_gps';   // '' = demander à chaque fois, sinon 'waze' | 'plans' | 'gmaps'
 const GPS_APPS = { waze: 'Waze', plans: 'Plans', gmaps: 'Google Maps' };
@@ -1492,19 +1491,13 @@ function renderProfile() {
       ${opt('waze', LOGO_WAZE, 'Toujours Waze', '')}
       ${opt('plans', LOGO_PLANS, 'Toujours Plans', '')}
       ${opt('gmaps', LOGO_GMAPS, 'Toujours Google Maps', '')}`;
-    const cur = smsText(), isStd = cur === SMS_TEXT, isName = cur === smsWithName();
     h += `</div><h2>Préférences · SMS « je suis là »</h2><div class="card" data-key="prof-sms">
       <div class="muted" style="font-size:14px">Le message envoyé quand tu touches « SMS « là » » sur une commande.</div>
       <form autocomplete="off" onsubmit="return false" style="margin-top:10px">
         <textarea id="smsText" name="sms-livro" maxlength="300" autocomplete="off" autocorrect="on" spellcheck="true" data-form-type="other"
           style="min-height:96px;padding-right:14px !important">${esc(smsText())}</textarea>
       </form>
-      <div class="chips" style="margin-top:10px">
-        <button data-a="smsTpl" data-v="std" class="${isStd ? 'on' : ''}">Sans mon prénom</button>
-        <button data-a="smsTpl" data-v="name" class="${isName ? 'on' : ''}">Avec mon prénom</button>
-      </div>
-      <div class="muted" style="font-size:13px;margin-top:8px">${isStd || isName ? 'Touche un modèle pour changer, ou écris ton propre texte ci-dessus.' : 'Texte personnalisé. Touche un modèle pour revenir à un texte prêt à l\'emploi.'}</div>
-      <button class="primary" style="margin-top:10px;min-height:50px" data-a="smsSave">Enregistrer mon texte</button>`;
+      <button class="primary" style="margin-top:10px;min-height:50px" data-a="smsSave">Enregistrer</button>`;
     const kmOn = kmEnabled();
     h += `</div><h2>Préférences · Rappels</h2><div class="card" data-key="prof-km" style="padding-top:4px;padding-bottom:4px">
       <button class="prow" data-a="kmToggle" role="switch" aria-checked="${kmOn}">
@@ -1631,12 +1624,9 @@ document.addEventListener('click', async e => {
         on ? localStorage.removeItem(KM_OFF_KEY) : localStorage.setItem(KM_OFF_KEY, '1');
         render(); toast(on ? 'Rappel du compteur activé' : 'Rappel du compteur désactivé'); break;
       }
-      case 'smsTpl':   // modèle choisi : enregistré tout de suite, on peut repasser de l'un à l'autre
-        if (b.dataset.v === 'std') localStorage.removeItem(SMS_KEY); else localStorage.setItem(SMS_KEY, smsWithName());
-        render(); toast(b.dataset.v === 'std' ? 'Message sans ton prénom' : 'Message avec ton prénom'); break;
       case 'smsSave': {
         const v = $('smsText').value.trim();
-        if (v.length < 3) { toast('Écris un message'); break; }
+        if (!v) { localStorage.removeItem(SMS_KEY); render(); toast('Champ vide : texte par défaut remis'); break; }
         v === SMS_TEXT ? localStorage.removeItem(SMS_KEY) : localStorage.setItem(SMS_KEY, v);
         $('smsText').blur(); render(); toast('Message SMS enregistré'); break;
       }
