@@ -978,7 +978,7 @@ function maybeKmReminder() {
 }
 function closeKm() {
   const m = $('kmModal'); m.classList.add('closing');
-  setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); maybeShowTip(); }, 180);
+  setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); if (tab === 'work') maybeShowTip(); }, 180);
 }
 
 const THEME_KEY = 'v2_theme';
@@ -999,6 +999,7 @@ function setTab(t) {
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'home' && me) loadStats().then(() => { if (tab === 'home') render(); }).catch(() => {});
   render(); window.scrollTo(0, 0);
+  if (t === 'work') maybeShowTip();   // astuce : une seule fois, au premier passage dans Livraisons
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 function updateTabbar() {
@@ -1246,7 +1247,7 @@ document.addEventListener('click', async e => {
       case 'swapRole': {
         const other = me.role === 'livreur' ? 'desk' : 'livreur';
         me = { nom: me.nom, role: other }; localStorage.setItem(ME_KEY, JSON.stringify(me)); knownMine = null; statsLoaded = false;
-        toast('Tu es maintenant ' + roleLabel(other)); setTab('home'); maybeShowTip(); break;
+        toast('Tu es maintenant ' + roleLabel(other)); setTab('home'); break;
       }
       case 'pushInfo': toast('Notifications déjà activées'); break;
       case 'pushHelp': toast('Safari → Partager → « Sur l\'écran d\'accueil », puis ouvre Livro depuis l\'icône'); break;
@@ -1471,13 +1472,13 @@ function openTip(role) {
 }
 function kmOrTip() {
   const needKm = me && me.role === 'livreur' && !kmAsked && localStorage.getItem(KM_KEY) !== ymd(soireeNow());
-  needKm ? maybeKmReminder() : maybeShowTip();
+  if (needKm) maybeKmReminder(); else if (tab === 'work') maybeShowTip();
 }
 function maybeShowTip() {
   const t = me && TIPS[me.role];
   if (!t || localStorage.getItem(t.key)) return;
   const role = me.role;
-  setTimeout(() => { if (me && me.role === role && !localStorage.getItem(t.key)) openTip(role); }, 700);
+  setTimeout(() => { if (me && me.role === role && tab === 'work' && !localStorage.getItem(t.key) && $('kmModal').classList.contains('hidden')) openTip(role); }, 500);
 }
 function closeTip() {
   if (tipRole && TIPS[tipRole]) localStorage.setItem(TIPS[tipRole].key, '1');
