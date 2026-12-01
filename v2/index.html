@@ -208,7 +208,9 @@
   .banner { background: var(--warn-bg); color: var(--warn); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; font-size: 15px; display: none; }
   .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%);
     background: var(--inv-bg); color: var(--inv-tx); padding: 13px 20px; border-radius: 999px; font-weight: 600; opacity: 0;
-    transition: opacity .2s; pointer-events: none; z-index: 30; white-space: nowrap; }
+    transition: opacity .2s; pointer-events: none; z-index: 30; width: max-content; max-width: calc(100vw - 32px);
+    text-align: center; line-height: 1.35; }
+  .toast.long { border-radius: 18px; }
   .toast.on { opacity: 1; }
   input[type=file] { display: none; }
   .hidden { display: none !important; }
@@ -509,7 +511,7 @@ let dirty = false;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1600); }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.toggle('long', msg.length > 34); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), msg.length > 34 ? 1600 + msg.length * 45 : 1600); }
 function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.style.display = msg ? 'block' : 'none'; }
 function show(view) {
   ['vCode', 'vLogin', 'vApp'].forEach(v => $(v).classList.toggle('hidden', v !== view));
