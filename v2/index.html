@@ -847,9 +847,7 @@ function statsHTML() {
   h += `<div class="tiles">
     ${tile('Livraisons', a.livraisons)}
     ${tile('Tournées', a.tournees)}
-    ${statsPeriod === 'soir'
-      ? tile('Sacs par tournée', a.tournees ? fmt1(a.livraisons / a.tournees) : '–', 'en moyenne ce soir').replace('class="tile"', 'class="tile wide"')
-      : tile('Soirées', a.nbSoirees) + tile('Par soirée', a.nbSoirees ? fmt1(a.livraisons / a.nbSoirees) : '–', 'livraisons en moyenne')}
+    ${statsPeriod === 'soir' ? '' : tile('Soirées', a.nbSoirees) + tile('Par soirée', a.nbSoirees ? fmt1(a.livraisons / a.nbSoirees) : '–', 'livraisons en moyenne')}
   </div>`;
   if (!solo) {
     const by = {};
