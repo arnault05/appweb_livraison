@@ -244,6 +244,9 @@
   .prow .tx small { display: block; color: var(--mute); font-size: 13px; font-weight: 400; margin-top: 2px; }
   .prow .go { color: var(--mute); }
   .prow.danger { color: var(--warn); }
+  .gpsPrefRow .ic img { width: 30px !important; height: 30px !important; }
+  .gpsPrefRow.sel .tx { color: var(--blue); font-weight: 700; }
+  .gpsPrefRow.sel .go { color: var(--blue); font-weight: 800; font-size: 18px; }
   .avatar { width: 64px; height: 64px; border-radius: 22px; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center;
     font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
   .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--blue-l); color: var(--blue); font-size: 13px; font-weight: 600; margin-top: 6px; }
@@ -788,7 +791,21 @@ const LOGO_WAZE = logo('waze'), LOGO_PLANS = logo('plans'), LOGO_GMAPS = logo('g
 // un seul bouton « GPS » : au toucher, on choisit Waze, Plans ou Google Maps
 function navButtons(address, label) {
   const off = address ? '' : 'disabled';
-  return `<div class="grid" style="grid-template-columns:1fr"><button class="btn gpsBtn ${off}" data-a="gps" data-addr="${esc(address)}" data-lbl="${esc(label.trim())}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg><span>GPS${label}</span></button></div>`;
+  const pref = localStorage.getItem(GPS_KEY), prefName = pref && GPS_APPS[pref] ? ' · ' + GPS_APPS[pref] : '';
+  return `<div class="grid" style="grid-template-columns:1fr"><button class="btn gpsBtn ${off}" data-a="gps" data-addr="${esc(address)}" data-lbl="${esc(label.trim())}" data-pref="${prefName}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg><span>GPS${label}${prefName}</span></button></div>`;
+}
+const GPS_KEY = 'v2_gps';   // '' = demander à chaque fois, sinon 'waze' | 'plans' | 'gmaps'
+const GPS_APPS = { waze: 'Waze', plans: 'Plans', gmaps: 'Google Maps' };
+function gpsUrl(app, address) {
+  const enc = encodeURIComponent(address);
+  return app === 'waze' ? 'https://waze.com/ul?q=' + enc + '&navigate=yes'
+    : app === 'plans' ? 'https://maps.apple.com/?daddr=' + enc + '&dirflg=d'
+    : 'https://www.google.com/maps/dir/?api=1&destination=' + enc + '&travelmode=driving';
+}
+function goGps(address, label) {
+  const pref = localStorage.getItem(GPS_KEY);
+  if (pref && GPS_APPS[pref]) { location.href = gpsUrl(pref, address); return; }
+  openGps(address, label);
 }
 function openGps(address, label) {
   const enc = encodeURIComponent(address);
@@ -800,7 +817,8 @@ function openGps(address, label) {
       ${opt('https://maps.apple.com/?daddr=' + enc + '&dirflg=d', LOGO_PLANS, 'Plans')}
       ${opt('https://www.google.com/maps/dir/?api=1&destination=' + enc + '&travelmode=driving', LOGO_GMAPS, 'Google Maps')}
     </div>
-    <button class="ghost" style="width:100%;margin-top:10px" data-a="gpsClose">Annuler</button>`;
+    <button class="ghost" style="width:100%;margin-top:10px" data-a="gpsClose">Annuler</button>
+    <div class="muted" style="text-align:center;margin-top:10px;font-size:13px">Toujours la même app ? Choisis-la dans Profil → Préférences.</div>`;
   $('gpsModal').classList.remove('hidden', 'closing');
 }
 function closeGps() {
@@ -1453,6 +1471,17 @@ function renderProfile() {
   if (me.role !== 'admin') h += row('shareLink', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'Copier le lien d\'installation', 'Pour un collègue qui rejoint l\'équipe');
   if (me.role !== 'admin') h += row('feedback', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/>', 'Aide-nous à améliorer Livro', 'Propose une idée ou signale un problème');
   h += row('switchUser', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>', me.role === 'admin' ? 'Quitter le mode admin' : 'Changer de profil', 'Revenir à l\'écran de choix du nom', 'danger');
+  if (me.role === 'livreur') {
+    const gp = localStorage.getItem(GPS_KEY) || '';
+    const opt = (v, icon, name, sub) => `<button class="prow gpsPrefRow ${gp === v ? 'sel' : ''}" data-a="gpsPref" data-v="${v}">
+      <span class="ic">${icon}</span><span class="tx">${name}${sub ? `<small>${sub}</small>` : ''}</span><span class="go">${gp === v ? '✓' : ''}</span></button>`;
+    const ask = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>';
+    h += `</div><h2>Préférences · GPS</h2><div class="card" data-key="prof-gps" style="padding-top:4px;padding-bottom:4px">
+      ${opt('', ask, 'Demander à chaque fois', 'Le bouton GPS propose Waze, Plans ou Google Maps')}
+      ${opt('waze', LOGO_WAZE, 'Toujours Waze', '')}
+      ${opt('plans', LOGO_PLANS, 'Toujours Plans', '')}
+      ${opt('gmaps', LOGO_GMAPS, 'Toujours Google Maps', '')}`;
+  }
   const th = localStorage.getItem(THEME_KEY) || 'auto';
   h += `</div><h2>Apparence</h2><div class="card" data-key="prof-theme">
     <div class="chips" style="margin-top:0">
@@ -1565,7 +1594,8 @@ document.addEventListener('click', async e => {
     switch (b.dataset.a) {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
       case 'goTab': setTab(b.dataset.v); break;
-      case 'gps': openGps(b.dataset.addr, b.dataset.lbl); break;
+      case 'gps': goGps(b.dataset.addr, b.dataset.lbl); break;
+      case 'gpsPref': localStorage.setItem(GPS_KEY, b.dataset.v); render(); toast(b.dataset.v ? 'GPS : ' + GPS_APPS[b.dataset.v] + ' s\'ouvrira directement' : 'GPS : choix à chaque fois'); break;
       case 'gpsClose': closeGps(); break;
       case 'payOk': {
         localStorage.setItem(b.dataset.k, '1');
