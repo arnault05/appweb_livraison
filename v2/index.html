@@ -583,7 +583,7 @@ async function readTicket(lid) {
     const rec = Object.assign({
       nom: d.nom, telephone: d.telephone, canal: d.canal || 'direct', numero: d.numero, appartement: d.appartement,
       rue: d.rue, code_postal: d.code_postal, ville: d.ville, paiement: d.paiement || 'inconnu', montant: d.montant,
-      monnaie: d.monnaie, notes: null, commande: d.numero_commande, confiance: d.confiance || 'haute'
+      monnaie: d.monnaie, notes: d.notes || null, commande: d.numero_commande, confiance: d.confiance || 'haute'
     }, ownerFields(p.slot));
     const r = await api('deliveries', { method: 'POST', body: rec });
     rows.push(r[0]);
@@ -611,7 +611,7 @@ function payBadge(it) {   // pas de montant : le livreur lit le ticket si besoin
 function badges(it) {
   // le livreur voit seulement le paiement, + la note si la desk en a ajouté une
   return `<div class="badges">${payBadge(it)}</div>
-    ${it.notes ? `<div class="notes"><b>Note :</b> ${esc(it.notes)}</div>` : ''}`;
+    ${it.notes ? `<div class="notes"><b>Commentaire :</b> ${esc(it.notes)}</div>` : ''}`;
 }
 function header(it, label) {
   return `<div class="top">${label}
@@ -638,7 +638,7 @@ function editForm(it) {
         <option value="direct" ${it.canal !== 'takeaway' ? 'selected' : ''}>Direct</option>
         <option value="takeaway" ${it.canal === 'takeaway' ? 'selected' : ''}>Takeaway</option></select></div>
       <div></div></div>
-    <label>Note pour le livreur (si le ticket en a une)</label><input data-f="notes" value="${esc(it.notes)}" placeholder="ex. sonner chez le voisin">
+    <label>Commentaire du client / note pour le livreur</label><input data-f="notes" value="${esc(it.notes)}" placeholder="ex. sonner chez le voisin">
     ${me.role === 'livreur' ? `<label>N° de sac</label><input data-f="sac" inputmode="numeric" value="${esc(it.sac)}">` : ''}
     <div class="small" style="grid-template-columns:1fr 1fr">
       <button data-a="del" data-id="${it.id}">Supprimer</button>
