@@ -252,6 +252,7 @@
   .modal .x { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; background: var(--soft); color: var(--txt); }
   .modal.closing { animation: fadeOut .18s forwards; }
   .modal.closing .sheet { animation: sheetOut .18s ease forwards; }
+  .kmIcon { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 20px; background: var(--blue-l); color: var(--blue); display: flex; align-items: center; justify-content: center; }
   .eyebrow { display: inline-block; font: 500 12px var(--mono); color: var(--blue); background: var(--blue-l); padding: 5px 10px; border-radius: 999px; }
   .tipShot { position: relative; margin-top: 14px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
   .tipShot img { display: block; width: 100%; height: auto; }
@@ -375,6 +376,19 @@
     <textarea id="fbText" maxlength="1000" placeholder="Ex. : ce serait bien de pouvoir…" style="margin-top:12px"></textarea>
     <label class="check"><input type="checkbox" id="fbAnon"> Envoyer sans mon nom</label>
     <button class="primary" style="margin-top:14px" data-a="fbSend">Envoyer</button>
+  </div>
+</div>
+
+<!-- ===== Rappel compteur (livreur, une fois par jour de travail) ===== -->
+<div class="modal hidden" id="kmModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kmTitle">
+    <div class="kmIcon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/><path d="M3 20h18"/></svg></div>
+    <div class="eyebrow">Début de service</div>
+    <div class="name" id="kmTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:8px">As-tu pris la photo de ton compteur ?</div>
+    <div class="muted" style="font-size:15px;margin-top:8px">Avant ta première tournée, photographie le compteur kilométrique de ta voiture et envoie-la dans l'app <b>Sushi Shop KM</b>.</div>
+    <a class="btn ghost hidden" id="kmOpen" style="margin-top:16px;min-height:52px;width:100%" target="_blank" rel="noopener">Ouvrir Sushi Shop KM</a>
+    <button class="primary" style="margin-top:12px" data-a="kmDone">C'est fait</button>
+    <button class="ghost" style="width:100%;margin-top:8px;border:0;background:transparent" data-a="kmLater">Plus tard</button>
   </div>
 </div>
 
@@ -951,6 +965,22 @@ function animateNew() {
 function resetAnimations() { seen.clear(); }
 
 // ================= Apparence =================
+// ---- Rappel « photo du compteur » : une fois par jour de travail, pour les livreurs ----
+const KM_URL = '';            // adresse de l'app Sushi Shop KM (à remplir pour afficher le bouton « Ouvrir »)
+const KM_KEY = 'v2_km_done';  // date du dernier « C'est fait »
+let kmAsked = false, kmAskedDay = null;   // « Plus tard » : on redemande à la prochaine ouverture de l'app, ou le lendemain
+function maybeKmReminder() {
+  if (!me || me.role !== 'livreur' || kmAsked) return;
+  if (localStorage.getItem(KM_KEY) === ymd(soireeNow())) return;
+  kmAsked = true; kmAskedDay = ymd(soireeNow());
+  if (KM_URL) { $('kmOpen').href = KM_URL; $('kmOpen').classList.remove('hidden'); }
+  setTimeout(() => { if (me && me.role === 'livreur') $('kmModal').classList.remove('hidden', 'closing'); }, 900);
+}
+function closeKm() {
+  const m = $('kmModal'); m.classList.add('closing');
+  setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); maybeShowTip(); }, 180);
+}
+
 const THEME_KEY = 'v2_theme';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
@@ -1202,6 +1232,8 @@ document.addEventListener('click', async e => {
     switch (b.dataset.a) {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
       case 'goTab': setTab(b.dataset.v); break;
+      case 'kmDone': localStorage.setItem(KM_KEY, ymd(soireeNow())); closeKm(); toast('Bon service !'); break;
+      case 'kmLater': closeKm(); break;
       case 'feedback': openFb(); break;
       case 'fbClose': closeFb(); break;
       case 'fbType': fbType = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
@@ -1437,6 +1469,10 @@ function openTip(role) {
   $('tipOk').onclick = closeTip;
   $('tipModal').classList.remove('hidden', 'closing');
 }
+function kmOrTip() {
+  const needKm = me && me.role === 'livreur' && !kmAsked && localStorage.getItem(KM_KEY) !== ymd(soireeNow());
+  needKm ? maybeKmReminder() : maybeShowTip();
+}
 function maybeShowTip() {
   const t = me && TIPS[me.role];
   if (!t || localStorage.getItem(t.key)) return;
@@ -1467,7 +1503,7 @@ $('loginBtn').onclick = () => {
   const nom = pickedName; if (!nom) return toast('Choisis ton nom');
   me = { nom, role: loginRole }; localStorage.setItem(ME_KEY, JSON.stringify(me));
   tab = 'home'; localStorage.setItem('v2_tab', 'home');
-  show('vApp'); render(); refresh(); maybeShowTip(); loadStats().then(() => requestRender()).catch(() => {});
+  show('vApp'); render(); refresh(); kmOrTip(); loadStats().then(() => requestRender()).catch(() => {});
 };
 
 // ================= Démarrage =================
@@ -1479,12 +1515,17 @@ function start() {
   if (!localStorage.getItem(CODE_KEY)) return show('vCode');
   try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { me = null; }
   if (!me) return openLogin();
-  show('vApp'); render(); refresh(); maybeShowTip();
+  show('vApp'); render(); refresh(); kmOrTip();
   loadStats().then(() => requestRender()).catch(() => {});
   if (pushSupported() && localStorage.getItem(PUSH_KEY)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 setInterval(() => { if (me && document.visibilityState === 'visible') refresh(); }, POLL_MS);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me) refresh(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !me) return;
+  refresh();
+  const d = ymd(soireeNow());   // nouveau jour de travail sans « C'est fait » -> on redemande
+  if (me.role === 'livreur' && localStorage.getItem(KM_KEY) !== d && kmAskedDay !== d && $('kmModal').classList.contains('hidden')) { kmAsked = false; maybeKmReminder(); }
+});
 document.addEventListener('focusout', () => setTimeout(() => { if (dirty) requestRender(); }, 50));
 start();
 </script>
