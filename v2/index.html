@@ -136,6 +136,35 @@
   .toast.on { opacity: 1; }
   input[type=file] { display: none; }
   .hidden { display: none !important; }
+  /* ---- Barre d'onglets ---- */
+  body.inApp { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: grid; grid-template-columns: repeat(3, 1fr);
+    background: rgba(255,255,255,.9); -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px);
+    border-top: 1px solid var(--line); padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px); }
+  .tabbar button { position: relative; flex-direction: column; gap: 3px; min-height: 54px; border-radius: 16px; background: transparent;
+    color: var(--mute); font-size: 11.5px; font-weight: 600; }
+  .tabbar button.on { color: var(--blue); }
+  .tabbar button.on svg { transform: translateY(-1px); }
+  .tabbar .dot { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+    background: var(--blue); color: #fff; font: 700 11px/18px var(--sans); font-style: normal; text-align: center; }
+  body.inApp .toast { bottom: calc(env(safe-area-inset-bottom) + 92px); }
+  /* ---- Accueil & profil ---- */
+  .now { background: var(--dark); border-color: var(--dark); color: #fff; }
+  .now .muted { color: #a9a8b3; }
+  .now .big { font-size: 26px; font-weight: 700; letter-spacing: -.03em; margin-top: 6px; line-height: 1.15; }
+  .now .primary { margin-top: 14px; min-height: 52px; }
+  .eyebrow.light { background: rgba(255,255,255,.1); color: #c9cdfb; }
+  .prow { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); width: 100%;
+    background: transparent; border-radius: 0; justify-content: flex-start; text-align: left; font-size: 16px; font-weight: 500; }
+  .prow:first-child { border-top: 0; }
+  .prow .ic { width: 38px; height: 38px; border-radius: 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; color: var(--txt); }
+  .prow .tx { flex: 1; }
+  .prow .tx small { display: block; color: var(--mute); font-size: 13px; font-weight: 400; margin-top: 2px; }
+  .prow .go { color: var(--mute); }
+  .prow.danger { color: var(--warn); }
+  .avatar { width: 64px; height: 64px; border-radius: 22px; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--blue-l); color: var(--blue); font-size: 13px; font-weight: 600; margin-top: 6px; }
   .picker { width: 100%; min-height: 54px; justify-content: space-between; padding: 0 16px; background: #fff;
     border: 1px solid #cfced6; border-radius: 14px; font-size: 18px; text-align: left; }
   .picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -266,10 +295,6 @@
       <h1 id="hello"></h1>
       <div class="muted" id="count"></div>
     </div>
-    <div style="display:flex;gap:8px">
-      <button class="ghost" style="min-height:40px" id="statsBtn">Stats</button>
-      <button class="ghost" style="min-height:40px" id="switchBtn">Changer</button>
-    </div>
   </header>
 
   <div id="scanZone">
@@ -284,6 +309,12 @@
 
   <div id="list"></div>
 </section>
+
+<nav class="tabbar hidden" id="tabbar" aria-label="Navigation">
+  <button data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Accueil</span></button>
+  <button data-tab="work"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span id="workLbl">Livraisons</span><i class="dot hidden" id="workBadge"></i></button>
+  <button data-tab="profile"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Profil</span></button>
+</nav>
 
 <!-- ===== Pop-up « Je suis nouveau » ===== -->
 <div class="modal hidden" id="newModal">
@@ -344,6 +375,8 @@ function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.style
 function show(view) {
   ['vCode', 'vLogin', 'vApp'].forEach(v => $(v).classList.toggle('hidden', v !== view));
   document.body.classList.toggle('entryMode', view !== 'vApp');
+  document.body.classList.toggle('inApp', view === 'vApp');
+  $('tabbar').classList.toggle('hidden', view !== 'vApp');
   const el = $(view); el.classList.remove('viewIn'); void el.offsetWidth; el.classList.add('viewIn');
   resetAnimations();
 }
@@ -381,6 +414,7 @@ async function refresh() {
     ]);
     staff = s; rows = d;
     banner('');
+    if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
     requestRender();
   } catch (e) { banner('Connexion difficile, nouvel essai…'); }
@@ -764,7 +798,7 @@ const rpc = (fn, args) => api('rpc/' + fn, { method: 'POST', body: Object.assign
 async function reloadStaff() { staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at&order=nom.asc'); }
 
 // ================= Stats (journal anonyme, sans données client) =================
-let statsMode = false, statsData = [], statsPeriod = 'soir';
+let statsData = [], statsPeriod = 'soir', statsAt = 0, statsLoaded = false;
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const soireeNow = () => new Date(Date.now() - 6 * 3600 * 1000);       // après minuit, ça compte encore pour la soirée d'avant
 function periodStart(p) {
@@ -778,7 +812,7 @@ async function loadStats() {
   const since = new Date(); since.setDate(since.getDate() - 125);
   let q = 'stats_soirees?select=*&order=soiree.desc&soiree=gte.' + ymd(since);
   if (me.role === 'livreur') q += '&livreur=eq.' + encodeURIComponent(me.nom);
-  statsData = await api(q) || [];
+  statsData = await api(q) || []; statsAt = Date.now(); statsLoaded = true;
 }
 function agg(list) {
   const a = { livraisons: 0, tournees: 0, soirees: new Set(), especes: 0, cb: 0 };
@@ -787,14 +821,13 @@ function agg(list) {
 }
 const fmt1 = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
 const dayLabel = d => new Date(d + 'T12:00').toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' });
-function renderStats() {
+function statsHTML() {
   const solo = me.role === 'livreur';
   const from = periodStart(statsPeriod);
   const list = statsData.filter(r => r.soiree >= from);
   const a = agg(list);
   const labels = { soir: 'Ce soir', semaine: 'Cette semaine', mois: 'Ce mois', tout: '4 derniers mois' };
-  $('count').textContent = (solo ? 'Mes stats' : 'Stats de l\'équipe') + ' · ' + labels[statsPeriod];
-  let h = `<div class="chips">${Object.keys(labels).map(k => `<button data-a="statsPeriod" data-v="${k}" class="${k === statsPeriod ? 'on' : ''}" style="font-size:14px">${{ soir: 'Soir', semaine: 'Semaine', mois: 'Mois', tout: '4 mois' }[k]}</button>`).join('')}</div>`;
+  let h = `<h2>${solo ? 'Mes stats' : 'Stats de l\'équipe'}</h2><div class="chips">${Object.keys(labels).map(k => `<button data-a="statsPeriod" data-v="${k}" class="${k === statsPeriod ? 'on' : ''}" style="font-size:14px">${{ soir: 'Soir', semaine: 'Semaine', mois: 'Mois', tout: '4 mois' }[k]}</button>`).join('')}</div>`;
   const tile = (l, v, sub) => `<div class="tile"><small>${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
   h += `<div class="tiles">
     ${tile('Livraisons', a.livraisons)}
@@ -823,7 +856,7 @@ function renderStats() {
     ${dk.map(d => `<tr><td>${dayLabel(d)}</td><td class="r"><b>${days[d].l}</b></td><td class="r">${days[d].t}</td><td class="r">${hhmm(days[d].a)}–${hhmm(days[d].z)}</td></tr>`).join('')
       || '<tr><td colspan="4" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>
     <div class="muted" style="margin-top:10px">Les stats ne gardent aucune donnée client : seulement qui a livré, quand, et le type de paiement.</div>`;
-  $('list').innerHTML = h;
+  return h;
 }
 
 const seen = new Set();
@@ -845,17 +878,110 @@ function animateNew() {
 }
 function resetAnimations() { seen.clear(); }
 
+// ================= Onglets =================
+let tab = localStorage.getItem('v2_tab') || 'home';
+function setTab(t) {
+  tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
+  if (t === 'home' && me) loadStats().then(() => { if (tab === 'home') render(); }).catch(() => {});
+  render(); window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+function updateTabbar() {
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Tournées' : 'Livraisons';
+  let n = 0;
+  if (me.role === 'livreur') { const c = currentTour(me.nom); n = c === null ? 0 : tourRows(me.nom, c).filter(r => r.statut === 'attribuee').length; }
+  if (me.role === 'desk') n = rows.filter(r => r.statut === 'a_attribuer').length;
+  $('workBadge').textContent = n; $('workBadge').classList.toggle('hidden', !n || tab === 'work');
+}
+const today = () => new Date().toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
+const roleLabel = r => ({ livreur: 'Livreur', desk: 'Desk', admin: 'Admin' }[r]);
+
+function nowCardDriver() {
+  const cur = currentTour(me.nom), inTour = cur === null ? [] : tourRows(me.nom, cur);
+  const todo = inTour.filter(r => r.statut === 'attribuee'), done = inTour.filter(r => r.statut === 'livree');
+  const later = rows.filter(r => r.livreur === me.nom && r.statut === 'attribuee' && cur !== null && (r.tournee || 0) > cur);
+  const rec = staffRec(me.nom), back = isReturning(rec) && !done.length;
+  const go = (lbl) => `<button class="primary" data-a="goTab" data-v="work">${lbl}</button>`;
+  if (back) return `<div class="card now" data-key="now-back"><span class="eyebrow light">En ce moment</span>
+    <div class="big">Retour au shop · arrivée ${hhmm(rec.retour_eta)}</div><div class="muted" style="margin-top:4px">La desk est prévenue.</div>${go('Voir')}</div>`;
+  if (todo.length) return `<div class="card now" data-key="now-todo-${cur}"><span class="eyebrow light">En ce moment</span>
+    <div class="big">Tournée ${cur} · ${todo.length} sac${todo.length > 1 ? 's' : ''} à livrer</div>
+    <div class="muted" style="margin-top:4px">${done.length ? done.length + ' déjà livré' + (done.length > 1 ? 's' : '') + '. ' : ''}Prochain : ${esc(shortAddress(todo.sort((a, b) => (a.sac || 99) - (b.sac || 99))[0]))}</div>${go('Voir mes livraisons')}</div>`;
+  if (cur !== null && done.length) return `<div class="card now" data-key="now-fin-${cur}"><span class="eyebrow light">En ce moment</span>
+    <div class="big">Tournée ${cur} terminée</div><div class="muted" style="margin-top:4px">Avant de démarrer, appuie sur « Je rentre au shop » pour prévenir la desk.</div>${go('Je rentre au shop')}</div>`;
+  if (later.length) return `<div class="card now" data-key="now-later"><span class="eyebrow light">En ce moment</span>
+    <div class="big">Tournée prête au shop</div>${go('Voir')}</div>`;
+  return `<div class="card now" data-key="now-none"><span class="eyebrow light">En ce moment</span>
+    <div class="big">Pas de tournée en cours</div><div class="muted" style="margin-top:4px">Ta tournée apparaît dès que la desk te l'envoie. Tu recevras une notification.</div></div>`;
+}
+function nowCardDesk() {
+  const pool = rows.filter(r => r.statut === 'a_attribuer').length;
+  const drivers = [...new Set(rows.filter(r => r.livreur && (r.statut === 'attribuee' || r.statut === 'livree')).map(r => r.livreur)
+    .concat(staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)))].sort();
+  const line = n => {
+    const rec = staffRec(n), cur = currentTour(n);
+    const left = cur === null ? 0 : tourRows(n, cur).filter(r => r.statut === 'attribuee').length;
+    const st = isReturning(rec) ? `Rentre · ${hhmm(rec.retour_eta)}` : left ? `T${cur} · ${left} à livrer` : 'Tout livré';
+    return `<div class="line" style="border-color:#3a3942"><div class="who" style="color:#fff">${esc(n)}</div><span class="st" style="background:#2e2d35;color:#c9cdfb">${st}</span></div>`;
+  };
+  return `<div class="card now" data-key="now-desk"><span class="eyebrow light">En ce moment</span>
+    <div class="big">${pool ? pool + ' ticket' + (pool > 1 ? 's' : '') + ' à attribuer' : 'Rien à attribuer'}</div>
+    ${drivers.length ? `<div style="margin-top:8px">${drivers.map(line).join('')}</div>` : '<div class="muted" style="margin-top:4px">Aucun livreur en tournée.</div>'}
+    <button class="primary" data-a="goTab" data-v="work">${pool ? 'Préparer une tournée' : 'Voir les tournées'}</button></div>`;
+}
+function renderHome() {
+  $('hello').textContent = 'Bonjour ' + (me.role === 'admin' ? '' : me.nom.split(' ')[0]);
+  $('count').textContent = roleLabel(me.role) + ' · ' + today();
+  let h = '';
+  if (me.role === 'livreur') h += nowCardDriver();
+  if (me.role === 'desk') h += nowCardDesk();
+  if (me.role === 'admin') {
+    const L = staff.filter(x => x.role === 'livreur').length, D = staff.filter(x => x.role === 'desk').length;
+    h += `<div class="card now" data-key="now-admin"><span class="eyebrow light">Équipe</span><div class="big">${L} livreur${L > 1 ? 's' : ''} · ${D} desk${D > 1 ? 's' : ''}</div>
+      <div class="muted" style="margin-top:4px">${rows.filter(r => r.statut !== 'archivee').length} livraison(s) en cours ce soir.</div>
+      <button class="primary" data-a="goTab" data-v="work">Gérer les profils</button></div>`;
+  }
+  h += statsLoaded ? statsHTML() : '<div class="card" data-key="st-load"><div class="loading"><div class="spin"></div><div>Chargement des stats…</div></div></div>';
+  $('list').innerHTML = h;
+}
+function renderProfile() {
+  $('hello').textContent = 'Profil'; $('count').textContent = 'Livro · Sushi Shop Wavre';
+  const initials = me.role === 'admin' ? 'A' : me.nom.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
+  const other = me.role === 'livreur' ? 'desk' : me.role === 'desk' ? 'livreur' : null;
+  const canSwap = other && staff.some(x => x.nom === me.nom && x.role === other);
+  const pushOn = localStorage.getItem(PUSH_KEY) === me.nom;
+  const ico = d => `<span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
+  const row = (a, icon, title, sub, extra = '') => `<button class="prow ${extra}" data-a="${a}">${ico(icon)}<span class="tx">${title}${sub ? `<small>${sub}</small>` : ''}</span><span class="go">›</span></button>`;
+  let h = `<div class="card" data-key="prof-id" style="display:flex;gap:14px;align-items:center">
+    <div class="avatar">${esc(initials)}</div>
+    <div><div class="name" style="font-size:20px">${esc(me.role === 'admin' ? 'Administrateur' : me.nom)}</div><span class="pill">${roleLabel(me.role)}</span></div></div>`;
+  h += `<div class="card" data-key="prof-rows" style="padding-top:4px;padding-bottom:4px">`;
+  if (canSwap) h += row('swapRole', '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 'Passer en ' + roleLabel(other), 'Même nom, autre rôle');
+  if (me.role === 'livreur') {
+    h += pushSupported()
+      ? row(pushOn ? 'pushInfo' : 'pushOn', '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>', 'Notifications de tournée', pushOn ? 'Activées sur ce téléphone' : 'Désactivées : touche pour activer')
+      : row('pushHelp', '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>', 'Notifications de tournée', 'Ajoute Livro à l\'écran d\'accueil pour les activer');
+    h += row('showTip', '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', 'Revoir l\'astuce', 'Les maisons en 3D avec Plans / Google Maps');
+  }
+  if (me.role !== 'admin') h += row('shareLink', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'Copier le lien d\'installation', 'Pour un collègue qui rejoint l\'équipe');
+  h += row('switchUser', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>', me.role === 'admin' ? 'Quitter le mode admin' : 'Changer de profil', 'Revenir à l\'écran de choix du nom', 'danger');
+  h += `</div><div class="muted" style="text-align:center;margin-top:16px">Livro · données clients effacées chaque nuit</div>`;
+  $('list').innerHTML = h;
+}
+
 function render() {
   dirty = false;
   if (!me) return;
   renderInner();
+  updateTabbar();
   animateNew();
 }
 function renderInner() {
-  $('statsBtn').textContent = statsMode ? 'Retour' : 'Stats';
-  if (statsMode) { $('scanZone').classList.add('hidden'); $('hello').textContent = 'Stats'; return renderStats(); }
-  $('scanZone').classList.toggle('hidden', me.role === 'admin');
-  $('hello').textContent = me.role === 'admin' ? 'Admin' : (me.role === 'desk' ? 'Desk · ' : '') + me.nom.split(' ')[0];
+  $('scanZone').classList.toggle('hidden', !(tab === 'work' && me.role !== 'admin'));
+  if (tab === 'home') return renderHome();
+  if (tab === 'profile') return renderProfile();
+  $('hello').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Tournées' : 'Livraisons';
   me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
 }
 
@@ -943,6 +1069,22 @@ document.addEventListener('click', async e => {
   try {
     switch (b.dataset.a) {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
+      case 'goTab': setTab(b.dataset.v); break;
+      case 'swapRole': {
+        const other = me.role === 'livreur' ? 'desk' : 'livreur';
+        me = { nom: me.nom, role: other }; localStorage.setItem(ME_KEY, JSON.stringify(me)); knownMine = null; statsLoaded = false;
+        toast('Tu es maintenant ' + roleLabel(other)); setTab('home'); break;
+      }
+      case 'pushInfo': toast('Notifications déjà activées'); break;
+      case 'pushHelp': toast('Safari → Partager → « Sur l\'écran d\'accueil », puis ouvre Livro depuis l\'icône'); break;
+      case 'showTip': $('tipModal').classList.remove('hidden', 'closing'); break;
+      case 'shareLink': {
+        const link = location.origin + location.pathname + '#code=' + encodeURIComponent(localStorage.getItem(CODE_KEY) || '');
+        try { await navigator.clipboard.writeText(link); toast('Lien copié : envoie-le à ton collègue'); }
+        catch (err) { prompt('Copie ce lien :', link); }
+        break;
+      }
+      case 'switchUser': switchUser(); break;
       case 'pushSkip': localStorage.setItem('v2_push_skip', '1'); render(); break;
       case 'pushOn':
         b.disabled = true; b.textContent = 'Activation…';
@@ -1081,12 +1223,10 @@ $('galBtn').onclick = () => $('galInput').click();
 $('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('manBtn').onclick = addManual;
-$('statsBtn').onclick = async () => {
-  if (statsMode) { statsMode = false; resetAnimations(); render(); window.scrollTo(0, 0); return; }
-  try { await loadStats(); statsMode = true; statsPeriod = 'soir'; resetAnimations(); render(); window.scrollTo(0, 0); }
-  catch (e) { toast('Stats indisponibles, réessaie'); }
-};
-$('switchBtn').onclick = () => { statsMode = false; knownMine = null; localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); me = null; openLogin(); };
+function switchUser() {
+  knownMine = null; statsLoaded = false; localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); localStorage.setItem('v2_tab', 'home'); tab = 'home';
+  me = null; openLogin();
+}
 $('adminLink').onclick = () => { $('adminBox').classList.toggle('hidden'); $('adminCode').focus(); };
 $('adminEnter').onclick = async () => {
   const c = $('adminCode').value.trim().toUpperCase(); if (!c) return;
@@ -1094,7 +1234,7 @@ $('adminEnter').onclick = async () => {
     const ok = await api('rpc/admin_check', { method: 'POST', body: { p_code: c } });
     if (ok !== true) return toast('Code admin incorrect');
     localStorage.setItem(ADMIN_KEY, c); me = { nom: 'Admin', role: 'admin' }; localStorage.setItem(ME_KEY, JSON.stringify(me));
-    $('adminCode').value = ''; $('adminBox').classList.add('hidden'); show('vApp'); render(); refresh();
+    $('adminCode').value = ''; $('adminBox').classList.add('hidden'); tab = 'home'; localStorage.setItem('v2_tab', 'home'); show('vApp'); render(); refresh(); loadStats().then(() => requestRender()).catch(() => {});
   } catch (e) { toast('Erreur réseau'); }
 };
 
@@ -1161,7 +1301,8 @@ $('newSave').onclick = async () => {
 $('loginBtn').onclick = () => {
   const nom = pickedName; if (!nom) return toast('Choisis ton nom');
   me = { nom, role: loginRole }; localStorage.setItem(ME_KEY, JSON.stringify(me));
-  show('vApp'); render(); refresh(); maybeShowTip();
+  tab = 'home'; localStorage.setItem('v2_tab', 'home');
+  show('vApp'); render(); refresh(); maybeShowTip(); loadStats().then(() => requestRender()).catch(() => {});
 };
 
 // ================= Démarrage =================
@@ -1174,6 +1315,7 @@ function start() {
   try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { me = null; }
   if (!me) return openLogin();
   show('vApp'); render(); refresh(); maybeShowTip();
+  loadStats().then(() => requestRender()).catch(() => {});
   if (pushSupported() && localStorage.getItem(PUSH_KEY)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 setInterval(() => { if (me && document.visibilityState === 'visible') refresh(); }, POLL_MS);
