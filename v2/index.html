@@ -565,7 +565,7 @@ async function patch(id, fields) {
 function requestRender() {
   if (me && me.role === 'admin' && (adminEdit || ($('anFirst') && ($('anFirst').value || $('anLast').value)))) { dirty = true; return; }
   const a = document.activeElement;
-  if (openEdits.size || (a && a.matches && a.matches('#list input, #list select'))) { dirty = true; return; }
+  if (openEdits.size || (a && a.matches && a.matches('#list input, #list select, #list textarea'))) { dirty = true; return; }
   render();
 }
 
@@ -794,6 +794,11 @@ function navButtons(address, label) {
   const pref = localStorage.getItem(GPS_KEY), prefName = pref && GPS_APPS[pref] ? ' · ' + GPS_APPS[pref] : '';
   return `<div class="grid" style="grid-template-columns:1fr"><button class="btn gpsBtn ${off}" data-a="gps" data-addr="${esc(address)}" data-lbl="${esc(label.trim())}" data-pref="${prefName}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg><span>GPS${label}${prefName}</span></button></div>`;
 }
+// ---- Texte du SMS « je suis là » (personnalisable dans Profil, propre à chaque téléphone) ----
+const SMS_KEY = 'v2_sms';
+const smsText = () => (localStorage.getItem(SMS_KEY) || '').trim() || SMS_TEXT;
+const smsWithName = () => `Bonjour, c'est ${me.nom.split(' ')[0]}, votre livreur Sushi Shop Wavre. Je suis devant chez vous.`;
+
 const GPS_KEY = 'v2_gps';   // '' = demander à chaque fois, sinon 'waze' | 'plans' | 'gmaps'
 const GPS_APPS = { waze: 'Waze', plans: 'Plans', gmaps: 'Google Maps' };
 function gpsUrl(app, address) {
@@ -909,7 +914,7 @@ function driverCard(it, i = 0, list = [it]) {
       ${it.canal === 'takeaway'
         ? `<a class="btn call ${noTel}" style="grid-column:1 / -1" href="tel:${tel}">Appeler Takeaway</a>`
         : `<a class="btn call ${noTel}" href="tel:${tel}">Appeler</a>
-           <a class="btn sms ${noTel}" href="sms:${tel}&body=${encodeURIComponent(SMS_TEXT)}">SMS « là »</a>`}
+           <a class="btn sms ${noTel}" href="sms:${tel}&body=${encodeURIComponent(smsText())}">SMS « là »</a>`}
     </div>
     <div class="small four">
       <button data-a="copy" data-id="${it.id}" class="${noAddr}">Copier adresse</button>
@@ -1481,6 +1486,18 @@ function renderProfile() {
       ${opt('waze', LOGO_WAZE, 'Toujours Waze', '')}
       ${opt('plans', LOGO_PLANS, 'Toujours Plans', '')}
       ${opt('gmaps', LOGO_GMAPS, 'Toujours Google Maps', '')}`;
+    const custom = !!(localStorage.getItem(SMS_KEY) || '').trim();
+    h += `</div><h2>Préférences · SMS « je suis là »</h2><div class="card" data-key="prof-sms">
+      <div class="muted" style="font-size:14px">Le message envoyé quand tu touches « SMS « là » » sur une commande.</div>
+      <form autocomplete="off" onsubmit="return false" style="margin-top:10px">
+        <textarea id="smsText" name="sms-livro" maxlength="300" autocomplete="off" autocorrect="on" spellcheck="true" data-form-type="other"
+          style="min-height:96px;padding-right:14px !important">${esc(smsText())}</textarea>
+      </form>
+      <div class="small" style="grid-template-columns:1fr 1fr">
+        <button data-a="smsName">Avec mon prénom</button>
+        <button data-a="smsReset" class="${custom ? '' : 'disabled'}">Texte par défaut</button>
+      </div>
+      <button class="primary" style="margin-top:8px;min-height:50px" data-a="smsSave">Enregistrer</button>`;
   }
   const th = localStorage.getItem(THEME_KEY) || 'auto';
   h += `</div><h2>Apparence</h2><div class="card" data-key="prof-theme">
@@ -1595,6 +1612,14 @@ document.addEventListener('click', async e => {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
       case 'goTab': setTab(b.dataset.v); break;
       case 'gps': goGps(b.dataset.addr, b.dataset.lbl); break;
+      case 'smsName': $('smsText').value = smsWithName(); $('smsText').focus(); break;
+      case 'smsReset': localStorage.removeItem(SMS_KEY); render(); toast('Texte par défaut remis'); break;
+      case 'smsSave': {
+        const v = $('smsText').value.trim();
+        if (v.length < 3) { toast('Écris un message'); break; }
+        v === SMS_TEXT ? localStorage.removeItem(SMS_KEY) : localStorage.setItem(SMS_KEY, v);
+        $('smsText').blur(); render(); toast('Message SMS enregistré'); break;
+      }
       case 'gpsPref': localStorage.setItem(GPS_KEY, b.dataset.v); render(); toast(b.dataset.v ? 'GPS : ' + GPS_APPS[b.dataset.v] + ' s\'ouvrira directement' : 'GPS : choix à chaque fois'); break;
       case 'gpsClose': closeGps(); break;
       case 'payOk': {
