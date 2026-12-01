@@ -480,6 +480,7 @@ let me = null;            // { nom, role: 'desk'|'livreur' }
 let staff = [];           // équipe : [{ nom, role: 'livreur'|'desk' }]
 const namesFor = role => staff.filter(x => x.role === role).map(x => x.nom);
 let rows = [];            // livraisons de la soirée (base Supabase)
+let rowsLoaded = false;   // passe à true au premier chargement réussi
 let pending = [];         // tickets en cours de lecture sur CE téléphone
 const photos = {};        // photos compressées, en mémoire seulement
 const openEdits = new Set();
@@ -535,7 +536,7 @@ async function refresh() {
       api('staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at&order=nom.asc'),
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
-    staff = s; rows = d;
+    staff = s; rows = d; rowsLoaded = true;
     banner('');
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -1004,8 +1005,12 @@ function renderDesk() {
   $('count').textContent = `${pool.length} à attribuer · ${active.filter(r => r.statut === 'attribuee').length} en route`;
   let h = pendingCards();
   // le groupe ne garde que les commandes encore à attribuer
-  const kept = group.ids.filter(id => pool.some(r => r.id === id));
-  if (kept.length !== group.ids.length) { group.ids = kept; saveGroup(); }
+  // on ne nettoie la tournée en préparation qu'une fois les livraisons réellement chargées
+  // (sinon, au démarrage, la liste encore vide effacerait la tournée préparée)
+  if (rowsLoaded) {
+    const kept = group.ids.filter(id => pool.some(r => r.id === id));
+    if (kept.length !== group.ids.length) { group.ids = kept; saveGroup(); }
+  }
   const ordered = [...group.ids.map(id => pool.find(r => r.id === id)), ...pool.filter(r => !group.ids.includes(r.id))];
   h += `<h2>À attribuer</h2>` + (pool.length
     ? groupBox(pool) + ordered.map(deskCard).join('')
