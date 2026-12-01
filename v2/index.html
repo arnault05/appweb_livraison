@@ -909,7 +909,7 @@ function setTab(t) {
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 function updateTabbar() {
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Tournées' : 'Livraisons';
+  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : 'Livraisons';
   let n = 0;
   if (me.role === 'livreur') { const c = currentTour(me.nom); n = c === null ? 0 : tourRows(me.nom, c).filter(r => r.statut === 'attribuee').length; }
   if (me.role === 'desk') n = rows.filter(r => r.statut === 'a_attribuer').length;
@@ -1010,7 +1010,7 @@ function renderInner() {
   $('scanZone').classList.toggle('hidden', !(tab === 'work' && me.role !== 'admin'));
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
-  $('hello').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Tournées' : 'Livraisons';
+  $('hello').textContent = me.role === 'admin' ? 'Gestion' : 'Livraisons';
   me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
 }
 
