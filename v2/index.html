@@ -83,6 +83,7 @@
   .pdot { width: 36px; height: 36px; border-radius: 50%; background: var(--card); border: 2px solid var(--line); color: var(--mute);
     display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; transition: all .3s ease; }
   .pstep.done .pdot { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .pdot.long { font-size: 11px; letter-spacing: -.3px; }
   .pstep.curr .pdot { border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 5px var(--blue-l); animation: pulse 1.8s ease-in-out infinite; }
   .pstep.done small, .pstep.curr small { color: var(--txt); }
   @keyframes pulse { 50% { box-shadow: 0 0 0 9px transparent; } }
@@ -882,7 +883,9 @@ function tourProgress(cur, inTour, who) {   // who : nom du livreur (vue desk), 
   const from = progPrev[key] ?? pct; progPrev[key] = pct;
   const node = (r, i) => {
     const st = r.statut === 'livree' ? 'done' : i === nextIdx ? 'curr' : '';
-    return `<div class="pstep ${st}"><div class="pdot">${st === 'done' ? '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7.5l2.6 2.6L11 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : esc(r.sac ?? i + 1)}</div><small>Sac ${esc(r.sac ?? i + 1)}</small></div>`;
+    // dans la bulle : le numéro de commande (sinon le n° du sac) ; bulle pleine = commande livrée
+    const num = String(r.commande || '').replace(/^#/, '').trim() || String(r.sac ?? i + 1);
+    return `<div class="pstep ${st}"><div class="pdot${num.length > 2 ? ' long' : ''}">${esc(num)}</div><small>Sac ${esc(r.sac ?? i + 1)}</small></div>`;
   };
   const label = nDone === total ? 'Tous les sacs sont livrés' : `Sac ${esc(list[nextIdx].sac ?? nextIdx + 1)} en cours · ${nDone} sur ${total} livré${nDone > 1 ? 's' : ''}`;
   const track = `<div class="ptrack">`;
