@@ -55,6 +55,19 @@
   .top { display: flex; gap: 12px; align-items: flex-start; }
   .num { flex: 0 0 auto; min-width: 48px; height: 48px; padding: 0 8px; border-radius: 16px; background: var(--blue); color: #fff;
     font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  /* frise de progression */
+  .prog { padding-bottom: 14px; }
+  .ptrack { position: relative; display: flex; justify-content: space-between; margin-top: 16px; }
+  .pline { position: absolute; left: 17px; right: 17px; top: 16px; height: 4px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+  .pline i { display: block; height: 100%; background: var(--blue); border-radius: 4px; transition: width .7s cubic-bezier(.2,.8,.2,1); }
+  .pstep { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 36px; }
+  .pstep small { font: 500 11px var(--mono); color: var(--mute); }
+  .pdot { width: 36px; height: 36px; border-radius: 50%; background: var(--card); border: 2px solid var(--line); color: var(--mute);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; transition: all .3s ease; }
+  .pstep.done .pdot { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .pstep.curr .pdot { border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 5px var(--blue-l); animation: pulse 1.8s ease-in-out infinite; }
+  .pstep.done small, .pstep.curr small { color: var(--txt); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 9px transparent; } }
   .numcol { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; }
   .ord { display: flex; gap: 4px; }
   .ord .mini.arrow { width: 27px; min-height: 30px !important; border-radius: 9px; }
@@ -668,6 +681,35 @@ function navButtons(address, label) {
 }
 
 // ================= Rendu : livreur =================
+// ---- Frise de progression de la tournée (sacs 1, 2, 3… puis retour au shop) ----
+let progPrev = {};    // largeur précédente de la ligne, pour l'animer quand un sac est livré
+function tourProgress(cur, inTour) {
+  const list = [...inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0));
+  const nDone = list.filter(r => r.statut === 'livree').length, total = list.length;
+  const steps = total + 1;                                  // + le retour au shop
+  const nextIdx = list.findIndex(r => r.statut === 'attribuee');
+  const pct = Math.round(Math.min(nDone, steps - 1) / (steps - 1) * 100);
+  const key = 'T' + cur;
+  const from = progPrev[key] ?? pct; progPrev[key] = pct;
+  const node = (r, i) => {
+    const st = r.statut === 'livree' ? 'done' : i === nextIdx ? 'curr' : '';
+    return `<div class="pstep ${st}"><div class="pdot">${st === 'done' ? '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7.5l2.6 2.6L11 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : esc(r.sac ?? i + 1)}</div><small>Sac ${esc(r.sac ?? i + 1)}</small></div>`;
+  };
+  const label = nDone === total ? 'Tous les sacs sont livrés' : `Sac ${esc(list[nextIdx].sac ?? nextIdx + 1)} en cours · ${nDone} sur ${total} livré${nDone > 1 ? 's' : ''}`;
+  return `<div class="card prog" data-key="prog-${cur}">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+      <div class="name">Tournée ${cur}</div><div class="muted">${label}</div></div>
+    <div class="ptrack"><div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
+      ${list.map(node).join('')}
+      <div class="pstep ${nDone === total ? 'curr' : ''} shop"><div class="pdot"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg></div><small>Shop</small></div>
+    </div></div>`;
+}
+function animateProgress() {
+  document.querySelectorAll('.pline i[data-to]').forEach(el => {
+    if (el.dataset.from === el.dataset.to) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = el.dataset.to + '%'; }));
+  });
+}
 function driverCard(it, i = 0, list = [it]) {
   const addr = fullAddress(it), enc = encodeURIComponent(addr), tel = cleanPhone(it.telephone);
   const noAddr = addr ? '' : 'disabled', noTel = tel ? '' : 'disabled';
@@ -716,6 +758,7 @@ function renderDriver() {
       <div class="small" style="grid-template-columns:1fr"><button data-a="goHome">Recalculer depuis ma position</button></div></div>`;
     if (todo.length) h += `<h2>Tournée ${cur} · t'attend au shop</h2>`;
   }
+  if (cur !== null && !back && (todo.length || done.length)) h += tourProgress(cur, inTour);
   h += todo.map((it, i) => driverCard(it, i, todo)).join('');
   if (finished) {
     h += `<div class="card home">
@@ -1167,6 +1210,7 @@ function render() {
   renderInner();
   updateTabbar();
   animateNew();
+  animateProgress();
 }
 function renderInner() {
   $('scanZone').classList.toggle('hidden', !(tab === 'work' && me.role !== 'admin'));
