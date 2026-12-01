@@ -244,6 +244,10 @@
   .prow .tx small { display: block; color: var(--mute); font-size: 13px; font-weight: 400; margin-top: 2px; }
   .prow .go { color: var(--mute); }
   .prow.danger { color: var(--warn); }
+  .switch { flex: 0 0 auto; width: 52px; height: 32px; border-radius: 999px; background: var(--line); position: relative; transition: background .2s ease; }
+  .switch i { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s ease; }
+  .switch.on { background: var(--blue); }
+  .switch.on i { transform: translateX(20px); }
   .gpsPrefRow .ic img { width: 30px !important; height: 30px !important; }
   .gpsPrefRow.sel .tx { color: var(--blue); font-weight: 700; }
   .gpsPrefRow.sel .go { color: var(--blue); font-weight: 800; font-size: 18px; }
@@ -1264,9 +1268,11 @@ function resetAnimations() { seen.clear(); }
 // ---- Rappel « photo du compteur » : une fois par jour de travail, pour les livreurs ----
 const KM_URL = '';            // adresse de l'app Sushi Shop KM (à remplir pour afficher le bouton « Ouvrir »)
 const KM_KEY = 'v2_km_done';  // date du dernier « C'est fait »
+const KM_OFF_KEY = 'v2_km_off';  // '1' = rappel désactivé dans Profil
+const kmEnabled = () => localStorage.getItem(KM_OFF_KEY) !== '1';
 let kmAsked = false, kmAskedDay = null;   // « Plus tard » : on redemande à la prochaine ouverture de l'app, ou le lendemain
 function maybeKmReminder() {
-  if (!me || me.role !== 'livreur' || kmAsked) return;
+  if (!me || me.role !== 'livreur' || kmAsked || !kmEnabled()) return;
   if (localStorage.getItem(KM_KEY) === ymd(soireeNow())) return;
   kmAsked = true; kmAskedDay = ymd(soireeNow());
   if (KM_URL) { $('kmOpen').href = KM_URL; $('kmOpen').classList.remove('hidden'); }
@@ -1498,6 +1504,13 @@ function renderProfile() {
         <button data-a="smsReset" class="${custom ? '' : 'disabled'}">Texte par défaut</button>
       </div>
       <button class="primary" style="margin-top:8px;min-height:50px" data-a="smsSave">Enregistrer</button>`;
+    const kmOn = kmEnabled();
+    h += `</div><h2>Préférences · Rappels</h2><div class="card" data-key="prof-km" style="padding-top:4px;padding-bottom:4px">
+      <button class="prow" data-a="kmToggle" role="switch" aria-checked="${kmOn}">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><path d="M3 20h18"/></svg></span>
+        <span class="tx">Rappel photo du compteur<small>${kmOn ? 'Activé : une fois par jour de travail, pour Sushi Shop KM' : 'Désactivé'}</small></span>
+        <span class="switch ${kmOn ? 'on' : ''}"><i></i></span>
+      </button>`;
   }
   const th = localStorage.getItem(THEME_KEY) || 'auto';
   h += `</div><h2>Apparence</h2><div class="card" data-key="prof-theme">
@@ -1612,6 +1625,11 @@ document.addEventListener('click', async e => {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
       case 'goTab': setTab(b.dataset.v); break;
       case 'gps': goGps(b.dataset.addr, b.dataset.lbl); break;
+      case 'kmToggle': {
+        const on = !kmEnabled();
+        on ? localStorage.removeItem(KM_OFF_KEY) : localStorage.setItem(KM_OFF_KEY, '1');
+        render(); toast(on ? 'Rappel du compteur activé' : 'Rappel du compteur désactivé'); break;
+      }
       case 'smsName': $('smsText').value = smsWithName(); $('smsText').focus(); break;
       case 'smsReset': localStorage.removeItem(SMS_KEY); render(); toast('Texte par défaut remis'); break;
       case 'smsSave': {
@@ -1890,7 +1908,7 @@ function openTip(role) {
   $('tipModal').classList.remove('hidden', 'closing');
 }
 function kmOrTip() {
-  const needKm = me && me.role === 'livreur' && !kmAsked && localStorage.getItem(KM_KEY) !== ymd(soireeNow());
+  const needKm = me && me.role === 'livreur' && kmEnabled() && !kmAsked && localStorage.getItem(KM_KEY) !== ymd(soireeNow());
   if (needKm) maybeKmReminder(); else if (tab === 'work') maybeShowTip();
 }
 function maybeShowTip() {
