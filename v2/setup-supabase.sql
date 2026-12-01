@@ -83,3 +83,5 @@ grant update (retour_eta, retour_min, retour_at) on public.staff to anon;
 -- 10. Historique : colonnes commande, ville, sac ajoutées à public.stats_log (migration « historique_commandes »). Toujours sans nom, rue ni téléphone.
 
 -- 11. Idées & retours : table public.feedback (envoi par l équipe, lecture réservée à l admin via admin_feedback / admin_feedback_delete).
+
+-- 12. Estimation du retour : deliveries.lat/lon (coordonnées de l adresse, effacées chaque nuit) ; staff.est_eta/est_at (heure estimée, jamais la position du livreur).

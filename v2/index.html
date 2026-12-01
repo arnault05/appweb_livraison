@@ -66,6 +66,8 @@
   .teamEta b { display: block; font: 600 24px var(--mono); color: var(--blue); letter-spacing: -.03em; }
   .teamEta span { font-size: 12px; color: var(--mute); }
   .teamEta.muted2 b { color: var(--txt); }
+  .teamEta.est b { color: var(--txt); }
+  .estNote { margin-top: 8px; font-size: 12.5px; color: var(--mute); }
   .nextTag { display: inline-block; margin-top: 10px; font: 500 12px var(--mono); color: var(--blue); background: var(--blue-l); padding: 5px 10px; border-radius: 999px; }
   .progDesk { margin: 12px 0 6px; padding: 12px 12px 10px; border-radius: 18px; background: var(--soft); }
   .progDesk .ptrack { margin-top: 10px; }
@@ -530,7 +532,7 @@ const since = () => new Date(Date.now() - 12 * 3600 * 1000).toISOString();
 async function refresh() {
   try {
     const [s, d] = await Promise.all([
-      api('staff?select=nom,role,retour_eta,retour_min,retour_at&order=nom.asc'),
+      api('staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at&order=nom.asc'),
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
     staff = s; rows = d;
@@ -538,6 +540,7 @@ async function refresh() {
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
     requestRender();
+    if (me && me.role === 'livreur') updateEstimate(false);
   } catch (e) { banner('Connexion difficile, nouvel essai…'); }
 }
 async function patch(id, fields) {
@@ -623,6 +626,57 @@ async function computeMinutes() {
   if (!j.routes || !j.routes[0]) throw new Error('route');
   return Math.max(1, Math.round(j.routes[0].duration * 1.2 / 60) + 1);   // +20 % + 1 min de marge (pas de trafic en direct)
 }
+// ---- Coordonnées des adresses (Nominatim, 1 requête à la fois) ----
+let geoQueue = Promise.resolve();
+const geoCache = JSON.parse(localStorage.getItem('v2_geo') || '{}');
+function geocode(address) {
+  if (!address) return Promise.resolve(null);
+  if (geoCache[address]) return Promise.resolve(geoCache[address]);
+  geoQueue = geoQueue.then(async () => {
+    if (geoCache[address]) return geoCache[address];
+    await new Promise(r => setTimeout(r, 1100));   // politique d'usage : 1 requête / seconde
+    try {
+      const j = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=be&q=' + encodeURIComponent(address))).json();
+      if (j[0]) { geoCache[address] = { lat: +j[0].lat, lon: +j[0].lon }; localStorage.setItem('v2_geo', JSON.stringify(geoCache)); }
+    } catch (e) { /* hors ligne : on réessaiera */ }
+    return geoCache[address] || null;
+  });
+  return geoQueue;
+}
+async function ensureCoords(r) {   // calcule et enregistre lat/lon d'une livraison si besoin
+  if (r.lat != null && r.lon != null) return r;
+  const g = await geocode(fullAddress(r)); if (!g) return r;
+  try { await patch(r.id, { lat: g.lat, lon: g.lon }); } catch (e) { Object.assign(r, g); }
+  return rows.find(x => x.id === r.id) || Object.assign(r, g);
+}
+
+// ---- Heure de retour estimée pendant la tournée (calculée sur le téléphone du livreur) ----
+const STOP_MIN = 3;          // minutes passées à chaque remise de commande
+let estAt = 0, estBusy = false;
+async function updateEstimate(force) {
+  if (!me || me.role !== 'livreur' || estBusy) return;
+  if (!force && Date.now() - estAt < 120000) return;   // au plus toutes les 2 min (sauf après un « Livré »)
+  const cur = currentTour(me.nom); if (cur === null) return;
+  const todo = tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 0) - (b.sac || 0));
+  if (!todo.length || isReturning(staffRec(me.nom))) return;
+  estBusy = true; estAt = Date.now();
+  try {
+    const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }));
+    const stops = [];
+    for (const r of todo) { const x = await ensureCoords(r); if (x.lat != null) stops.push(x); }
+    const shop = await shopCoords();
+    const pts = [[pos.coords.longitude, pos.coords.latitude], ...stops.map(r => [r.lon, r.lat]), [shop.lon, shop.lat]];
+    const j = await (await fetch('https://router.project-osrm.org/route/v1/driving/' + pts.map(p => p.join(',')).join(';') + '?overview=false')).json();
+    if (!j.routes || !j.routes[0]) throw new Error('route');
+    const min = Math.round(j.routes[0].duration * 1.2 / 60) + todo.length * STOP_MIN + 1;   // +20 % de marge, + 3 min par sac
+    const f = { est_eta: new Date(Date.now() + min * 60000).toISOString(), est_at: new Date().toISOString() };
+    await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
+    Object.assign(staffRec(me.nom) || {}, f);
+  } catch (e) { /* position refusée ou pas de réseau : on garde l'estimation précédente */ }
+  estBusy = false;
+}
+const hasEstimate = rec => !!(rec && rec.est_eta && rec.est_at && Date.now() - Date.parse(rec.est_at) < 90 * 60000 && Date.parse(rec.est_eta) + 30 * 60000 > Date.now());
+
 async function announceReturn(min) {
   const now = new Date(), eta = new Date(now.getTime() + min * 60000);
   const f = { retour_eta: eta.toISOString(), retour_min: min, retour_at: now.toISOString() };
@@ -650,7 +704,7 @@ async function readTicket(lid) {
       monnaie: d.monnaie, notes: d.notes || null, commande: d.numero_commande, confiance: d.confiance || 'haute'
     }, ownerFields(p.slot));
     const r = await api('deliveries', { method: 'POST', body: rec });
-    rows.push(r[0]);
+    rows.push(r[0]); ensureCoords(r[0]);
     pending = pending.filter(x => x.lid !== lid); delete photos[lid];
   } catch (e) {
     p.state = 'error'; p.error = e.name === 'AbortError' ? 'Trop long, vérifie le réseau' : e.message;
@@ -969,7 +1023,7 @@ function renderDesk() {
       const m = minsLeft(rec.retour_eta);
       status = m > 0 ? `<span class="etaDesk">Rentre · arrivée ${hhmm(rec.retour_eta)} <small>(dans ${m} min)</small></span>`
                      : `<span class="etaDesk">Devrait être au shop (${hhmm(rec.retour_eta)})</span>`;
-    } else if (left) status = `Tournée ${cur} · ${left} à livrer`;
+    } else if (left) status = `Tournée ${cur} · ${left} à livrer` + (hasEstimate(rec) ? ` · <span class="etaDesk" style="font-size:16px">retour estimé ~${hhmm(rec.est_eta)}</span>` : '');
     else status = `Tournée ${cur ?? maxTour(n)} · tout livré, pas encore reparti`;
     const tourNow = cur === null ? [] : tourRows(n, cur);
     const prog = !ret && tourNow.length ? tourProgress(cur, tourNow, n) : '';
@@ -1065,7 +1119,7 @@ function closeFb() {
 }
 const capName = v => v.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 const rpc = (fn, args) => api('rpc/' + fn, { method: 'POST', body: Object.assign({ p_code: localStorage.getItem(ADMIN_KEY) || '' }, args) });
-async function reloadStaff() { staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at&order=nom.asc'); }
+async function reloadStaff() { staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at&order=nom.asc'); }
 
 // ================= Stats (journal anonyme, sans données client) =================
 let statsData = [], statsPeriod = 'soir', statsAt = 0, statsLoaded = false;
@@ -1221,7 +1275,7 @@ function nowCardDesk() {
   const line = n => {
     const rec = staffRec(n), cur = currentTour(n);
     const left = cur === null ? 0 : tourRows(n, cur).filter(r => r.statut === 'attribuee').length;
-    const st = isReturning(rec) ? `Rentre · ${hhmm(rec.retour_eta)}` : left ? `T${cur} · ${left} à livrer` : 'Tout livré';
+    const st = isReturning(rec) ? `Rentre · ${hhmm(rec.retour_eta)}` : left ? `T${cur} · ${left} à livrer` + (hasEstimate(rec) ? ` · ~${hhmm(rec.est_eta)}` : '') : 'Tout livré';
     return `<div class="line" style="border-color:#3a3942"><div class="who" style="color:#fff">${esc(n)}</div><span class="st" style="background:#2e2d35;color:#c9cdfb">${st}</span></div>`;
   };
   return `<div class="card now" data-key="now-desk"><span class="eyebrow light">En ce moment</span>
@@ -1294,28 +1348,39 @@ function driverState(n) {
   else if (total && done) { group = 2; sortKey = left * 100 - done / total; label = `En tournée · ${left} sac${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}`; }
   else if (total) { group = 3; sortKey = total; label = `Premier sac en cours · ${total} sac${total > 1 ? 's' : ''}`; }
   else return null;
-  return { n, rec, cur, inTour, total, done, left, returning, queued, group, sortKey, label };
+  const est = !returning && hasEstimate(rec) ? Date.parse(rec.est_eta) : null;
+  if (est && group > 0) sortKey = est;   // estimation dispo : c'est elle qui décide de l'ordre
+  return { n, rec, cur, inTour, total, done, left, returning, queued, group, sortKey, label, est };
 }
+const agoLabel = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? "à l'instant" : 'il y a ' + m + ' min'; };
 function renderTeam() {
   $('hello').textContent = 'Livreurs';
   const names = [...new Set(rows.filter(r => r.livreur && (r.statut === 'attribuee' || r.statut === 'livree')).map(r => r.livreur)
     .concat(staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)))];
-  const list = names.map(driverState).filter(Boolean).sort((a, b) => a.group - b.group || a.sortKey - b.sortKey);
+  // tri : d'abord ceux dont on connaît l'heure de retour (réelle ou estimée), la plus proche en premier ;
+  // puis les autres, selon leur avancement (tout livré > presque fini > premier sac)
+  const when = d => d.returning ? Date.parse(d.rec.retour_eta) : d.est;
+  const list = names.map(driverState).filter(Boolean).sort((a, b) => {
+    const ta = when(a), tb = when(b);
+    if (ta && tb) return ta - tb;
+    if (ta || tb) return ta ? -1 : 1;
+    return a.group - b.group || a.sortKey - b.sortKey;
+  });
   $('count').textContent = list.length ? `${list.length} livreur${list.length > 1 ? 's' : ''} en tournée · le prochain de retour en premier` : 'Aucun livreur en tournée';
   if (!list.length) { $('list').innerHTML = '<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée pour l\'instant. Prépare une tournée dans l\'onglet Livraisons.</div></div>'; return; }
-  const heads = { 0: 'Sur le chemin du retour', 1: 'Ont fini leurs livraisons', 2: 'En tournée', 3: 'Au début de leur tournée' };
-  let h = '', lastGroup = -1;
+  let h = '';
   list.forEach((d, i) => {
-    if (d.group !== lastGroup) { h += `<h2>${heads[d.group]}</h2>`; lastGroup = d.group; }
     const m = d.returning ? minsLeft(d.rec.retour_eta) : null;
     const top = d.returning
       ? `<div class="teamEta"><b>${hhmm(d.rec.retour_eta)}</b><span>${m > 0 ? 'dans ' + m + ' min' : 'devrait être là'}</span></div>`
+      : d.est ? `<div class="teamEta est"><b>~${hhmm(d.est)}</b><span>retour estimé</span></div>`
       : `<div class="teamEta muted2"><b>${d.done}/${d.total}</b><span>livrés</span></div>`;
     h += `<div class="card team ${i === 0 ? 'first' : ''}" data-key="team-${esc(d.n)}">
       <div class="top"><div class="rank">${i + 1}</div>
         <div class="who"><div class="name">${esc(d.n)}</div><div class="muted">${d.returning ? 'Rentre au shop' + (d.total ? ` · tournée ${d.cur} prête au shop` : '') : `Tournée ${d.cur} · ${d.label}${d.queued ? ' · <b>tournée suivante prête</b>' : ''}`}</div></div>
         ${top}</div>
       ${d.returning ? '' : tourProgress(d.cur, d.inTour, d.n)}
+      ${d.est ? `<div class="estNote">Estimation : position du livreur → sacs restants → shop, mise à jour ${agoLabel(d.rec.est_at)}.</div>` : ''}
       ${i === 0 ? `<div class="nextTag">${d.returning ? 'Prochain à revenir au shop' : 'Le plus proche d\'avoir fini'}</div>` : ''}
     </div>`;
   });
@@ -1541,7 +1606,11 @@ document.addEventListener('click', async e => {
           f[inp.dataset.f] = v === '' ? null : v;
         });
         f.confiance = 'haute';
-        await patch(id, f); openEdits.delete(id); render(); toast('Enregistré'); break;
+        const before = rows.find(x => x.id === id), addrChanged = before && ['numero', 'rue', 'code_postal', 'ville'].some(k => (before[k] ?? null) !== (f[k] ?? null));
+        if (addrChanged) { f.lat = null; f.lon = null; }
+        await patch(id, f); openEdits.delete(id); render(); toast('Enregistré');
+        if (addrChanged) { const r = rows.find(x => x.id === id); if (r) ensureCoords(r).then(() => updateEstimate(true)); }
+        break;
       }
       case 'delTour': {
         const r = rows.find(x => x.id === id); if (!r) break;
@@ -1569,7 +1638,8 @@ document.addEventListener('click', async e => {
           Object.assign(staffRec(me.nom) || {}, { retour_eta: null, retour_min: null, retour_at: null });
         }
         { const c = b.closest('.card'); if (c) { c.classList.add('leave'); await new Promise(r => setTimeout(r, 230)); } }
-        await patch(id, { statut: 'livree', livree_at: new Date().toISOString() }); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+        await patch(id, { statut: 'livree', livree_at: new Date().toISOString() }); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        updateEstimate(true); break;
       case 'undo': await patch(id, { statut: 'attribuee', livree_at: null }); render(); break;
       case 'endTour':
         if (confirm('Terminer ta tournée ? Les livraisons faites disparaissent de ton écran.')) {
@@ -1676,7 +1746,7 @@ $('nameBtn').onclick = () => openPicker($('nameBtn'), namesFor(loginRole), picke
 async function openLogin() {
   show('vLogin');
   document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('on', b.dataset.role === loginRole));
-  try { staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at&order=nom.asc'); banner(''); }
+  try { staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at&order=nom.asc'); banner(''); }
   catch (e) { banner("Impossible de charger les noms. Vérifie le réseau ou le code d'équipe."); }
   fillNames();
 }
@@ -1748,7 +1818,7 @@ $('newSave').onclick = async () => {
   const nom = first + ' ' + last;
   try {
     if (!namesFor(loginRole).includes(nom)) await api('staff', { method: 'POST', body: { nom, role: loginRole } });
-    staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at&order=nom.asc');
+    staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at&order=nom.asc');
     fillNames(nom); closeNewModal(); $('newFirst').value = ''; $('newLast').value = ''; toast('Profil créé : ' + first);
   } catch (e) { toast("Impossible d'ajouter le nom"); }
 };
@@ -1775,7 +1845,7 @@ function start() {
 setInterval(() => { if (me && document.visibilityState === 'visible') refresh(); }, POLL_MS);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !me) return;
-  refresh();
+  refresh().then(() => updateEstimate(false));
   const d = ymd(soireeNow());   // nouveau jour de travail sans « C'est fait » -> on redemande
   if (me.role === 'livreur' && localStorage.getItem(KM_KEY) !== d && kmAskedDay !== d && $('kmModal').classList.contains('hidden')) { kmAsked = false; maybeKmReminder(); }
 });
