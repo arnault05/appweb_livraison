@@ -346,14 +346,7 @@
 
 <!-- ===== Pop-up « Astuce » (livreur, affichée une fois) ===== -->
 <div class="modal hidden" id="tipModal">
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tipTitle" style="text-align:left">
-    <div class="eyebrow">Astuce · plus d'efficacité</div>
-    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Trouve la bonne maison du premier coup</div>
-    <div class="tipShot"><img src="logos/vue3d.jpg?v=1" alt="Vue de la carte avec les maisons en 3D"><span>Vue 3D dans Plans</span></div>
-    <p class="tipText">Pour aller chez le client, lance <b>Plans</b> ou <b>Google Maps</b> : à l'approche de l'adresse, les <b>maisons s'affichent en 3D</b> sur la carte. Tu vois tout de suite à quoi ressemble la rue et quelle maison est la bonne, même la nuit.</p>
-    <p class="tipText muted">Choisis ton app <b>avant de démarrer</b>. Si tu préfères Waze pour les radars, garde-le : ne change jamais d'app en roulant, arrête-toi d'abord.</p>
-    <button class="primary" style="margin-top:14px" id="tipOk">Compris</button>
-  </div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tipTitle" style="text-align:left" id="tipBody"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -993,6 +986,7 @@ function renderProfile() {
       : row('pushHelp', '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>', 'Notifications de tournée', 'Ajoute Livro à l\'écran d\'accueil pour les activer');
     h += row('showTip', '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', 'Revoir l\'astuce', 'Les maisons en 3D avec Plans / Google Maps');
   }
+  if (me.role === 'desk') h += row('showTip', '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', 'Revoir l\'astuce', 'Préparer la tournée avant le retour du livreur');
   if (me.role !== 'admin') h += row('shareLink', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'Copier le lien d\'installation', 'Pour un collègue qui rejoint l\'équipe');
   h += row('switchUser', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>', me.role === 'admin' ? 'Quitter le mode admin' : 'Changer de profil', 'Revenir à l\'écran de choix du nom', 'danger');
   const th = localStorage.getItem(THEME_KEY) || 'auto';
@@ -1109,11 +1103,11 @@ document.addEventListener('click', async e => {
       case 'swapRole': {
         const other = me.role === 'livreur' ? 'desk' : 'livreur';
         me = { nom: me.nom, role: other }; localStorage.setItem(ME_KEY, JSON.stringify(me)); knownMine = null; statsLoaded = false;
-        toast('Tu es maintenant ' + roleLabel(other)); setTab('home'); break;
+        toast('Tu es maintenant ' + roleLabel(other)); setTab('home'); maybeShowTip(); break;
       }
       case 'pushInfo': toast('Notifications déjà activées'); break;
       case 'pushHelp': toast('Safari → Partager → « Sur l\'écran d\'accueil », puis ouvre Livro depuis l\'icône'); break;
-      case 'showTip': $('tipModal').classList.remove('hidden', 'closing'); break;
+      case 'showTip': openTip(me.role); break;
       case 'shareLink': {
         const link = location.origin + location.pathname + '#code=' + encodeURIComponent(localStorage.getItem(CODE_KEY) || '');
         try { await navigator.clipboard.writeText(link); toast('Lien copié : envoie-le à ton collègue'); }
@@ -1308,17 +1302,40 @@ function closeNewModal() {
 }
 $('newBtn').onclick = openNewModal;
 // astuce 3D : montrée une seule fois aux livreurs
-const TIP_KEY = 'v2_tip3d';
+// une astuce par rôle, montrée une seule fois
+const TIPS = {
+  livreur: { key: 'v2_tip3d', html: `
+    <div class="eyebrow">Astuce · plus d'efficacité</div>
+    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Trouve la bonne maison du premier coup</div>
+    <div class="tipShot"><img src="logos/vue3d.jpg?v=1" alt="Vue de la carte avec les maisons en 3D"><span>Vue 3D dans Plans</span></div>
+    <p class="tipText">Pour aller chez le client, lance <b>Plans</b> ou <b>Google Maps</b> : à l'approche de l'adresse, les <b>maisons s'affichent en 3D</b> sur la carte. Tu vois tout de suite à quoi ressemble la rue et quelle maison est la bonne, même la nuit.</p>
+    <p class="tipText muted">Choisis ton app <b>avant de démarrer</b>. Si tu préfères Waze pour les radars, garde-le : ne change jamais d'app en roulant, arrête-toi d'abord.</p>` },
+  desk: { key: 'v2_tip_desk', html: `
+    <div class="eyebrow">Astuce · plus d'efficacité</div>
+    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Prépare la tournée avant le retour du livreur</div>
+    <div class="tipShot"><img src="logos/astuce-desk.svg?v=1" alt="Une tournée de 3 sacs prête au shop pendant que le livreur revient"></div>
+    <p class="tipText">Pas besoin d'attendre qu'un livreur soit rentré : <b>prépare déjà sa prochaine tournée</b> (ajoute les commandes dans l'ordre des sacs, choisis-le) et <b>envoie-la</b>.</p>
+    <p class="tipText muted">Il reçoit une notification, et la tournée s'affiche dès qu'il appuie sur « Je rentre au shop ». Quand il arrive, les sacs sont prêts : il repart tout de suite.</p>` }
+};
+let tipRole = null;
+function openTip(role) {
+  const t = TIPS[role]; if (!t) return;
+  tipRole = role;
+  $('tipBody').innerHTML = t.html + '<button class="primary" style="margin-top:14px" id="tipOk">Compris</button>';
+  $('tipOk').onclick = closeTip;
+  $('tipModal').classList.remove('hidden', 'closing');
+}
 function maybeShowTip() {
-  if (!me || me.role !== 'livreur' || localStorage.getItem(TIP_KEY)) return;
-  setTimeout(() => { if (me && me.role === 'livreur' && !localStorage.getItem(TIP_KEY)) $('tipModal').classList.remove('hidden', 'closing'); }, 700);
+  const t = me && TIPS[me.role];
+  if (!t || localStorage.getItem(t.key)) return;
+  const role = me.role;
+  setTimeout(() => { if (me && me.role === role && !localStorage.getItem(t.key)) openTip(role); }, 700);
 }
 function closeTip() {
-  localStorage.setItem(TIP_KEY, '1');
+  if (tipRole && TIPS[tipRole]) localStorage.setItem(TIPS[tipRole].key, '1');
   const m = $('tipModal'); m.classList.add('closing');
   setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
-$('tipOk').onclick = closeTip;
 $('tipModal').onclick = e => { if (e.target === $('tipModal')) closeTip(); };
 $('newClose').onclick = closeNewModal;
 $('newModal').onclick = e => { if (e.target === $('newModal')) closeNewModal(); };

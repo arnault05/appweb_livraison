@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <rect width="900" height="340" fill="#fcfbfe"/>
+  <!-- carte « tournée prête » -->
+  <g transform="translate(40,34)">
+    <rect width="380" height="272" rx="26" fill="#fff" stroke="#e9e8ee" stroke-width="2"/>
+    <text x="26" y="46" font-size="15" fill="#3d4edf" font-family="ui-monospace, Menlo, monospace">Prochaine tournée</text>
+    <text x="26" y="80" font-size="26" font-weight="700" fill="#17161b" letter-spacing="-0.5">Marc · tournée 2</text>
+    <g font-size="17" fill="#17161b">
+      <rect x="26" y="104" width="34" height="34" rx="10" fill="#3d4edf"/><text x="43" y="127" text-anchor="middle" fill="#fff" font-weight="700">1</text>
+      <text x="74" y="127">12 Rue Alpha</text>
+      <rect x="26" y="146" width="34" height="34" rx="10" fill="#3d4edf"/><text x="43" y="169" text-anchor="middle" fill="#fff" font-weight="700">2</text>
+      <text x="74" y="169">5 Avenue Beta</text>
+      <rect x="26" y="188" width="34" height="34" rx="10" fill="#3d4edf"/><text x="43" y="211" text-anchor="middle" fill="#fff" font-weight="700">3</text>
+      <text x="74" y="211">8 Chemin Gamma</text>
+    </g>
+    <rect x="26" y="232" width="328" height="26" rx="13" fill="#17161b"/>
+    <text x="190" y="250" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">Envoyée · prête au shop</text>
+  </g>
+  <!-- flèche -->
+  <path d="M436 170 h44" stroke="#3d4edf" stroke-width="6" stroke-linecap="round"/>
+  <path d="M470 152 l20 18 -20 18" fill="none" stroke="#3d4edf" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- shop + sacs + voiture qui revient -->
+  <g transform="translate(540,60)">
+    <rect x="150" y="40" width="170" height="150" rx="8" fill="#17161b"/>
+    <rect x="140" y="26" width="190" height="30" rx="8" fill="#3d4edf"/>
+    <text x="235" y="47" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">SHOP</text>
+    <rect x="215" y="120" width="40" height="70" rx="4" fill="#fcfbfe"/>
+    <!-- 3 sacs prêts devant le shop -->
+    <g transform="translate(58,152)">
+      <g id="sac"><path d="M5 10 Q5 0 12 0 Q19 0 19 10" fill="none" stroke="#17161b" stroke-width="3"/><rect x="0" y="9" width="24" height="39" rx="3" fill="#17161b"/><rect x="0" y="38" width="24" height="10" fill="#3d4edf"/></g>
+      <use href="#sac" x="30"/><use href="#sac" x="60"/>
+    </g>
+    <!-- route -->
+    <rect x="-80" y="200" width="410" height="10" rx="5" fill="#e9e8ee"/>
+    <!-- voiture bleue -->
+    <g transform="translate(-80,140) scale(0.32)">
+      <path d="M20 200 Q20 168 52 162 L96 156 L140 112 Q150 102 166 102 H268 Q286 102 298 114 L340 156 L366 162 Q386 168 386 192 V222 Q386 236 372 236 H34 Q20 236 20 222 Z" fill="#3d4edf"/>
+      <path d="M154 120 H210 V158 H116 Z" fill="#fff"/><path d="M226 120 H266 Q276 120 284 128 L314 158 H226 Z" fill="#fff"/>
+      <circle cx="104" cy="238" r="40" fill="#17161b"/><circle cx="104" cy="238" r="18" fill="#f2f1f6"/>
+      <circle cx="304" cy="238" r="40" fill="#17161b"/><circle cx="304" cy="238" r="18" fill="#f2f1f6"/>
+    </g>
+    <!-- horloge -->
+    <g transform="translate(30,60)">
+      <circle r="34" fill="#eceefc"/><circle r="24" fill="#fff" stroke="#3d4edf" stroke-width="4"/>
+      <path d="M0 -12 V0 L9 6" stroke="#17161b" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>
