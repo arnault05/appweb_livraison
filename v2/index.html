@@ -144,7 +144,10 @@
   label { display: block; font-size: 13px; font-weight: 600; color: var(--txt); margin-top: 10px; margin-bottom: 4px; }
   input, select, textarea { width: 100%; font: inherit; font-size: 17px; color: var(--txt);
     background: var(--field); border: 1px solid var(--field-line); border-radius: 14px; padding: 12px 14px; }
-  textarea { resize: none; min-height: 130px; line-height: 1.4; }
+  textarea { resize: none; min-height: 130px; line-height: 1.4; padding-right: 56px !important; }
+  .micBtn { position: absolute; right: 10px; bottom: 10px; width: 42px; height: 42px; border-radius: 50%; background: var(--blue-l); color: var(--blue); }
+  .micBtn.rec { background: var(--warn); color: #fff; animation: micPulse 1.2s ease-in-out infinite; }
+  @keyframes micPulse { 50% { box-shadow: 0 0 0 8px rgba(217,59,59,.15); } }
   .fbItem { padding: 12px 0; border-top: 1px solid var(--line); }
   .fbItem:first-child { border-top: 0; }
   .check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 15px; color: var(--mute); }
@@ -434,7 +437,12 @@
       <button data-a="fbType" data-v="probleme">Problème</button>
       <button data-a="fbType" data-v="autre">Autre</button>
     </div>
-    <textarea id="fbText" maxlength="1000" placeholder="Ex. : ce serait bien de pouvoir…" style="margin-top:12px"></textarea>
+    <form autocomplete="off" onsubmit="return false" style="position:relative;margin-top:12px">
+      <textarea id="fbText" name="idee-livro" maxlength="1000" autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences"
+        data-form-type="other" placeholder="Écris ou dicte ton idée…"></textarea>
+      <button type="button" class="micBtn" data-a="fbMic" aria-label="Dicter mon idée"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+    </form>
+    <div class="muted hidden" id="fbMicState" style="margin-top:6px;font-size:13px"></div>
     <label class="check"><input type="checkbox" id="fbAnon"> Envoyer sans mon nom</label>
     <button class="primary" style="margin-top:14px" data-a="fbSend">Envoyer</button>
   </div>
@@ -1103,6 +1111,34 @@ async function loadAdminFb() {
   try { adminFb = await rpc('admin_feedback', {}) || []; adminFbAt = Date.now(); } catch (e) { adminFb = []; }
   requestRender();
 }
+// ---- Dictée vocale (reconnaissance de la parole du navigateur) ----
+let dictation = null;
+function stopDictation() {
+  if (dictation) { try { dictation.stop(); } catch (e) {} dictation = null; }
+  document.querySelector('.micBtn') && document.querySelector('.micBtn').classList.remove('rec');
+  $('fbMicState').classList.add('hidden');
+}
+function toggleDictation(btn) {
+  if (dictation) return stopDictation();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Dictée indisponible ici : utilise le micro du clavier'); $('fbText').focus(); return; }
+  const rec = new SR(); rec.lang = 'fr-BE'; rec.interimResults = true; rec.continuous = true;
+  const base = $('fbText').value.trim(); let finalTxt = '';
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      e.results[i].isFinal ? finalTxt += t + ' ' : interim += t;
+    }
+    $('fbText').value = (base ? base + ' ' : '') + (finalTxt + interim).replace(/^\s+/, '').replace(/^./, c => c.toUpperCase());
+  };
+  rec.onerror = e => { toast(e.error === 'not-allowed' ? 'Autorise le micro pour dicter' : 'Dictée interrompue'); stopDictation(); };
+  rec.onend = () => stopDictation();
+  try { rec.start(); } catch (e) { toast('Dictée indisponible, réessaie'); return; }
+  dictation = rec; btn.classList.add('rec');
+  $('fbMicState').textContent = 'Je t\'écoute… touche le micro pour arrêter.'; $('fbMicState').classList.remove('hidden');
+}
+
 async function sendFeedback() {
   const msg = $('fbText').value.trim();
   if (msg.length < 3) { toast('Écris quelques mots'); $('fbText').focus(); return; }
@@ -1112,7 +1148,7 @@ async function sendFeedback() {
       'Content-Type': 'application/json', Prefer: 'return=minimal' },
     body: JSON.stringify({ type: fbType, message: msg.slice(0, 1000), auteur: anon ? null : me.nom, role: anon ? null : me.role }) });
   if (!res.ok) throw new Error('envoi');
-  $('fbText').value = ''; $('fbAnon').checked = false; closeFb(); toast('Merci ! Ton message a bien été envoyé');
+  stopDictation(); $('fbText').value = ''; $('fbAnon').checked = false; closeFb(); toast('Merci ! Ton message a bien été envoyé');
 }
 function openFb() {
   fbType = 'idee'; document.querySelectorAll('[data-a=fbType]').forEach(x => x.classList.toggle('on', x.dataset.v === 'idee'));
@@ -1539,7 +1575,8 @@ document.addEventListener('click', async e => {
       case 'kmDone': localStorage.setItem(KM_KEY, ymd(soireeNow())); closeKm(); toast('Bon service !'); break;
       case 'kmLater': closeKm(); break;
       case 'feedback': openFb(); break;
-      case 'fbClose': closeFb(); break;
+      case 'fbClose': stopDictation(); closeFb(); break;
+      case 'fbMic': toggleDictation(b); break;
       case 'fbType': fbType = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
       case 'fbSend': b.disabled = true; try { await sendFeedback(); } catch (err) { toast('Envoi impossible, réessaie'); } b.disabled = false; break;
       case 'fbDone': await rpc('admin_feedback_delete', { p_id: b.dataset.k }); adminFb = adminFb.filter(f => f.id !== b.dataset.k); render(); toast('Retour retiré'); break;
@@ -1772,7 +1809,7 @@ function closeNewModal() {
 }
 $('newBtn').onclick = openNewModal;
 $('gpsModal').onclick = e => { if (e.target === $('gpsModal')) closeGps(); };
-$('fbModal').onclick = e => { if (e.target === $('fbModal')) closeFb(); };
+$('fbModal').onclick = e => { if (e.target === $('fbModal')) { stopDictation(); closeFb(); } };
 // astuce 3D : montrée une seule fois aux livreurs
 // une astuce par rôle, montrée une seule fois
 const TIPS = {
