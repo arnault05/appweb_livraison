@@ -55,6 +55,9 @@
   .top { display: flex; gap: 12px; align-items: flex-start; }
   .num { flex: 0 0 auto; min-width: 48px; height: 48px; padding: 0 8px; border-radius: 16px; background: var(--blue); color: #fff;
     font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .numcol { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .ord { display: flex; gap: 4px; }
+  .ord .mini.arrow { width: 27px; min-height: 30px !important; border-radius: 9px; }
   .num small { font: 500 10px var(--mono); text-transform: uppercase; opacity: .85; }
   .num b { font-size: 21px; letter-spacing: -.02em; }
   .who { flex: 1; min-width: 0; }
@@ -646,11 +649,15 @@ function navButtons(address, label) {
 }
 
 // ================= Rendu : livreur =================
-function driverCard(it) {
+function driverCard(it, i = 0, list = [it]) {
   const addr = fullAddress(it), enc = encodeURIComponent(addr), tel = cleanPhone(it.telephone);
   const noAddr = addr ? '' : 'disabled', noTel = tel ? '' : 'disabled';
+  // flèches pour changer l'ordre des sacs (seulement s'il y a plusieurs sacs à livrer)
+  const arrows = list.length > 1 ? `<div class="ord">
+      <button class="mini arrow ${i ? '' : 'disabled'}" data-a="drvSwap" data-id="${it.id}" data-d="-1" aria-label="Monter ce sac">${ICON_UP}</button>
+      <button class="mini arrow ${i < list.length - 1 ? '' : 'disabled'}" data-a="drvSwap" data-id="${it.id}" data-d="1" aria-label="Descendre ce sac">${ICON_DN}</button></div>` : '';
   return `<div class="card">
-    ${header(it, `<div class="num"><small>Sac</small><b>${esc(it.sac ?? '?')}</b></div>`)}
+    ${header(it, `<div class="numcol"><div class="num"><small>Sac</small><b>${esc(it.sac ?? '?')}</b></div>${arrows}</div>`)}
     ${badges(it)}
     ${navButtons(addr, '')}
     <div class="grid" style="margin-top:8px">
@@ -689,7 +696,7 @@ function renderDriver() {
       <div class="small" style="grid-template-columns:1fr"><button data-a="goHome">Recalculer depuis ma position</button></div></div>`;
     if (todo.length) h += `<h2>Tournée ${cur} · t'attend au shop</h2>`;
   }
-  h += todo.map(driverCard).join('');
+  h += todo.map((it, i) => driverCard(it, i, todo)).join('');
   if (finished) {
     h += `<div class="card home">
       <div class="name">Tournée ${cur} terminée</div>
@@ -1362,6 +1369,14 @@ document.addEventListener('click', async e => {
         const ids = group.ids.filter(id => rows.some(r => r.id === id && r.statut === 'a_attribuer'));
         if (j < 0 || j >= ids.length) break;
         [ids[i], ids[j]] = [ids[j], ids[i]]; group.ids = ids; saveGroup(); render(); break;
+      }
+      case 'drvSwap': {   // le livreur échange ce sac avec le sac voisin encore à livrer
+        const r = rows.find(x => x.id === id); if (!r) break;
+        const list = rows.filter(x => x.livreur === r.livreur && (x.tournee || 0) === (r.tournee || 0) && x.statut === 'attribuee')
+          .sort((a, c) => (a.sac || 0) - (c.sac || 0));
+        const k = list.findIndex(x => x.id === id), o = list[k + +b.dataset.d]; if (!o) break;
+        const sa = r.sac, sb = o.sac;
+        await Promise.all([patch(r.id, { sac: sb }), patch(o.id, { sac: sa })]); render(); toast('Ordre modifié'); break;
       }
       case 'swapSac': {   // tournée déjà envoyée : échanger avec le sac voisin
         const r = rows.find(x => x.id === id); if (!r) break;
