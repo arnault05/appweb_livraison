@@ -9,17 +9,32 @@
 <meta name="apple-mobile-web-app-title" content="Livro">
 <meta name="theme-color" content="#fcfbfe">
 <link rel="manifest" href="manifest.json">
+<script>
+  // thème choisi dans Profil : 'auto' (suit l'iPhone), 'light' ou 'dark'
+  (function () { var t = localStorage.getItem('v2_theme') || 'auto'; if (t !== 'auto') document.documentElement.dataset.theme = t; })();
+</script>
 <link rel="apple-touch-icon" href="../icon-180.png?v=4">
 <title>Livro</title>
 <style>
   /* ===== DA inspirée d'Alowi : fond blanc, texte noir, accent bleu ===== */
   :root {
     --bg: #fcfbfe; --card: #ffffff; --line: #e9e8ee; --txt: #17161b; --mute: #616065; --soft: #f2f1f6;
+    --field: #ffffff; --field-line: #cfced6; --sheet: #ffffff; --bar: rgba(255,255,255,.9);
+    --inv-bg: #17161b; --inv-tx: #ffffff; --warn-bg: #fde2e2; color-scheme: light;
     --blue: #3d4edf; --blue-d: #2f3fc4; --blue-l: #eceefc; --dark: #232229;
     --call: var(--blue); --warn: #d93b3b;
     --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
     --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   }
+  /* ---- Mode sombre : automatique (réglage de l'iPhone) ou forcé dans Profil ---- */
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f0f13; --card: #18181d; --line: #2a2a31; --txt: #f2f1f6; --mute: #9b9aa3; --soft: #23232a;
+    --blue: #5b6bf0; --blue-d: #4a59dc; --blue-l: rgba(91,107,240,.18); --dark: #26253a;
+    --field: #1d1d23; --field-line: #36363e; --sheet: #1b1b21; --bar: rgba(24,24,29,.88);
+    --inv-bg: #f2f1f6; --inv-tx: #111114; --warn-bg: rgba(217,59,59,.18); color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0f0f13; --card: #18181d; --line: #2a2a31; --txt: #f2f1f6; --mute: #9b9aa3; --soft: #23232a;
+    --blue: #5b6bf0; --blue-d: #4a59dc; --blue-l: rgba(91,107,240,.18); --dark: #26253a;
+    --field: #1d1d23; --field-line: #36363e; --sheet: #1b1b21; --bar: rgba(24,24,29,.88);
+    --inv-bg: #f2f1f6; --inv-tx: #111114; --warn-bg: rgba(217,59,59,.18); color-scheme: dark; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--txt); font: 17px/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
   body { padding: calc(env(safe-area-inset-top) + 30px) 14px calc(env(safe-area-inset-bottom) + 28px); }
@@ -54,29 +69,29 @@
   .b-paye { background: var(--soft); color: var(--txt); border: 1px solid var(--line); }
   .b-paye::before { content: "✓ "; color: var(--blue); }
   .b-cb { background: var(--blue-l); color: var(--blue); }
-  .b-especes { background: var(--txt); color: #fff; }
+  .b-especes { background: var(--inv-bg); color: var(--inv-tx); }
   .b-inconnu, .b-info { background: var(--soft); color: var(--mute); }
-  .b-warn { background: #fde2e2; color: var(--warn); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
   .b-take { background: var(--soft); color: var(--txt); }
   .notes { margin-top: 10px; padding: 10px 12px; background: var(--soft); border-radius: 14px; font-size: 15px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
   .grid .btn { min-height: 60px; font-weight: 600; font-size: 18px; letter-spacing: -.01em; }
   .waze { background: var(--blue); color: #fff !important; }
   .nav3 { grid-template-columns: 1fr 1fr 1fr; }
-  .grid .btn.nav { background: #fff; border: 1px solid var(--line); min-height: 64px; border-radius: 20px; }
-  .home .grid .btn.nav { border-color: #fff; }
-  .maps { background: var(--txt); color: #fff !important; }
+  .grid .btn.nav { background: var(--card); border: 1px solid var(--line); min-height: 64px; border-radius: 20px; }
+  .home .grid .btn.nav { border-color: transparent; background: #fff; }
+  .maps { background: var(--inv-bg); color: var(--inv-tx) !important; }
   .call, .sms { background: var(--card); color: var(--txt) !important; border: 1px solid var(--line); }
   .small { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; margin-top: 8px; }
   .small button { min-height: 50px; background: var(--soft); font-size: 15px; font-weight: 600; }
-  .small .ok { background: var(--txt); color: #fff; }
+  .small .ok { background: var(--inv-bg); color: var(--inv-tx); }
   .small .go { background: var(--blue); color: #fff; }
   .disabled { opacity: .3; pointer-events: none; }
   .edit { display: none; margin-top: 12px; }
   .edit.on { display: block; }
   label { display: block; font-size: 13px; font-weight: 600; color: var(--txt); margin-top: 10px; margin-bottom: 4px; }
   input, select { width: 100%; font: inherit; font-size: 17px; color: var(--txt);
-    background: #fff; border: 1px solid #cfced6; border-radius: 14px; padding: 12px 14px; }
+    background: var(--field); border: 1px solid var(--field-line); border-radius: 14px; padding: 12px 14px; }
   input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-l); }
   select { -webkit-appearance: none; appearance: none; }
   .two { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
@@ -87,7 +102,7 @@
   .doneList .card { opacity: .55; padding: 12px 16px; }
   .chips { display: flex; gap: 6px; margin-top: 8px; }
   .chips button { flex: 1; min-height: 46px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 16px; }
-  .chips button.on { background: var(--txt); color: #fff; border-color: var(--txt); }
+  .chips button.on { background: var(--inv-bg); color: var(--inv-tx); border-color: var(--inv-bg); }
   .assign { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
   .line { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
   .line:first-of-type { border-top: 0; }
@@ -128,10 +143,10 @@
   .wa { display: none; }
   .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: var(--soft); border-radius: 999px; }
   .roles button { min-height: 52px; background: transparent; font-weight: 600; font-size: 17px; color: var(--mute); }
-  .roles button.on { background: #fff; color: var(--txt); box-shadow: 0 1px 4px rgba(23,22,27,.12); }
-  .banner { background: #fde2e2; color: var(--warn); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; font-size: 15px; display: none; }
+  .roles button.on { background: var(--card); color: var(--txt); box-shadow: 0 1px 4px rgba(23,22,27,.12); }
+  .banner { background: var(--warn-bg); color: var(--warn); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; font-size: 15px; display: none; }
   .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%);
-    background: var(--txt); color: #fff; padding: 13px 20px; border-radius: 999px; font-weight: 600; opacity: 0;
+    background: var(--inv-bg); color: var(--inv-tx); padding: 13px 20px; border-radius: 999px; font-weight: 600; opacity: 0;
     transition: opacity .2s; pointer-events: none; z-index: 30; white-space: nowrap; }
   .toast.on { opacity: 1; }
   input[type=file] { display: none; }
@@ -139,7 +154,7 @@
   /* ---- Barre d'onglets ---- */
   body.inApp { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: grid; grid-template-columns: repeat(3, 1fr);
-    background: rgba(255,255,255,.9); -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px);
+    background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px);
     border-top: 1px solid var(--line); padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px); }
   .tabbar button { position: relative; flex-direction: column; gap: 3px; min-height: 54px; border-radius: 16px; background: transparent;
     color: var(--mute); font-size: 11.5px; font-weight: 600; }
@@ -165,14 +180,15 @@
   .avatar { width: 64px; height: 64px; border-radius: 22px; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center;
     font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
   .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--blue-l); color: var(--blue); font-size: 13px; font-weight: 600; margin-top: 6px; }
-  .picker { width: 100%; min-height: 54px; justify-content: space-between; padding: 0 16px; background: #fff;
-    border: 1px solid #cfced6; border-radius: 14px; font-size: 18px; text-align: left; }
+  .picker { width: 100%; min-height: 54px; justify-content: space-between; padding: 0 16px; background: var(--field);
+    border: 1px solid var(--field-line); border-radius: 14px; font-size: 18px; text-align: left; }
   .picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .picker .ph { color: var(--mute); }
   .picker svg { flex: 0 0 auto; margin-left: 8px; opacity: .6; }
   .pick-back { position: fixed; inset: 0; z-index: 20; background: rgba(23,22,27,.12); }
-  .pick { position: fixed; z-index: 21; background: #fff; color: var(--txt); border-radius: 20px; overflow-y: auto;
+  .pick { position: fixed; z-index: 21; background: var(--sheet); color: var(--txt); border-radius: 20px; overflow-y: auto;
     -webkit-overflow-scrolling: touch; box-shadow: 0 16px 48px rgba(23,22,27,.18); border: 1px solid var(--line); padding: 6px; }
+  .pick button svg path { stroke: currentColor; }
   .pick button { width: 100%; min-height: 54px; justify-content: space-between; padding: 0 14px; border-radius: 14px;
     background: transparent; color: var(--txt); font-size: 18px; text-align: left; }
   .pick button.sel { background: var(--blue-l); color: var(--blue); font-weight: 600; }
@@ -188,7 +204,7 @@
   .brand .mark i { width: 30px; height: 30px; border-radius: 50%; border: 7px solid var(--txt); position: relative; }
   .brand .mark i::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--blue); }
   .brand .tag { display: inline-block; margin-top: 14px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px;
-    font: 500 12.5px var(--mono); color: var(--mute); background: #fff; }
+    font: 500 12.5px var(--mono); color: var(--mute); background: var(--card); }
   .brand .hl { font-size: 34px; font-weight: 700; letter-spacing: -.045em; line-height: 1.05; margin-top: 18px; }
   .brand .hl em { font-style: normal; color: var(--blue); }
   .entry .card { border-radius: 26px; padding: 20px; }
@@ -219,7 +235,7 @@
   .edit.on { animation: fadeUp .25s cubic-bezier(.2,.8,.2,1) both; }
   .modal { position: fixed; inset: 0; z-index: 40; background: rgba(23,22,27,.45); display: flex; align-items: center; justify-content: center;
     padding: 20px; animation: fadeIn .22s both; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-  .modal .sheet { position: relative; width: 100%; max-width: 420px; background: #fff; border-radius: 28px; padding: 26px 22px 22px;
+  .modal .sheet { position: relative; width: 100%; max-width: 420px; background: var(--sheet); border-radius: 28px; padding: 26px 22px 22px;
     text-align: center; box-shadow: 0 24px 60px rgba(23,22,27,.25); animation: sheetIn .32s cubic-bezier(.2,.8,.2,1) both; }
   .modal .sheet input { text-align: left; }
   .modal .x { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; background: var(--soft); color: var(--txt); }
@@ -228,7 +244,7 @@
   .eyebrow { display: inline-block; font: 500 12px var(--mono); color: var(--blue); background: var(--blue-l); padding: 5px 10px; border-radius: 999px; }
   .tipShot { position: relative; margin-top: 14px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
   .tipShot img { display: block; width: 100%; height: auto; }
-  .tipShot span { position: absolute; left: 10px; bottom: 10px; font: 500 11px var(--mono); background: rgba(255,255,255,.92); padding: 4px 8px; border-radius: 999px; }
+  .tipShot span { position: absolute; left: 10px; bottom: 10px; font: 500 11px var(--mono); background: rgba(255,255,255,.92); color: #17161b; padding: 4px 8px; border-radius: 999px; }
   .tipLogos { display: flex; gap: 12px; margin: 14px 0 4px; }
   .modal .sheet { max-height: calc(100vh - 40px); overflow-y: auto; }
   .tipLogos img { width: 52px; height: 52px; }
@@ -878,6 +894,18 @@ function animateNew() {
 }
 function resetAnimations() { seen.clear(); }
 
+// ================= Apparence =================
+const THEME_KEY = 'v2_theme';
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = localStorage.getItem(THEME_KEY) || 'auto';
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const dark = t === 'dark' || (t === 'auto' && darkMQ.matches);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#0f0f13' : '#fcfbfe');
+}
+darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme);
+applyTheme();
+
 // ================= Onglets =================
 let tab = localStorage.getItem('v2_tab') || 'home';
 function setTab(t) {
@@ -967,7 +995,13 @@ function renderProfile() {
   }
   if (me.role !== 'admin') h += row('shareLink', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'Copier le lien d\'installation', 'Pour un collègue qui rejoint l\'équipe');
   h += row('switchUser', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>', me.role === 'admin' ? 'Quitter le mode admin' : 'Changer de profil', 'Revenir à l\'écran de choix du nom', 'danger');
-  h += `</div><div class="muted" style="text-align:center;margin-top:16px">Livro · données clients effacées chaque nuit</div>`;
+  const th = localStorage.getItem(THEME_KEY) || 'auto';
+  h += `</div><h2>Apparence</h2><div class="card" data-key="prof-theme">
+    <div class="chips" style="margin-top:0">
+      ${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([v, l]) => `<button data-a="theme" data-v="${v}" class="${th === v ? 'on' : ''}">${l}</button>`).join('')}
+    </div>
+    <div class="muted" style="margin-top:10px">${th === 'auto' ? 'Suit le réglage de ton iPhone : sombre le soir si le mode sombre automatique est activé.' : th === 'dark' ? 'Toujours sombre : plus reposant en voiture la nuit.' : 'Toujours clair.'}</div></div>`;
+  h += `<div class="muted" style="text-align:center;margin-top:16px">Livro · données clients effacées chaque nuit</div>`;
   $('list').innerHTML = h;
 }
 
@@ -1071,6 +1105,7 @@ document.addEventListener('click', async e => {
     switch (b.dataset.a) {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
       case 'goTab': setTab(b.dataset.v); break;
+      case 'theme': localStorage.setItem(THEME_KEY, b.dataset.v); applyTheme(); render(); break;
       case 'swapRole': {
         const other = me.role === 'livreur' ? 'desk' : 'livreur';
         me = { nom: me.nom, role: other }; localStorage.setItem(ME_KEY, JSON.stringify(me)); knownMine = null; statsLoaded = false;
