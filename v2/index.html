@@ -515,8 +515,20 @@ function nextSac(nom, tour) {
   const used = ofDriver(nom).filter(r => (r.tournee || 0) === tour).map(r => r.sac || 0);
   return used.length ? Math.max(...used) + 1 : 1;
 }
-function ownerFields() {
-  if (me.role !== 'livreur') return { cree_par: me.nom, statut: 'a_attribuer' };
+// L'ordre des photos fait foi : chaque photo réserve sa place (tournée + n° de sac) dès qu'elle est prise,
+// même si l'IA lit les tickets dans le désordre.
+function reserveSlot() {
+  const takenAt = new Date(Date.now() + pending.length).toISOString();   // départage les photos prises dans la même seconde
+  if (me.role !== 'livreur') return { takenAt };
+  const waiting = pending.filter(p => p.slot && p.slot.tour != null);
+  const tour = waiting.length ? waiting[0].slot.tour : (currentTour(me.nom) ?? (maxTour(me.nom) + 1));
+  const used = Math.max(nextSac(me.nom, tour) - 1, ...waiting.filter(p => p.slot.tour === tour).map(p => p.slot.sac));
+  return { takenAt, tour, sac: used + 1 };
+}
+function ownerFields(slot) {
+  const base = slot && slot.takenAt ? { created_at: slot.takenAt } : {};
+  if (me.role !== 'livreur') return Object.assign(base, { cree_par: me.nom, statut: 'a_attribuer' });
+  if (slot && slot.tour != null) return Object.assign(base, { cree_par: me.nom, livreur: me.nom, statut: 'attribuee', tournee: slot.tour, sac: slot.sac });
   const t = currentTour(me.nom) ?? (maxTour(me.nom) + 1);
   return { cree_par: me.nom, livreur: me.nom, statut: 'attribuee', tournee: t, sac: nextSac(me.nom, t) };
 }
@@ -565,7 +577,7 @@ async function readTicket(lid) {
       nom: d.nom, telephone: d.telephone, canal: d.canal || 'direct', numero: d.numero, appartement: d.appartement,
       rue: d.rue, code_postal: d.code_postal, ville: d.ville, paiement: d.paiement || 'inconnu', montant: d.montant,
       monnaie: d.monnaie, notes: null, commande: d.numero_commande, confiance: d.confiance || 'haute'
-    }, ownerFields());
+    }, ownerFields(p.slot));
     const r = await api('deliveries', { method: 'POST', body: rec });
     rows.push(r[0]);
     pending = pending.filter(x => x.lid !== lid); delete photos[lid];
@@ -576,7 +588,7 @@ async function readTicket(lid) {
 }
 async function addPhotos(files) {
   for (const f of files) {
-    const lid = uid(); pending.push({ lid, state: 'loading' }); render();
+    const lid = uid(); const slot = reserveSlot(); pending.push({ lid, state: 'loading', slot }); render();
     try { photos[lid] = await compress(f); readTicket(lid); }
     catch (e) { const p = pending.find(x => x.lid === lid); p.state = 'error'; p.error = e.message; render(); }
   }
@@ -628,7 +640,7 @@ function editForm(it) {
 }
 function pendingCards() {
   return pending.map(p => p.state === 'loading'
-    ? `<div class="card"><div class="loading"><div class="spin"></div><div>Lecture du ticket…</div></div></div>`
+    ? `<div class="card"><div class="loading"><div class="spin"></div><div>Lecture du ticket…${p.slot && p.slot.sac ? ` <span class="muted">· sac ${p.slot.sac}</span>` : ''}</div></div></div>`
     : `<div class="card low"><div class="err">${esc(p.error || 'Erreur')}</div>
         <div class="small" style="grid-template-columns:1fr 1fr 1fr">
           ${photos[p.lid] ? `<button data-a="retry" data-lid="${p.lid}">Réessayer</button>` : '<span></span>'}
@@ -1302,7 +1314,7 @@ document.addEventListener('click', async e => {
         await rpc('admin_reset_soiree', {}); await refresh(); render(); toast('Livraisons effacées'); break;
       case 'retry': readTicket(lid); break;
       case 'dropErr': pending = pending.filter(x => x.lid !== lid); delete photos[lid]; render(); break;
-      case 'manualFromErr': pending = pending.filter(x => x.lid !== lid); delete photos[lid]; await addManual(); break;
+      case 'manualFromErr': { const pe = pending.find(x => x.lid === lid); pending = pending.filter(x => x.lid !== lid); delete photos[lid]; await addManual(pe && pe.slot); break; }
       case 'edit':
         openEdits.has(id) ? openEdits.delete(id) : openEdits.add(id);
         $('edit-' + id).classList.toggle('on'); if (!openEdits.size && dirty) render(); break;
@@ -1401,9 +1413,9 @@ document.addEventListener('click', async e => {
   } catch (err) { toast('Erreur réseau, réessaie'); }
 });
 
-async function addManual() {
+async function addManual(slot) {
   try {
-    const r = await api('deliveries', { method: 'POST', body: Object.assign({ paiement: 'inconnu', confiance: 'basse', canal: 'direct' }, ownerFields()) });
+    const r = await api('deliveries', { method: 'POST', body: Object.assign({ paiement: 'inconnu', confiance: 'basse', canal: 'direct' }, ownerFields(slot && slot.tour != null ? slot : undefined)) });
     rows.push(r[0]); openEdits.add(r[0].id); render();
   } catch (e) { toast('Erreur réseau, réessaie'); }
 }
@@ -1411,7 +1423,7 @@ $('camBtn').onclick = () => $('camInput').click();
 $('galBtn').onclick = () => $('galInput').click();
 $('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
-$('manBtn').onclick = addManual;
+$('manBtn').onclick = () => addManual();
 function switchUser() {
   knownMine = null; statsLoaded = false; localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); localStorage.setItem('v2_tab', 'home'); tab = 'home';
   me = null; openLogin();
