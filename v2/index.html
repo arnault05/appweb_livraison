@@ -90,9 +90,14 @@
   .edit { display: none; margin-top: 12px; }
   .edit.on { display: block; }
   label { display: block; font-size: 13px; font-weight: 600; color: var(--txt); margin-top: 10px; margin-bottom: 4px; }
-  input, select { width: 100%; font: inherit; font-size: 17px; color: var(--txt);
+  input, select, textarea { width: 100%; font: inherit; font-size: 17px; color: var(--txt);
     background: var(--field); border: 1px solid var(--field-line); border-radius: 14px; padding: 12px 14px; }
-  input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-l); }
+  textarea { resize: none; min-height: 130px; line-height: 1.4; }
+  .fbItem { padding: 12px 0; border-top: 1px solid var(--line); }
+  .fbItem:first-child { border-top: 0; }
+  .check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 15px; color: var(--mute); }
+  .check input { width: 22px; height: 22px; padding: 0; accent-color: var(--blue); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-l); }
   select { -webkit-appearance: none; appearance: none; }
   .two { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
   .loading { display: flex; align-items: center; gap: 12px; }
@@ -353,6 +358,24 @@
 <!-- ===== Pop-up « Astuce » (livreur, affichée une fois) ===== -->
 <div class="modal hidden" id="tipModal">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tipTitle" style="text-align:left" id="tipBody"></div>
+</div>
+
+<!-- ===== Pop-up « Aide-nous à améliorer Livro » ===== -->
+<div class="modal hidden" id="fbModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fbTitle" style="text-align:left">
+    <button class="x" data-a="fbClose" aria-label="Fermer"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <div class="eyebrow">Ton avis compte</div>
+    <div class="name" id="fbTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px;padding-right:40px">Aide-nous à améliorer Livro</div>
+    <div class="muted" style="font-size:15px;margin-top:6px">Une idée, un truc qui coince, une fonction qui te manque ? Dis-le, tout est lu.</div>
+    <div class="chips" style="margin-top:14px">
+      <button data-a="fbType" data-v="idee" class="on">Idée</button>
+      <button data-a="fbType" data-v="probleme">Problème</button>
+      <button data-a="fbType" data-v="autre">Autre</button>
+    </div>
+    <textarea id="fbText" maxlength="1000" placeholder="Ex. : ce serait bien de pouvoir…" style="margin-top:12px"></textarea>
+    <label class="check"><input type="checkbox" id="fbAnon"> Envoyer sans mon nom</label>
+    <button class="primary" style="margin-top:14px" data-a="fbSend">Envoyer</button>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -791,6 +814,7 @@ function adminRow(x) {
     <button class="mini" style="color:var(--warn)" data-a="aeDel" data-k="${esc(key)}">Supprimer</button></div>`;
 }
 function renderAdmin() {
+  if (Date.now() - adminFbAt > 60000) { adminFbAt = Date.now(); loadAdminFb(); }
   const L = staff.filter(x => x.role === 'livreur'), D = staff.filter(x => x.role === 'desk');
   $('count').textContent = `${L.length} livreur${L.length > 1 ? 's' : ''} · ${D.length} desk${D.length > 1 ? 's' : ''}`;
   $('list').innerHTML = `
@@ -803,11 +827,50 @@ function renderAdmin() {
       <button class="primary" style="margin-top:10px;min-height:52px" data-a="anAdd">Ajouter</button></div>
     <h2>Livreurs (${L.length})</h2><div class="card">${L.map(adminRow).join('') || '<div class="muted">Aucun livreur.</div>'}</div>
     <h2>Desks (${D.length})</h2><div class="card">${D.map(adminRow).join('') || '<div class="muted">Aucune desk.</div>'}</div>
+    <h2>Idées & retours${adminFb ? ' (' + adminFb.length + ')' : ''}</h2><div class="card" data-key="adm-fb">${fbListHTML()}</div>
     <h2>Soirée</h2><div class="card">
       <div class="muted">Efface toutes les livraisons et les heures de retour (par exemple après des tests). Les profils sont gardés.</div>
       <div class="small" style="grid-template-columns:1fr"><button style="color:var(--warn)" data-a="aReset">Effacer toutes les livraisons</button></div></div>`;
 }
 let adminNewRole = 'livreur';
+// ---- Idées & retours ----
+let adminFb = null, fbType = 'idee', adminFbAt = 0;
+const fbLabel = t => ({ idee: 'Idée', probleme: 'Problème', autre: 'Autre' }[t] || t);
+function fbListHTML() {
+  if (adminFb === null) return '<div class="loading"><div class="spin"></div><div>Chargement…</div></div>';
+  if (!adminFb.length) return '<div class="muted">Aucun retour pour l\'instant.</div>';
+  return adminFb.map(f => `<div class="fbItem">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="badge ${f.type === 'probleme' ? 'b-warn' : f.type === 'idee' ? 'b-cb' : 'b-inconnu'}">${fbLabel(f.type)}</span>
+      <span class="muted">${esc(f.auteur || 'Anonyme')}${f.role ? ' · ' + esc(roleLabel(f.role)) : ''} · ${new Date(f.created_at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })} ${hhmm(f.created_at)}</span>
+    </div>
+    <div style="margin-top:6px;white-space:pre-wrap">${esc(f.message)}</div>
+    <div class="small" style="grid-template-columns:1fr;margin-top:8px"><button data-a="fbDone" data-k="${f.id}">Traité · retirer</button></div>
+  </div>`).join('');
+}
+async function loadAdminFb() {
+  try { adminFb = await rpc('admin_feedback', {}) || []; adminFbAt = Date.now(); } catch (e) { adminFb = []; }
+  requestRender();
+}
+async function sendFeedback() {
+  const msg = $('fbText').value.trim();
+  if (msg.length < 3) { toast('Écris quelques mots'); $('fbText').focus(); return; }
+  const anon = $('fbAnon').checked;
+  const res = await fetch(SUPABASE_URL + '/rest/v1/feedback', { method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'x-team-code': localStorage.getItem(CODE_KEY) || '',
+      'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ type: fbType, message: msg.slice(0, 1000), auteur: anon ? null : me.nom, role: anon ? null : me.role }) });
+  if (!res.ok) throw new Error('envoi');
+  $('fbText').value = ''; $('fbAnon').checked = false; closeFb(); toast('Merci ! Ton message a bien été envoyé');
+}
+function openFb() {
+  fbType = 'idee'; document.querySelectorAll('[data-a=fbType]').forEach(x => x.classList.toggle('on', x.dataset.v === 'idee'));
+  $('fbModal').classList.remove('hidden', 'closing'); setTimeout(() => $('fbText').focus(), 250);
+}
+function closeFb() {
+  const m = $('fbModal'); m.classList.add('closing'); document.activeElement && document.activeElement.blur();
+  setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
+}
 const capName = v => v.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 const rpc = (fn, args) => api('rpc/' + fn, { method: 'POST', body: Object.assign({ p_code: localStorage.getItem(ADMIN_KEY) || '' }, args) });
 async function reloadStaff() { staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at&order=nom.asc'); }
@@ -1027,6 +1090,7 @@ function renderProfile() {
   }
   if (me.role === 'desk') h += row('showTip', '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', 'Revoir l\'astuce', 'Préparer la tournée avant le retour du livreur');
   if (me.role !== 'admin') h += row('shareLink', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'Copier le lien d\'installation', 'Pour un collègue qui rejoint l\'équipe');
+  if (me.role !== 'admin') h += row('feedback', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/>', 'Aide-nous à améliorer Livro', 'Propose une idée ou signale un problème');
   h += row('switchUser', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>', me.role === 'admin' ? 'Quitter le mode admin' : 'Changer de profil', 'Revenir à l\'écran de choix du nom', 'danger');
   const th = localStorage.getItem(THEME_KEY) || 'auto';
   h += `</div><h2>Apparence</h2><div class="card" data-key="prof-theme">
@@ -1138,6 +1202,11 @@ document.addEventListener('click', async e => {
     switch (b.dataset.a) {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
       case 'goTab': setTab(b.dataset.v); break;
+      case 'feedback': openFb(); break;
+      case 'fbClose': closeFb(); break;
+      case 'fbType': fbType = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
+      case 'fbSend': b.disabled = true; try { await sendFeedback(); } catch (err) { toast('Envoi impossible, réessaie'); } b.disabled = false; break;
+      case 'fbDone': await rpc('admin_feedback_delete', { p_id: b.dataset.k }); adminFb = adminFb.filter(f => f.id !== b.dataset.k); render(); toast('Retour retiré'); break;
       case 'history': profileView = 'history'; histData = null; resetAnimations(); render(); window.scrollTo(0, 0); loadHistory(); break;
       case 'profBack': profileView = 'main'; resetAnimations(); render(); window.scrollTo(0, 0); break;
       case 'histDays': histDays = +b.dataset.v; loadHistory(); break;
@@ -1343,6 +1412,7 @@ function closeNewModal() {
   setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
 $('newBtn').onclick = openNewModal;
+$('fbModal').onclick = e => { if (e.target === $('fbModal')) closeFb(); };
 // astuce 3D : montrée une seule fois aux livreurs
 // une astuce par rôle, montrée une seule fois
 const TIPS = {

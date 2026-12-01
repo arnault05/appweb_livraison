@@ -81,3 +81,5 @@ grant update (retour_eta, retour_min, retour_at) on public.staff to anon;
 --    et fonction serveur « notify » (Supabase Edge Function). Les clés VAPID sont dans private.config (jamais dans ce dépôt).
 
 -- 10. Historique : colonnes commande, ville, sac ajoutées à public.stats_log (migration « historique_commandes »). Toujours sans nom, rue ni téléphone.
+
+-- 11. Idées & retours : table public.feedback (envoi par l équipe, lecture réservée à l admin via admin_feedback / admin_feedback_delete).
