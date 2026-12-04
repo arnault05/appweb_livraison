@@ -196,6 +196,18 @@
   .dtile.off { background: transparent; border-style: dashed; color: var(--mute); }
   .dmore { margin-top: 8px; background: none; color: var(--blue); font-size: 14px; font-weight: 600; padding: 4px 0; min-height: 0; }
   .moveBtn { width: 100%; margin-top: 12px; min-height: 46px; font-weight: 600; color: var(--blue); }
+  .dord .orow { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .chk { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--field-line); display: grid; place-items: center; font: 800 17px var(--mono); color: #fff; }
+  .chk.on { background: var(--blue); border-color: var(--blue); }
+  .sendBar { position: fixed; z-index: 14; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 76px); max-width: 680px; margin: 0 auto;
+    display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: 20px; background: var(--inv-bg); color: var(--inv-tx);
+    box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: sheetUp .25s ease both; }
+  .sendBar .sbTx { flex: 1; min-width: 0; }
+  .sendBar .sbTx b { display: block; font-size: 15px; }
+  .sendBar .sbTx small { display: block; font-size: 12.5px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sendBar .sbClear { background: transparent; color: inherit; opacity: .75; font-size: 14px; padding: 0 6px; min-height: 44px; }
+  .sendBar .sbGo { background: var(--blue); color: #fff; font-weight: 700; font-size: 15px; padding: 0 16px; min-height: 48px; border-radius: 14px; white-space: nowrap; }
+  .sendBar .sbGo:disabled { background: rgba(255,255,255,.15); color: inherit; opacity: .8; font-weight: 600; }
   .dhint { font-size: 14px; color: var(--mute); margin-top: 8px; min-height: 19px; }
   .dhint b { color: var(--blue); }
   .dord { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 12px 12px 14px; margin-top: 8px; }
@@ -209,7 +221,7 @@
   .dord .cnum.long b { font-size: 24px; }
   .dord.late .cnum { background: var(--warn); color: #fff; }
   .dord.soon .cnum { background: var(--blue); color: #fff; }
-  .dord .hr { font-size: 14px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dord .hr { font-size: 14px; color: var(--mute); }
   .dord .hr b { font: 700 16px var(--mono); color: var(--txt); }
   .dord.late .hr span { color: var(--warn); font-weight: 700; }
   .dord.soon .hr span { color: var(--blue); font-weight: 700; }
@@ -232,6 +244,7 @@
   .dord .more { display: flex; gap: 14px; margin-top: 8px; padding-left: 86px; }
   .dord .more button { white-space: nowrap; background: none; padding: 4px 0; min-height: 0; font-size: 13px; font-weight: 600; color: var(--mute); }
   .dord.ingroup { border: 1.5px solid var(--blue); background: var(--blue-l); }
+  .dord.ingroup .kind.asap { background: var(--card); }
   @media (max-width: 560px) { .dord .orow { flex-wrap: wrap; } .dord .go { flex: 1 1 100%; min-height: 48px; } .dord .go br { display: none; } .dord .more { padding-left: 0; justify-content: space-between; } }
   @media (max-width: 380px) { .dord .cnum { min-width: 62px; } .dord .cnum b { font-size: 26px; } .dord .more { padding-left: 0; } .dord .go { min-width: 88px; } }
   .assign { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -572,6 +585,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Choisir le GPS" style="text-align:left" id="gpsBody"></div>
 </div>
 
+<div id="sendHost"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1156,13 +1170,10 @@ function deskCard(it) {
   if (!it.telephone) warn.push('pas de tél.');
   if (!it.rue) warn.push('adresse manquante');
   const first = deskDriver ? deskDriver.split(' ')[0] : '';
-  const btn = gi >= 0
-    ? `<button class="go" disabled>${ordFem(groupBase() + gi + 1)} de la <br>tournée groupée</button>`
-    : deskDriver
-      ? `<button class="go" data-a="give" data-id="${it.id}" data-v="${esc(deskDriver)}">Donner à <br>${esc(first)}</button>`
-      : `<button class="go" disabled>Choisis un <br>livreur en haut</button>`;
+  // case à cocher : le chiffre = l'ordre de livraison dans la tournée (1re cochée = 1re livrée)
+  const btn = `<span class="chk ${gi >= 0 ? 'on' : ''}">${gi >= 0 ? gi + 1 : ''}</span>`;
   return `<div class="dord ${cls} ${gi >= 0 ? 'ingroup' : ''}">
-    <div class="orow">
+    <div class="orow" data-a="selOrd" data-id="${it.id}">
       <div class="cnum ${num.length > 3 ? 'long' : ''}"><small>N°</small><b>${esc(num || '?')}</b></div>
       <div class="info">
         <div class="hr"><b>${esc(it.heure_prevue || '--:--')}</b> <span>${d === null ? 'sans heure' : fmtDelay(d)}</span> ${kindTag(it)}</div>
@@ -1174,7 +1185,6 @@ function deskCard(it) {
     </div>
     <div class="more">
       <button data-a="edit" data-id="${it.id}">Modifier</button>
-      ${gi >= 0 ? `<button data-a="ungroup" data-id="${it.id}">Retirer du groupe</button>` : `<button data-a="group" data-id="${it.id}">Tournée groupée</button>`}
       <button data-a="del" data-id="${it.id}">Supprimer</button>
     </div>
     ${editForm(it)}</div>`;
@@ -1267,12 +1277,12 @@ function renderDesk() {
     if (kept.length !== group.ids.length) { group.ids = kept; saveGroup(); }
   }
   if (deskDriver && !staff.some(x => x.nom === deskDriver)) deskDriver = '';
-  const ordered = [...group.ids.map(id => pool.find(r => r.id === id)), ...pool.filter(r => !group.ids.includes(r.id))];
+  const ordered = pool;   // l'ordre reste celui de l'urgence ; le chiffre dans la case indique l'ordre de livraison
   const late = pool.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
   h += `<div class="dbar"><h2>Livreurs</h2>${driverTiles()}
-    <div class="dhint">${deskDriver ? `<b>${esc(deskDriver.split(' ')[0])}</b> choisi : touche « Donner » sur ses commandes. Touche son nom pour annuler.` : 'Touche un livreur, puis les commandes à lui donner.'}</div></div>`;
+    <div class="dhint">${deskDriver ? `<b>${esc(deskDriver.split(' ')[0])}</b> choisi. Coche ses commandes dans l'ordre de livraison, puis « Envoyer ».` : 'Choisis un livreur, coche ses commandes, puis « Envoyer ».'}</div></div>`;
   h += `<h2>À attribuer · ${pool.length}${late ? ' · ' + late + ' en retard' : ''}</h2>` + (pool.length
-    ? (group.ids.length ? groupBox(pool) : '') + ordered.map(deskCard).join('')
+    ? ordered.map(deskCard).join('')
     : `<div class="card"><div class="muted">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules. Pour une commande hors GeoLoc : le + en haut à droite.</div></div>`);
   h += `<h2>Tournées en cours</h2>`;
   const names = [...new Set([...active.map(r => r.livreur).filter(Boolean),
@@ -1305,7 +1315,24 @@ function renderDesk() {
       </div>`).join('')}
       ${movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur · tournée ${t.tour} (${plural(t.n, 'commande')})</button>`).join('')}</div>`;
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
+  if (group.ids.length) h += '<div style="height:84px"></div>';   // place pour la barre d'envoi
   $('list').innerHTML = h;
+  $('sendHost').innerHTML = sendBar(pool);
+}
+
+// ---- Barre d'envoi : apparaît dès qu'une commande est cochée ----
+function sendBar(pool) {
+  const items = group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
+  if (!items.length) return '';
+  const nums = items.map(r => r.commande ? String(r.commande).replace(/^#/, '') : '?').join(', ');
+  const first = deskDriver ? deskDriver.split(' ')[0] : '';
+  const q = deskDriver ? quickTarget(deskDriver) : null;
+  const where = q ? (q.ajout ? 'ajout à sa tournée ' + q.tour : 'tournée ' + q.tour) : '';
+  return `<div class="sendBar">
+    <div class="sbTx"><b>${items.length} cochée${items.length > 1 ? 's' : ''}</b><small>N° ${esc(nums)}${where ? ' · ' + where : ''}</small></div>
+    <button class="sbClear" data-a="clearSel" aria-label="Tout décocher">Vider</button>
+    <button class="sbGo" data-a="sendSel" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Envoyer à ' + esc(first) : 'Choisis un livreur'}</button>
+  </div>`;
 }
 
 // ---- Changer de livreur pour une tournée pas encore partie (ex. on pensait que Loïc rentrait en premier, c'est Asia) ----
@@ -1904,6 +1931,7 @@ function render() {
   animateProgress();
 }
 function renderInner() {
+  $('sendHost').innerHTML = '';   // la barre d'envoi n'existe que sur l'écran Commandes de la desk
   $('addBtn').classList.toggle('hidden', !(tab === 'work' && me.role !== 'admin'));   // « + » seulement sur l'onglet Livraisons
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
@@ -2259,6 +2287,21 @@ document.addEventListener('click', async e => {
         const L = staff.filter(x => x.role === 'livreur' && x.nom !== from);
         const on = L.filter(x => onShift(x) || isReturning(x)).map(x => x.nom).sort(), off = L.map(x => x.nom).filter(n => !on.includes(n)).sort();
         openPicker(b, [...on, ...off], '', to => moveTour(from, tour, to).catch(() => toast('Erreur réseau, réessaie')));
+        break;
+      }
+      case 'selOrd':
+        if (!it || it.statut !== 'a_attribuer') break;
+        group.ids = group.ids.includes(id) ? group.ids.filter(x => x !== id) : [...group.ids, id]; saveGroup(); render(); break;
+      case 'clearSel': group.ids = []; saveGroup(); render(); break;
+      case 'sendSel': {
+        const who = deskDriver, ids = group.ids.filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer'));
+        if (!who || !ids.length) break;
+        const q = quickTarget(who), base = q.ajout ? nextSac(who, q.tour) - 1 : 0;
+        b.disabled = true; b.textContent = 'Envoi…';
+        await Promise.all(ids.map((gid, i) => patch(gid, { livreur: who, tournee: q.tour, sac: base + i + 1, statut: 'attribuee' })));
+        group = { livreur: '', ids: [], target: null }; saveGroup(); render();
+        notifyDriver(who, q.tour, ids.length, q.ajout);
+        toast(plural(ids.length, 'commande') + ' envoyée' + (ids.length > 1 ? 's' : '') + ' à ' + who.split(' ')[0] + ' · tournée ' + q.tour);
         break;
       }
       case 'deskAll': deskShowAll = !deskShowAll; render(); break;
