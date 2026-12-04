@@ -839,6 +839,23 @@ async function readTicket(lid) {
       rue: d.rue, code_postal: d.code_postal, ville: d.ville, paiement: d.paiement || 'inconnu', montant: d.montant,
       monnaie: d.monnaie, notes: d.notes || null, commande: d.numero_commande, confiance: d.confiance || 'haute'
     }, ownerFields(p.slot));
+    // La commande existe déjà (reçue de GeoLoc) : on complète la fiche avec ce que seul le ticket donne
+    // (téléphone, paiement, appartement, commentaire) au lieu de créer un doublon.
+    const norm = v => String(v || '').replace(/^#/, '').replace(/^0+/, '').trim();
+    const twin = d.numero_commande && rows.find(x => x.statut !== 'archivee' && norm(x.commande) === norm(d.numero_commande));
+    if (twin) {
+      const f = {};
+      if (d.telephone) f.telephone = d.telephone;
+      if (d.paiement && d.paiement !== 'inconnu') { f.paiement = d.paiement; if (d.monnaie) f.monnaie = d.monnaie; }
+      if (d.appartement && !twin.appartement) f.appartement = d.appartement;
+      if (d.notes && !(twin.notes || '').includes(d.notes)) f.notes = twin.notes ? twin.notes + ' · ' + d.notes : d.notes;
+      if (d.montant && !twin.montant) f.montant = d.montant;
+      if (!twin.rue && d.rue) Object.assign(f, { numero: d.numero, rue: d.rue, code_postal: d.code_postal, ville: d.ville });
+      if (Object.keys(f).length) await patch(twin.id, f);
+      pending = pending.filter(x => x.lid !== lid); delete photos[lid];
+      toast('Commande ' + norm(d.numero_commande) + ' complétée' + (f.telephone ? ' · téléphone ajouté' : '') + (f.paiement ? ' · paiement ajouté' : ''));
+      render(); return;
+    }
     const r = await api('deliveries', { method: 'POST', body: rec });
     rows.push(r[0]); ensureCoords(r[0]);
     pending = pending.filter(x => x.lid !== lid); delete photos[lid];
