@@ -93,7 +93,7 @@ grant update (retour_eta, retour_min, retour_at) on public.staff to anon;
 --     appelée par le script v2/outils/geoloc-livro.user.js (installé sur l'ordinateur du shop). Ajoute les commandes en « à attribuer », ne supprime rien.
 
 -- 15. Livreurs en service : staff.service_at (heure à laquelle le livreur a ouvert Livro pendant ce service).
---     L'app ne montre à la desk que les livreurs connectés au service en cours (midi avant 16 h, soir après). Effacé chaque nuit.
+--     L'app ne montre à la desk que les livreurs connectés au service en cours (remise à zéro à 15 h et à 23 h). Effacé chaque nuit.
 alter table public.staff add column if not exists service_at timestamptz;
 grant update (service_at) on public.staff to anon;
 select cron.schedule('reset_service', '6 3 * * *', $$update public.staff set service_at = null$$);

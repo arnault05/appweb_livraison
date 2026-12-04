@@ -618,17 +618,17 @@ async function api(path, { method = 'GET', body } = {}) {
 const since = () => new Date(Date.now() - 12 * 3600 * 1000).toISOString();
 
 const STAFF_Q = 'staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at,service_at&order=nom.asc';
-// ---- Qui travaille maintenant ? Deux services : midi (avant 16 h) et soir (à partir de 16 h, jusqu'à 4 h du matin).
-// Un livreur est « en service » dès qu'il ouvre l'app pendant le service en cours ; ça s'efface tout seul au service suivant.
-const SHIFT_SPLIT = 16;
-function shiftStart(d = new Date()) {
+// ---- Qui travaille maintenant ? La liste se vide à 15 h (après le service de midi) et à 23 h (après le service du soir).
+// Un livreur est « en service » dès qu'il ouvre l'app pendant le service en cours.
+const RESET_MIDI = 15, RESET_SOIR = 23;
+function shiftStart(d = new Date()) {   // heure du dernier reset
   const x = new Date(d), h = x.getHours();
-  if (h < 4) { x.setDate(x.getDate() - 1); x.setHours(SHIFT_SPLIT, 0, 0, 0); }
-  else if (h < SHIFT_SPLIT) x.setHours(4, 0, 0, 0);
-  else x.setHours(SHIFT_SPLIT, 0, 0, 0);
+  if (h >= RESET_SOIR) x.setHours(RESET_SOIR, 0, 0, 0);
+  else if (h >= RESET_MIDI) x.setHours(RESET_MIDI, 0, 0, 0);
+  else { x.setDate(x.getDate() - 1); x.setHours(RESET_SOIR, 0, 0, 0); }
   return x.getTime();
 }
-const shiftName = () => new Date(shiftStart()).getHours() === SHIFT_SPLIT ? 'soir' : 'midi';
+const shiftName = () => new Date(shiftStart()).getHours() === RESET_MIDI ? 'soir' : 'midi';
 const onShift = rec => !!(rec && rec.service_at && Date.parse(rec.service_at) >= shiftStart());
 const offThisShift = () => +(localStorage.getItem('v2_off') || 0) === shiftStart();
 async function setService(nom, on) {
