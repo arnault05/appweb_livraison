@@ -1002,6 +1002,7 @@ function deskCard(it) {
   const i = group.ids.indexOf(it.id);
   return `<div class="card ${i >= 0 ? 'ingroup' : ''}">
     ${header(it, i >= 0 ? `<div class="num"><small>Sac</small><b>${groupBase() + i + 1}</b></div>` : '')}
+    ${it.heure_prevue || it.source === 'geoloc' ? `<div class="muted" style="margin-top:6px;font-size:14px">${it.heure_prevue ? 'Prévue à <b style="color:var(--txt)">' + esc(it.heure_prevue) + '</b>' : ''}${it.heure_prevue && it.source === 'geoloc' ? ' · ' : ''}${it.source === 'geoloc' ? 'reçue de GeoLoc' + (it.telephone ? '' : ' · pas de téléphone') : ''}</div>` : ''}
     ${badges(it)}
     <div class="small">
       <button data-a="edit" data-id="${it.id}">Modifier / note</button>
@@ -1051,7 +1052,9 @@ function groupBox(pool) {
   </div>`;
 }
 function renderDesk() {
-  const pool = rows.filter(r => r.statut === 'a_attribuer');
+  // commandes à attribuer : d'abord par heure prévue (GeoLoc), puis dans l'ordre d'arrivée
+  const pool = rows.filter(r => r.statut === 'a_attribuer')
+    .sort((a, b) => (a.heure_prevue || '99:99').localeCompare(b.heure_prevue || '99:99') || String(a.created_at).localeCompare(String(b.created_at)));
   const active = rows.filter(r => r.statut === 'attribuee' || r.statut === 'livree');
   const byDriver = {};
   active.forEach(r => (byDriver[r.livreur || '?'] = byDriver[r.livreur || '?'] || []).push(r));
@@ -1067,7 +1070,7 @@ function renderDesk() {
   const ordered = [...group.ids.map(id => pool.find(r => r.id === id)), ...pool.filter(r => !group.ids.includes(r.id))];
   h += `<h2>À attribuer</h2>` + (pool.length
     ? groupBox(pool) + ordered.map(deskCard).join('')
-    : `<div class="card"><div class="muted">Rien à attribuer. Photographie les tickets des prochains sacs.</div></div>`);
+    : `<div class="card"><div class="muted">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules, sinon photographie les tickets.</div></div>`);
   h += `<h2>Livreurs</h2>`;
   const names = [...new Set([...active.map(r => r.livreur).filter(Boolean),
     ...staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)])].sort();

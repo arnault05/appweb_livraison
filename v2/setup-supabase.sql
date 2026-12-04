@@ -88,3 +88,6 @@ grant update (retour_eta, retour_min, retour_at) on public.staff to anon;
 
 -- 13. Crédits IA : table public.ai_usage (date + nombre de tokens par ticket lu, rien d'autre), remplie par n8n via log_ai_usage.
 --     Lecture réservée à l'admin : admin_ai_usage (consommation, coût estimé) et admin_set_credit (solde de départ, stocké dans private.config).
+
+-- 14. GeoLoc : colonnes deliveries.source / ext_id / heure_prevue + fonction public.geoloc_sync(p_orders jsonb)
+--     appelée par le script v2/outils/geoloc-livro.user.js (installé sur l'ordinateur du shop). Ajoute les commandes en « à attribuer », ne supprime rien.
