@@ -240,6 +240,7 @@
   .lbadge { position: absolute; top: -8px; right: -7px; width: 18px; height: 18px; border-radius: 50%; background: var(--blue); color: #fff; font: 700 11px var(--mono); display: grid; place-items: center; letter-spacing: 0; }
   .lot .lotNums b.offn { color: var(--mute); text-decoration: line-through; margin-left: 10px; font-size: 18px; }
   .lchip.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, transparent); }
+  .dtile.free small { color: var(--ok, #1e9e5a); font-weight: 600; }
   .lotGo { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-top: 12px; }
   .lotGo button { min-height: 54px; margin: 0; }
   .lotBar { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
@@ -1308,7 +1309,7 @@ function groupBox(pool) {
 // ================= Desk : écran simple, comme GeoLoc =================
 // 1) on touche les N° dans l'ordre de livraison (1, 2, 3…) ; retoucher décoche ;
 // 2) « Valider la tournée » la range en attente ; 3) toucher une tournée : N° déjà numérotés ; toucher = enlever le n°, retoucher = à la suite ;
-//    ajouter = toucher un N° en haut ; à l'envoi, les N° sans numéro repartent en attente.
+//    ajouter = toucher un N° en haut ; « Envoyer » ouvre le choix du livreur ; les N° sans numéro repartent en attente.
 let deskStep = 'pick', deskLot = null, showTours = false, deskAllDrivers = false;
 const numOf = r => r.commande ? String(r.commande).replace(/^#/, '') : '?';
 const addrIssue = r => !r.rue || r.confiance === 'basse' || (r.source === 'geoloc' && r.lat == null);
@@ -1379,8 +1380,8 @@ function renderDesk() {
         <div class="lotTop"><span class="lotNums">${open
           ? l.items.map(r => `<button class="lchip ${addrIssue(r) ? 'bad' : ''} ${r.sac == null ? 'off' : ''}" data-a="lotTap" data-id="${r.id}">${esc(numOf(r))}${r.sac != null ? `<span class="lbadge">${r.sac}</span>` : ''}</button>`).join('')
           : l.items.filter(r => r.sac != null).map(r => `<b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b>`).join('<i>→</i>') + l.items.filter(r => r.sac == null).map(r => `<b class="offn">${esc(numOf(r))}</b>`).join('')}</span><small>Tournée ${l.n}</small></div>
-        ${open ? lotEdit(l) + lotDrivers(l) : `<div class="lotHint">Touche pour modifier ou choisir le livreur</div>`}
-        <div class="lotActs">${open ? '' : `<button data-a="lotUndo" data-v="${l.n}">Tout défaire</button>`}${group.ids.length ? `<button data-a="lotAdd" data-v="${l.n}">+ Ajouter ${group.ids.map(id => esc(numOf(rows.find(r => r.id === id) || {}))).join(', ')}</button>` : ''}</div>
+        ${open ? lotDrivers(l) : ''}
+        ${group.ids.length ? `<div class="lotActs"><button data-a="lotAdd" data-v="${l.n}">+ Ajouter ${group.ids.map(id => esc(numOf(rows.find(r => r.id === id) || {}))).join(', ')}</button></div>` : ''}
       </div>`;
     }).join('');
   }
@@ -1388,7 +1389,7 @@ function renderDesk() {
   h += `<button class="ghost" style="width:100%;margin-top:26px;min-height:46px" data-a="toggleTours">${showTours ? 'Masquer' : 'Voir'} les tournées en cours (${new Set(active.filter(r => r.statut === 'attribuee').map(r => r.livreur)).size})</button>`;
   if (!showTours) {
     if (group.ids.length) h += '<div style="height:84px"></div>';
-    $('list').innerHTML = h; $('sendHost').innerHTML = sendBar(pool); return;
+    $('list').innerHTML = h; $('sendHost').innerHTML = sendBar(pool) + driverSheet(); return;
   }
   h += `<h2>Tournées en cours</h2>`;
   const names = [...new Set([...active.map(r => r.livreur).filter(Boolean),
@@ -1423,7 +1424,7 @@ function renderDesk() {
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
   if (group.ids.length) h += '<div style="height:84px"></div>';   // place pour la barre d'envoi
   $('list').innerHTML = h;
-  $('sendHost').innerHTML = sendBar(pool);
+  $('sendHost').innerHTML = sendBar(pool) + driverSheet();
 }
 
 // ---- Barre d'envoi : apparaît dès qu'une commande est cochée ----
@@ -1436,20 +1437,32 @@ function sendBar(pool) {
     <button class="sbGo" data-a="tourValidate">Valider la tournée</button>
   </div>`;
 }
-function lotEdit(l) { return ''; }   // l'ordre se change avec les boutons ⇄ entre les N°
-function lotDrivers(l) {   // livreurs affichés dans la tournée touchée
+function lotDrivers(l) {   // tournée ouverte : juste « Tout défaire » et « Envoyer » ; les livreurs s'ouvrent à l'envoi
+  return `<div class="lotGo"><button class="ghost" data-a="lotUndo" data-v="${l.n}">Tout défaire</button>
+      <button class="primary" data-a="lotAskDriver">Envoyer</button></div>`;
+}
+let lotPick = false;
+function driverSheet() {   // « Envoyer » → choisir le livreur (ceux qui ont ouvert l'app ce service d'abord)
+  const l = lotsOf(rows.filter(r => r.statut === 'a_attribuer')).find(x => x.n === deskLot);
+  if (!lotPick || !l) return '';
+  const nums = l.items.filter(r => r.sac != null).sort((a, b) => a.sac - b.sac);
   const L = staff.filter(x => x.role === 'livreur');
   const working = x => onShift(x) || isReturning(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');
-  const on = L.filter(working).map(x => x.nom).sort(), off = L.filter(x => !working(x)).map(x => x.nom).sort();
+  const rank = n => { const rec = staffRec(n); return isReturning(rec) ? 1 : currentTour(n) === null ? 0 : 2; };
+  const on = L.filter(working).map(x => x.nom).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)), off = L.filter(x => !working(x)).map(x => x.nom).sort();
   const tile = n => {
     const rec = staffRec(n), cur = currentTour(n);
     const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur === null ? 'disponible' : 'en tournée';
-    return `<button class="dtile ${deskDriver === n ? 'sel' : ''} ${on.includes(n) ? '' : 'off'}" data-a="deskPick" data-v="${esc(n)}"><b>${esc(n.split(' ')[0])}</b><small>${esc(st)}</small></button>`;
+    return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''}" data-a="lotSendTo" data-v="${esc(n)}"><b>${esc(n.split(' ')[0])}</b><small>${esc(st)}</small></button>`;
   };
-  return `<div class="dgrid" style="margin-top:12px">${on.map(tile).join('') || '<div class="muted">Aucun livreur connecté.</div>'}</div>
+  return `<div class="modal sheetBottom" data-a="lotPickClose"><div class="sheet" data-a="noop" role="dialog" aria-modal="true" style="text-align:left">
+    <button class="x" data-a="lotPickClose" aria-label="Fermer">✕</button>
+    <div class="name" style="font-size:20px">Envoyer la tournée ${l.n}</div>
+    <div class="muted" style="margin:4px 0 12px;font:700 17px var(--mono)">${nums.map(r => esc(numOf(r))).join(' → ')}</div>
+    <div class="dgrid">${on.map(tile).join('') || '<div class="muted">Aucun livreur n\'a ouvert l\'app ce service.</div>'}</div>
     ${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
-    <div class="lotGo"><button class="ghost" data-a="lotUndo" data-v="${l.n}">Tout défaire</button>
-      <button class="primary" data-a="tourGo">${deskDriver ? 'Envoyer · ' + esc(deskDriver.split(' ')[0]) : 'Envoyer'}</button></div>`;
+    <div class="muted" style="margin-top:12px;font-size:13px">Touche un livreur : la tournée part tout de suite.</div>
+  </div></div>`;
 }
 let detailId = null;
 function detailSheet(r) {   // détail d'une commande (appui long sur son N°)
@@ -2447,6 +2460,14 @@ document.addEventListener('click', async e => {
       case 'deskAllDrv': deskAllDrivers = !deskAllDrivers; render(); break;
       case 'toggleTours': showTours = !showTours; render(); break;
       case 'detailClose': detailId = null; render(); break;
+      case 'lotAskDriver': {
+        const l = lotsOf(rows.filter(r => r.statut === 'a_attribuer')).find(x => x.n === deskLot);
+        if (!l || !l.items.some(r => r.sac != null)) { toast('Aucune commande numérotée dans cette tournée'); break; }
+        lotPick = true; deskDriver = ''; render(); break;
+      }
+      case 'lotPickClose': lotPick = false; render(); break;
+      case 'lotSendTo': deskDriver = b.dataset.v; lotPick = false;   // puis envoi direct
+      // falls through
       case 'tourGo': {
         const who = deskDriver; if (!who) { toast("Tu n'as pas sélectionné de livreur"); break; }
         const pool = rows.filter(r => r.statut === 'a_attribuer');
@@ -2462,8 +2483,8 @@ document.addEventListener('click', async e => {
         notifyDriver(who, q.tour, items.length, q.ajout);
         toast(plural(items.length, 'commande') + ' → ' + who.split(' ')[0] + ' · tournée ' + q.tour + (left.length ? ' · ' + left.map(numOf).join(', ') + ' remise' + (left.length > 1 ? 's' : '') + ' en attente' : '')); break;
       }
-      case 'lotOpen': { const n = +b.dataset.v; if (deskLot !== n) { deskLot = n; deskDriver = ''; render(); } break; }
-      case 'lotClose': deskLot = null; deskDriver = ''; render(); break;
+      case 'lotOpen': { const n = +b.dataset.v; if (deskLot !== n) { deskLot = n; deskDriver = ''; lotPick = false; render(); } break; }
+      case 'lotClose': deskLot = null; deskDriver = ''; lotPick = false; render(); break;
       case 'lotTap': {   // toucher = enlever son numéro ; retoucher = le remettre à la suite
         if (!it || it.lot == null) break;
         const n = it.lot, list = lotView(rows.filter(r => r.lot === n && r.statut === 'a_attribuer'));
