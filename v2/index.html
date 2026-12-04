@@ -57,6 +57,22 @@
     font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
   /* frise de progression */
   .prog { padding-bottom: 14px; }
+  .tlist { padding: 4px 16px; }
+  .trow { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .trow:first-child { border-top: 0; }
+  .tname { font-weight: 700; font-size: 17px; min-width: 78px; }
+  .tname em { font: 700 11px var(--mono); font-style: normal; color: var(--blue); background: var(--blue-l); border-radius: 999px; padding: 2px 6px; margin-left: 6px; vertical-align: 2px; }
+  .tdots { flex: 1; display: flex; gap: 5px; align-items: center; }
+  .tdots i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--blue); }
+  .tdots i.on { background: var(--blue); }
+  .tback { font-size: 13px; color: var(--blue); font-weight: 600; }
+  .tright { text-align: right; line-height: 1.05; }
+  .tright b { display: block; font: 700 20px var(--mono); letter-spacing: -.03em; }
+  .tright b.blue { color: var(--blue); }
+  .tright small { font-size: 11.5px; color: var(--mute); }
+  .tshop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; font-size: 14px; }
+  .tshop span { color: var(--mute); margin-right: 4px; }
+  .tshop b { background: var(--soft); border-radius: 999px; padding: 5px 11px; font-weight: 600; }
   .card.team .top { align-items: center; }
   .card.team.first { border: 1.5px solid var(--blue); }
   .rank { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 12px; background: var(--soft); color: var(--txt); font-weight: 800;
@@ -1913,24 +1929,21 @@ function renderTeam() {
     if (ta || tb) return ta ? -1 : 1;
     return a.group - b.group || a.sortKey - b.sortKey;
   });
-  $('count').textContent = list.length ? `${list.length} livreur${list.length > 1 ? 's' : ''} en tournée · le prochain de retour en premier` : 'Aucun livreur en tournée';
-  if (!list.length) { $('list').innerHTML = '<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée pour l\'instant. Prépare une tournée dans l\'onglet Commandes.</div></div>'; return; }
+  // au shop : ont ouvert l'app ce service, pas de tournée, ne rentrent pas
+  const atShop = staff.filter(x => x.role === 'livreur' && onShift(x) && !names.includes(x.nom)).map(x => x.nom.split(' ')[0]).sort();
+  $('count').textContent = `${list.length} en tournée · ${atShop.length} au shop`;
   let h = '';
-  list.forEach((d, i) => {
+  if (list.length) h += `<div class="card tlist" data-key="team-list">` + list.map(d => {
     const m = d.returning ? minsLeft(d.rec.retour_eta) : null;
-    const top = d.returning
-      ? `<div class="teamEta"><b>${hhmm(d.rec.retour_eta)}</b><span>${m > 0 ? 'dans ' + m + ' min' : 'devrait être là'}</span></div>`
-      : d.est ? `<div class="teamEta est"><b>~${hhmm(d.est)}</b><span>retour estimé</span></div>`
-      : `<div class="teamEta muted2"><b>${d.done}/${d.total}</b><span>livrés</span></div>`;
-    h += `<div class="card team ${i === 0 ? 'first' : ''}" data-key="team-${esc(d.n)}">
-      <div class="top"><div class="rank">${i + 1}</div>
-        <div class="who"><div class="name">${esc(d.n)}</div><div class="muted">${d.returning ? 'Rentre au shop' + (d.total ? ` · tournée ${d.cur} prête au shop` : '') : `Tournée ${d.cur} · ${d.label}${d.queued ? ' · <b>tournée suivante prête</b>' : ''}`}</div></div>
-        ${top}</div>
-      ${d.returning ? '' : tourProgress(d.cur, d.inTour, d.n)}
-      ${d.est ? `<div class="estNote">Estimation : position du livreur → commandes restantes → shop, mise à jour ${agoLabel(d.rec.est_at)}.</div>` : ''}
-      ${i === 0 ? `<div class="nextTag">${d.returning ? 'Prochain à revenir au shop' : 'Le plus proche d\'avoir fini'}</div>` : ''}
-    </div>`;
-  });
+    const right = d.returning ? `<b class="blue">${hhmm(d.rec.retour_eta)}</b><small>${m > 0 ? m + ' min' : 'arrive'}</small>`
+      : d.est ? `<b>~${hhmm(d.est)}</b><small>retour</small>`
+      : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
+    const dots = d.returning ? '<span class="tback">rentre</span>'
+      : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
+    return `<div class="trow"><span class="tname">${esc(d.n.split(' ')[0])}${d.queued ? '<em>+1</em>' : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
+  }).join('') + `</div>`;
+  else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
+  if (atShop.length) h += `<div class="tshop" data-key="team-shop"><span>Au shop</span>${atShop.map(n => `<b>${esc(n)}</b>`).join('')}</div>`;
   $('list').innerHTML = h;
 }
 
