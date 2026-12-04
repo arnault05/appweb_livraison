@@ -223,20 +223,19 @@
   .lot .lotTop .muted { font: 600 15px var(--mono); }
   .lot { cursor: pointer; border: 1.5px solid var(--line); padding: 14px 16px; }
   .lot.open { border-color: var(--blue); cursor: default; }
-  .lot .lotNums { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .lot .lotNums { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 3px; }
   .lot .lotNums b { font: 800 24px var(--mono); letter-spacing: -.03em; }
   .lot .lotNums b.bad { color: var(--warn); }
-  .lot .lotNums i { font-style: normal; color: var(--mute); }
+  .lot .lotNums i { font-style: normal; color: var(--mute); font-size: 13px; }
+  .lot .lotTop { flex-direction: column-reverse; align-items: flex-start; gap: 2px; }
   .lot .lotTop small { font: 500 12px var(--mono); color: var(--mute); white-space: nowrap; }
   .lot .lotHint { font-size: 13px; color: var(--blue); font-weight: 600; margin-top: 4px; }
   .lotActs { display: flex; gap: 16px; margin-top: 10px; }
-  .lotEdit { margin-top: 10px; border-top: 1px solid var(--line); }
-  .lotRow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  .lotRow .lo { width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; font: 700 12px var(--mono); display: grid; place-items: center; flex: none; }
-  .lotRow b { font: 800 20px var(--mono); }
-  .lotRow b.bad { color: var(--warn); }
-  .lotRow small { font: 500 12px var(--mono); color: var(--mute); }
-  .lotRow .la { margin-left: auto; display: flex; gap: 6px; }
+  .lchip { font: 800 22px var(--mono); letter-spacing: -.04em; padding: 2px 4px; min-height: 0; border-radius: 10px; background: none; border: 1.5px solid transparent; color: inherit; }
+  .lchip.bad { color: var(--warn); }
+  .lchip.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, transparent); }
+  .lotBar { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .lotBar .arrow { font-size: 20px; font-weight: 700; }
   .ngrid.adding .ntile { border-color: var(--blue); border-style: dashed; }
   .addHint { color: var(--blue); }
   .lotActs button { background: none; padding: 4px 0; min-height: 0; font-size: 13.5px; font-weight: 600; color: var(--mute); }
@@ -1358,7 +1357,9 @@ function renderDesk() {
     h += `<h2>Tournées en attente</h2>` + lots.map(l => {
       const open = deskLot === l.n;
       return `<div class="card lot ${open ? 'open' : ''}" data-a="lotOpen" data-v="${l.n}">
-        <div class="lotTop"><span class="lotNums">${l.items.map(r => `<b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b>`).join('<i>→</i>')}</span><small>Tournée ${l.n}</small></div>
+        <div class="lotTop"><span class="lotNums">${l.items.map(r => open
+          ? `<button class="lchip ${addrIssue(r) ? 'bad' : ''} ${lotSel === r.id ? 'on' : ''}" data-a="lotChip" data-id="${r.id}">${esc(numOf(r))}</button>`
+          : `<b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b>`).join('<i>→</i>')}</span><small>Tournée ${l.n}</small></div>
         ${open ? lotEdit(l) + lotDrivers(l) : `<div class="lotHint">Touche pour modifier ou choisir le livreur</div>`}
         <div class="lotActs">${open ? `<button data-a="lotClose">Fermer</button>` : ''}<button data-a="lotUndo" data-v="${l.n}">Tout défaire</button>${group.ids.length ? `<button data-a="lotAdd" data-v="${l.n}">+ Ajouter ${group.ids.map(id => esc(numOf(rows.find(r => r.id === id) || {}))).join(', ')}</button>` : ''}</div>
       </div>`;
@@ -1416,13 +1417,16 @@ function sendBar(pool) {
     <button class="sbGo" data-a="tourValidate">Valider la tournée</button>
   </div>`;
 }
-function lotEdit(l) {   // ordre modifiable : flèches, et « Retirer » remet la commande en attente
-  const n = l.items.length;
-  return `<div class="lotEdit">${l.items.map((r, i) => `<div class="lotRow">
-    <span class="lo">${i + 1}</span><b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b><small>${esc(r.heure_prevue || '')}</small>
-    <span class="la"><button class="mini arrow ${i ? '' : 'disabled'}" data-a="lotMove" data-id="${r.id}" data-d="-1" aria-label="Monter">${ICON_UP}</button><button class="mini arrow ${i < n - 1 ? '' : 'disabled'}" data-a="lotMove" data-id="${r.id}" data-d="1" aria-label="Descendre">${ICON_DN}</button><button class="mini" data-a="lotRemove" data-id="${r.id}">Retirer</button></span>
-  </div>`).join('')}</div>`;
+function lotEdit(l) {   // une seule ligne d'actions pour le N° touché dans la tournée
+  const i = l.items.findIndex(r => r.id === lotSel);
+  if (i < 0) return `<div class="lotHint" style="color:var(--mute)">Touche un N° de la tournée pour le déplacer ou le retirer.</div>`;
+  const r = l.items[i], n = l.items.length;
+  return `<div class="lotBar">
+    <button class="mini arrow ${i ? '' : 'disabled'}" data-a="lotMove" data-id="${r.id}" data-d="-1" aria-label="Avant">‹</button>
+    <button class="mini arrow ${i < n - 1 ? '' : 'disabled'}" data-a="lotMove" data-id="${r.id}" data-d="1" aria-label="Après">›</button>
+    <button class="mini" data-a="lotRemove" data-id="${r.id}">Retirer ${esc(numOf(r))}</button></div>`;
 }
+let lotSel = null;
 function lotDrivers(l) {   // livreurs affichés dans la tournée touchée
   const L = staff.filter(x => x.role === 'livreur');
   const working = x => onShift(x) || isReturning(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');
@@ -2445,7 +2449,8 @@ document.addEventListener('click', async e => {
         notifyDriver(who, q.tour, items.length, q.ajout);
         toast(plural(items.length, 'commande') + ' → ' + who.split(' ')[0] + ' · tournée ' + q.tour); break;
       }
-      case 'lotOpen': { const n = +b.dataset.v; if (deskLot !== n) { deskLot = n; deskDriver = ''; render(); } break; }
+      case 'lotOpen': { const n = +b.dataset.v; if (deskLot !== n) { deskLot = n; deskDriver = ''; lotSel = null; render(); } break; }
+      case 'lotChip': lotSel = lotSel === id ? null : id; render(); break;
       case 'lotClose': deskLot = null; deskDriver = ''; render(); break;
       case 'lotMove': {
         if (!it || it.lot == null) break;
@@ -2460,7 +2465,7 @@ document.addEventListener('click', async e => {
         await patch(id, { lot: null, sac: null });
         const rest = rows.filter(r => r.lot === n && r.statut === 'a_attribuer').sort((a, c) => (a.sac || 0) - (c.sac || 0));
         await Promise.all(rest.map((r, k) => r.sac === k + 1 ? null : patch(r.id, { sac: k + 1 })));
-        if (!rest.length && deskLot === n) deskLot = null;
+        lotSel = null; if (!rest.length && deskLot === n) deskLot = null;
         render(); toast(numOf(it) + ' remise en attente'); break;
       }
       case 'lotUndo': {
