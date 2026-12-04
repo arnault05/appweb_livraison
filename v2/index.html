@@ -2454,7 +2454,7 @@ document.addEventListener('click', async e => {
         const lot = Math.max(0, ...rows.filter(r => r.lot != null).map(r => r.lot)) + 1;
         b.disabled = true;
         await Promise.all(ids.map((gid, i) => patch(gid, { lot, sac: i + 1 })));
-        group.ids = []; saveGroup(); render(); toast('Tournée ' + lot + ' prête · touche-la pour choisir le livreur'); break;
+        group.ids = []; saveGroup(); render(); break;
       }
       case 'deskBack': deskStep = 'pick'; deskLot = null; render(); break;
       case 'deskAllDrv': deskAllDrivers = !deskAllDrivers; render(); break;
