@@ -241,6 +241,13 @@
   .group { border: 1.5px solid var(--blue); }
   .card.ingroup { border: 1.5px solid var(--blue); }
   .primary:disabled { opacity: .35; }
+  .tile.tap { cursor: pointer; } .tile.tap:active { transform: scale(.97); }
+  .dashLink { width: 100%; margin-top: 14px; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px; text-align: left; }
+  .dashLink small { display: block; color: var(--mute); font: 500 12px var(--mono); }
+  .dashLink b { display: block; font-size: 17px; margin-top: 3px; }
+  .dashLink .go { color: var(--blue); font-weight: 600; font-size: 15px; }
+  .dot2 { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
+  .dot2.on { background: #2fb36d; box-shadow: 0 0 0 4px rgba(47,179,109,.18); }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
   .tile { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px; }
   .tile small { display: block; color: var(--mute); font: 500 12px var(--mono); }
@@ -1504,36 +1511,92 @@ function nowCardDriver() {
   return `<div class="card now" data-key="now-none"><span class="eyebrow light">En ce moment</span>
     <div class="big">Pas de tournée en cours</div><div class="muted" style="margin-top:4px">Ta tournée apparaît dès que la desk te l'envoie. Tu recevras une notification.</div></div>`;
 }
-function nowCardDesk() {
-  const pool = rows.filter(r => r.statut === 'a_attribuer').length;
-  const drivers = [...new Set(rows.filter(r => r.livreur && (r.statut === 'attribuee' || r.statut === 'livree')).map(r => r.livreur)
-    .concat(staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)))].sort();
-  const line = n => {
-    const rec = staffRec(n), cur = currentTour(n);
-    const left = cur === null ? 0 : tourRows(n, cur).filter(r => r.statut === 'attribuee').length;
-    const st = isReturning(rec) ? `Rentre · ${hhmm(rec.retour_eta)}` : left ? `T${cur} · ${left} à livrer` + (hasEstimate(rec) ? ` · ~${hhmm(rec.est_eta)}` : '') : 'Tout livré';
-    return `<div class="line" style="border-color:#3a3942"><div class="who" style="color:#fff">${esc(n)}</div><span class="st" style="background:#2e2d35;color:#c9cdfb">${st}</span></div>`;
-  };
-  return `<div class="card now" data-key="now-desk"><span class="eyebrow light">En ce moment</span>
-    <div class="big">${pool ? pool + ' ticket' + (pool > 1 ? 's' : '') + ' à attribuer' : 'Rien à attribuer'}</div>
-    ${drivers.length ? `<div style="margin-top:8px">${drivers.map(line).join('')}</div>` : '<div class="muted" style="margin-top:4px">Aucun livreur en tournée.</div>'}
-    <button class="primary" data-a="goTab" data-v="work">${pool ? 'Préparer une tournée' : 'Voir les tournées'}</button></div>`;
+// ---- Accueil = tableau de bord : un récap de tout ce qui se passe dans les autres onglets ----
+const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+function serviceRows() {   // livraisons faites depuis le début du service en cours (midi ou soir)
+  const t0 = shiftStart();
+  return rows.filter(r => (r.statut === 'livree' || r.statut === 'archivee') && Date.parse(r.updated_at || r.created_at) >= t0);
+}
+const tileH = (l, v, sub, act) => `<div class="tile${act ? ' tap' : ''}"${act ? ` data-a="${act[0]}" data-v="${act[1]}"` : ''}><small>${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+function weekLine() {   // résumé de la semaine, depuis les stats (le détail est dans Profil > Stats)
+  if (!statsLoaded) return '';
+  const a = agg(statsData.filter(r => r.soiree >= periodStart('semaine')));
+  const solo = me.role === 'livreur';
+  return `<button class="dashLink" data-a="openStats"><span><small>${solo ? 'Ma semaine' : 'Semaine de l\'équipe'}</small><b>${plural(a.livraisons, 'livraison')} · ${plural(a.tournees, 'tournée')}</b></span><span class="go">Stats ›</span></button>`;
+}
+function returnsCard() {   // prochains livreurs de retour au shop (heure annoncée ou estimée)
+  const L = staff.filter(x => x.role === 'livreur').map(x => {
+    const rec = x, ret = isReturning(rec), cur = currentTour(x.nom);
+    const left = cur === null ? 0 : tourRows(x.nom, cur).filter(r => r.statut === 'attribuee').length;
+    const t = ret ? Date.parse(rec.retour_eta) : (left && hasEstimate(rec) ? Date.parse(rec.est_eta) : null);
+    return t ? { n: x.nom, t, ret, left } : null;
+  }).filter(Boolean).sort((a, b) => a.t - b.t).slice(0, 4);
+  if (!L.length) return '';
+  return `<h2>Prochains retours au shop</h2><div class="card" data-key="dash-ret" style="padding-top:6px;padding-bottom:6px">${L.map(x => {
+    const m = Math.round((x.t - Date.now()) / 60000);
+    return `<div class="line"><div class="who"><b>${esc(x.n.split(' ')[0])}</b> <span class="muted">· ${x.ret ? 'rentre' : plural(x.left, 'sac') + ' à livrer'}</span></div>
+      <span class="st st-attribuee">${x.ret ? '' : '~'}${hhmm(new Date(x.t).toISOString())}${m > 0 ? ' · ' + m + ' min' : ''}</span></div>`;
+  }).join('')}</div>`;
+}
+function dashDesk() {
+  const pool = rows.filter(r => r.statut === 'a_attribuer').sort((a, b) => (a.heure_prevue || '99:99').localeCompare(b.heure_prevue || '99:99'));
+  const late = pool.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
+  const onRoad = rows.filter(r => r.statut === 'attribuee').length;
+  const working = staff.filter(x => x.role === 'livreur' && (onShift(x) || isReturning(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee'))).length;
+  const done = serviceRows(), tours = new Set(done.map(r => r.livreur + '|' + r.tournee)).size;
+  const next = pool[0], geo = rows.filter(r => r.source === 'geoloc').map(r => r.created_at).sort().pop();
+  let h = `<div class="card now" data-key="now-desk"><span class="eyebrow light">En ce moment · service du ${shiftName()}</span>
+    <div class="big">${pool.length ? plural(pool.length, 'commande') + ' à attribuer' : 'Rien à attribuer'}</div>
+    <div class="muted" style="margin-top:4px">${late ? `<b style="color:#fff">${late} en retard.</b> ` : ''}${next ? `Prochaine : ${next.commande ? 'N° ' + esc(String(next.commande).replace(/^#/, '')) + ' · ' : ''}${next.heure_prevue ? esc(next.heure_prevue) + ' · ' : ''}${esc(shortAddress(next))}` : 'Les commandes de GeoLoc arrivent ici toutes seules.'}</div>
+    <button class="primary" data-a="goTab" data-v="work">${pool.length ? 'Attribuer les commandes' : 'Voir les livraisons'}</button></div>`;
+  h += `<div class="tiles">
+    ${tileH('À attribuer', pool.length, late ? late + ' en retard' : 'à l\'heure', ['goTab', 'work'])}
+    ${tileH('En route', onRoad, plural(onRoad, 'sac'), ['goTab', 'team'])}
+    ${tileH('Livreurs', working, 'en service', ['goTab', 'work'])}
+    ${tileH('Livrées', done.length, 'ce service · ' + plural(tours, 'tournée'))}
+  </div>`;
+  h += returnsCard();
+  h += `<div class="card" data-key="dash-geo" style="display:flex;align-items:center;gap:12px"><span class="dot2 ${geo ? 'on' : ''}"></span>
+    <div><b>GeoLoc</b><div class="muted">${geo ? 'Dernière commande reçue à ' + hhmm(geo) : 'Aucune commande reçue de GeoLoc pour l\'instant'}</div></div></div>`;
+  return h + weekLine();
+}
+function dashDriver() {
+  const mine = serviceRows().filter(r => r.livreur === me.nom), tours = new Set(mine.map(r => r.tournee)).size;
+  const cur = currentTour(me.nom), left = cur === null ? 0 : tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').length;
+  const rec = staffRec(me.nom), on = onShift(rec) && !offThisShift();
+  let h = nowCardDriver();
+  h += `<div class="tiles">
+    ${tileH('Livrés', mine.length, 'ce service')}
+    ${tileH('Tournées', tours, 'ce service')}
+    ${tileH('À livrer', left, cur === null ? 'pas de tournée' : 'tournée ' + cur, ['goTab', 'work'])}
+    ${tileH('En service', on ? 'Oui' : 'Non', on ? 'la desk te voit' : 'touche pour reprendre', on ? null : ['serviceOn', ''])}
+  </div>`;
+  return h + weekLine();
+}
+function dashAdmin() {
+  const L = staff.filter(x => x.role === 'livreur'), D = staff.filter(x => x.role === 'desk').length;
+  const working = L.filter(x => onShift(x) || isReturning(x)).length, done = serviceRows().length;
+  const pool = rows.filter(r => r.statut === 'a_attribuer').length, onRoad = rows.filter(r => r.statut === 'attribuee').length;
+  let h = `<div class="card now" data-key="now-admin"><span class="eyebrow light">Équipe</span><div class="big">${plural(L.length, 'livreur')} · ${D} desk${D > 1 ? 's' : ''}</div>
+    <div class="muted" style="margin-top:4px">${working} en service en ce moment (${shiftName()}).</div>
+    <button class="primary" data-a="goTab" data-v="work">Gérer les profils</button></div>`;
+  h += `<div class="tiles">${tileH('En service', working, 'livreurs')}${tileH('À attribuer', pool)}${tileH('En route', onRoad, 'sacs')}${tileH('Livrées', done, 'ce service')}</div>`;
+  return h + returnsCard() + weekLine();
 }
 function renderHome() {
   const h0 = new Date().getHours(), salut = (h0 >= 18 || h0 < 5) ? 'Bonsoir' : 'Bonjour';   // bonsoir de 18 h à 5 h du matin
   $('hello').textContent = salut + (me.role === 'admin' ? '' : ' ' + me.nom.split(' ')[0]);
-  $('count').textContent = roleLabel(me.role) + ' · ' + today();
+  const d = today(); $('count').textContent = roleLabel(me.role) + ' · ' + d.charAt(0).toUpperCase() + d.slice(1);
   let h = installCard();
-  if (me.role === 'livreur') h += nowCardDriver();
-  if (me.role === 'desk') h += nowCardDesk();
-  if (me.role === 'admin') {
-    const L = staff.filter(x => x.role === 'livreur').length, D = staff.filter(x => x.role === 'desk').length;
-    h += `<div class="card now" data-key="now-admin"><span class="eyebrow light">Équipe</span><div class="big">${L} livreur${L > 1 ? 's' : ''} · ${D} desk${D > 1 ? 's' : ''}</div>
-      <div class="muted" style="margin-top:4px">${rows.filter(r => r.statut !== 'archivee').length} livraison(s) en cours ce soir.</div>
-      <button class="primary" data-a="goTab" data-v="work">Gérer les profils</button></div>`;
-  }
-  h += statsLoaded ? statsHTML() : '<div class="card" data-key="st-load"><div class="loading"><div class="spin"></div><div>Chargement des stats…</div></div></div>';
+  if (me.role === 'livreur') h += dashDriver();
+  if (me.role === 'desk') h += dashDesk();
+  if (me.role === 'admin') h += dashAdmin();
   $('list').innerHTML = h;
+}
+function renderStatsPage() {
+  $('hello').textContent = me.role === 'livreur' ? 'Mes stats' : 'Stats'; $('count').textContent = me.role === 'livreur' ? 'Tes livraisons et tournées' : 'Livraisons de l\'équipe';
+  $('list').innerHTML = `<button class="ghost" style="min-height:40px;margin-bottom:4px" data-a="profBack">‹ Profil</button>`
+    + (statsLoaded ? statsHTML().replace(/^<h2>[^<]*<\/h2>/, '') : '<div class="card" data-key="st-load"><div class="loading"><div class="spin"></div><div>Chargement des stats…</div></div></div>');
 }
 // ---- Historique (journal anonyme : n° de commande, commune, tournée, paiement ; jamais de nom ni d'adresse) ----
 let profileView = 'main', histDays = 7, histData = null, histLoading = false;
@@ -1634,6 +1697,7 @@ function renderProfile() {
   if (profileView === 'history') return renderHistory();
   if (profileView === 'prefs') return renderPrefs();
   if (profileView === 'ai') return renderAi();
+  if (profileView === 'stats') return renderStatsPage();
   $('hello').textContent = 'Profil'; $('count').textContent = 'Livro · Sushi Shop Wavre';
   const initials = me.role === 'admin' ? 'A' : me.nom.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
   const other = me.role === 'livreur' ? 'desk' : me.role === 'desk' ? 'livreur' : null;
@@ -1642,6 +1706,7 @@ function renderProfile() {
     <div class="avatar">${esc(initials)}</div>
     <div><div class="name" style="font-size:20px">${esc(me.role === 'admin' ? 'Administrateur' : me.nom)}</div><span class="pill">${roleLabel(me.role)}</span></div></div>`;
   h += `<div class="card" data-key="prof-rows" style="padding-top:4px;padding-bottom:4px">`;
+  h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons et tournées par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
   h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : 'Toutes les livraisons de l\'équipe');
   if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
   h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? 'Notifications, GPS, SMS, rappels, thème' : 'Thème de l\'application');
@@ -1952,6 +2017,9 @@ document.addEventListener('click', async e => {
       }
       case 'prefs': profileView = 'prefs'; resetAnimations(); render(); window.scrollTo(0, 0); break;
       case 'history': profileView = 'history'; histData = null; resetAnimations(); render(); window.scrollTo(0, 0); loadHistory(); break;
+      case 'stats': case 'openStats':
+        tab = 'profile'; localStorage.setItem('v2_tab', 'profile'); profileView = 'stats'; resetAnimations(); render(); window.scrollTo(0, 0);
+        loadStats().then(() => { if (profileView === 'stats') render(); }).catch(() => {}); break;
       case 'profBack': profileView = 'main'; resetAnimations(); render(); window.scrollTo(0, 0); break;
       case 'histDays': histDays = +b.dataset.v; loadHistory(); break;
       case 'theme': localStorage.setItem(THEME_KEY, b.dataset.v); applyTheme(); render(); break;
