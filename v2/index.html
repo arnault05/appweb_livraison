@@ -114,6 +114,8 @@
   .waze { background: var(--blue); color: #fff !important; }
   .grid .btn.gpsBtn { background: var(--blue); color: #fff !important; gap: 10px; min-height: 60px; font-size: 19px; }
   .home .grid .btn.gpsBtn { background: #fff; color: var(--blue) !important; }
+  .addBtn { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--blue); color: #fff; box-shadow: 0 4px 12px rgba(61,78,223,.3); }
+  .addBtn:active { background: var(--blue-d); }
   .modal.sheetBottom { align-items: flex-end; padding: 0; }
   .modal.sheetBottom .sheet { max-width: none; border-radius: 26px 26px 0 0; padding: 22px 18px calc(env(safe-area-inset-bottom) + 18px);
     animation: sheetUp .3s cubic-bezier(.2,.8,.2,1) both; }
@@ -447,15 +449,9 @@
       <h1 id="hello"></h1>
       <div class="muted" id="count"></div>
     </div>
+    <button class="addBtn hidden" id="addBtn" aria-label="Ajouter une commande"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
 
-  <div id="scanZone">
-  <button class="btn primary" id="camBtn">Photographier un ticket</button>
-  <div class="row">
-    <button class="ghost" id="galBtn">Depuis la galerie</button>
-    <button class="ghost" id="manBtn">Ajouter à la main</button>
-  </div>
-  </div>
   <input type="file" id="camInput" accept="image/*" capture="environment">
   <input type="file" id="galInput" accept="image/*" multiple>
 
@@ -530,6 +526,20 @@
 <!-- ===== Installer Livro sur l'écran d'accueil ===== -->
 <div class="modal sheetBottom hidden" id="instModal">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Installer Livro" style="text-align:left" id="instBody"></div>
+</div>
+
+<!-- ===== « + » : ajouter une commande à la main (les commandes arrivent normalement de GeoLoc) ===== -->
+<div class="modal sheetBottom hidden" id="addModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Ajouter une commande" style="text-align:left">
+    <div class="name" style="font-size:20px">Ajouter une commande</div>
+    <div class="muted" style="margin:4px 0 14px">Les commandes de GeoLoc arrivent toutes seules. Ceci sert seulement pour une commande qui n'y est pas.</div>
+    <button class="btn primary" id="camBtn">Photographier un ticket</button>
+    <div class="row">
+      <button class="ghost" id="galBtn">Depuis la galerie</button>
+      <button class="ghost" id="manBtn">Ajouter à la main</button>
+    </div>
+    <button class="ghost" style="width:100%;margin-top:8px;min-height:46px;border:0" id="addClose">Annuler</button>
+  </div>
 </div>
 
 <!-- ===== Choix du GPS (feuille en bas de l'écran) ===== -->
@@ -1030,7 +1040,7 @@ function renderDriver() {
     h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} sac${n > 1 ? 's' : ''} t'attendent au shop. Elle s'affichera quand tu appuieras sur « Je rentre au shop ».</div></div>`;
   }
   if (cur === null && !back && !pending.length) {
-    h += `<div class="card"><div class="muted">Aucune livraison pour toi. Ta tournée apparaît ici dès que la desk te l'envoie, ou scanne tes tickets toi-même.</div></div>`;
+    h += `<div class="card"><div class="muted">Aucune livraison pour toi. Ta tournée apparaît ici dès que la desk te l'envoie, ou ajoute un ticket avec le + en haut à droite.</div></div>`;
   }
   if (done.length) {
     h += `<h2>Livrées</h2><div class="doneList">` + done.map(it => `<div class="card"><div class="top">
@@ -1173,7 +1183,7 @@ function renderDesk() {
     <div class="dhint">${deskDriver ? `<b>${esc(deskDriver.split(' ')[0])}</b> choisi : touche « Donner » sur ses commandes. Touche son nom pour annuler.` : 'Touche un livreur, puis les commandes à lui donner.'}</div></div>`;
   h += `<h2>À attribuer · ${pool.length}${late ? ' · ' + late + ' en retard' : ''}</h2>` + (pool.length
     ? (group.ids.length ? groupBox(pool) : '') + ordered.map(deskCard).join('')
-    : `<div class="card"><div class="muted">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules, sinon photographie les tickets.</div></div>`);
+    : `<div class="card"><div class="muted">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules. Pour une commande hors GeoLoc : le + en haut à droite.</div></div>`);
   h += `<h2>Tournées en cours</h2>`;
   const names = [...new Set([...active.map(r => r.livreur).filter(Boolean),
     ...staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)])].sort();
@@ -1725,7 +1735,7 @@ function render() {
   animateProgress();
 }
 function renderInner() {
-  $('scanZone').classList.toggle('hidden', !(tab === 'work' && me.role !== 'admin'));   // pas de scan sur Accueil, Livreurs, Profil
+  $('addBtn').classList.toggle('hidden', !(tab === 'work' && me.role !== 'admin'));   // « + » seulement sur l'onglet Livraisons
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
   if (tab === 'team') { if (me.role === 'desk') return renderTeam(); tab = 'home'; return renderHome(); }
@@ -2092,11 +2102,19 @@ async function addManual(slot) {
     rows.push(r[0]); openEdits.add(r[0].id); render();
   } catch (e) { toast('Erreur réseau, réessaie'); }
 }
-$('camBtn').onclick = () => $('camInput').click();
-$('galBtn').onclick = () => $('galInput').click();
+function openAdd() { $('addModal').classList.remove('hidden', 'closing'); }
+function closeAdd() {
+  const m = $('addModal'); if (m.classList.contains('hidden')) return; m.classList.add('closing');
+  setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
+}
+$('addBtn').onclick = openAdd;
+$('addClose').onclick = closeAdd;
+$('addModal').onclick = e => { if (e.target === $('addModal')) closeAdd(); };
+$('camBtn').onclick = () => { closeAdd(); $('camInput').click(); };
+$('galBtn').onclick = () => { closeAdd(); $('galInput').click(); };
 $('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
-$('manBtn').onclick = () => addManual();
+$('manBtn').onclick = () => { closeAdd(); addManual(); };
 function switchUser() {
   knownMine = null; statsLoaded = false; localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); localStorage.setItem('v2_tab', 'home'); tab = 'home';
   me = null; openLogin();
