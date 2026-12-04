@@ -731,6 +731,7 @@ async function refresh() {
       api(STAFF_Q),
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
+    if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
     staff = s; rows = d; rowsLoaded = true;
     banner('');
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
@@ -743,6 +744,18 @@ async function patch(id, fields) {
   fields.updated_at = new Date().toISOString();
   const r = await api('deliveries?id=eq.' + id, { method: 'PATCH', body: fields });
   const i = rows.findIndex(x => x.id === id); if (i >= 0 && r && r[0]) rows[i] = r[0];
+}
+
+// Ordre des tournées : on applique tout de suite à l'écran, puis on envoie au serveur dans l'ordre (une vague après l'autre).
+// Sans ça, deux touches rapides partaient de l'ancien état et donnaient des n° en double (2, 2).
+let lotQ = Promise.resolve(), lotBusy = 0;
+function lotSet(changes) {   // changes : [[id, {champs}], …]
+  const at = new Date().toISOString();
+  changes.forEach(([id, f]) => { const r = rows.find(x => x.id === id); if (r) Object.assign(r, f, { updated_at: at }); });
+  lotBusy++;
+  lotQ = lotQ.then(() => Promise.all(changes.map(([id, f]) => api('deliveries?id=eq.' + id, { method: 'PATCH', body: Object.assign({}, f, { updated_at: at }) }))))
+    .catch(() => toast('Erreur réseau, recharge la page'))
+    .finally(() => { lotBusy--; });
 }
 
 // ne pas redessiner pendant qu'on tape
@@ -2443,7 +2456,7 @@ document.addEventListener('click', async e => {
         if (!it || it.statut !== 'a_attribuer') break;
         if (deskLot != null && rows.some(r => r.lot === deskLot && r.statut === 'a_attribuer')) {   // tournée ouverte : on l'ajoute à la fin
           const sac = Math.max(0, ...rows.filter(r => r.lot === deskLot).map(r => r.sac || 0)) + 1;
-          await patch(id, { lot: deskLot, sac }); render(); toast(numOf(it) + ' ajoutée en ' + ordFem(sac) + ' position'); break;
+          lotSet([[id, { lot: deskLot, sac }]]); render(); toast(numOf(it) + ' ajoutée en ' + ordFem(sac) + ' position'); break;
         }
         group.ids = group.ids.includes(id) ? group.ids.filter(x => x !== id) : [...group.ids, id]; saveGroup(); render(); break;
       case 'tourValidate': {   // la tournée se range tout de suite en dessous ; on peut enchaîner la suivante
@@ -2459,6 +2472,7 @@ document.addEventListener('click', async e => {
       case 'toggleTours': showTours = !showTours; render(); break;
       case 'detailClose': detailId = null; render(); break;
       case 'lotAskDriver': {
+        await lotQ;
         const l = lotsOf(rows.filter(r => r.statut === 'a_attribuer')).find(x => x.n === deskLot);
         if (!l || !l.items.some(r => r.sac != null)) { toast('Aucune commande numérotée dans cette tournée'); break; }
         lotPick = true; deskDriver = ''; render(); break;
@@ -2468,6 +2482,7 @@ document.addEventListener('click', async e => {
       // falls through
       case 'tourGo': {
         const who = deskDriver; if (!who) { toast("Tu n'as pas sélectionné de livreur"); break; }
+        await lotQ;
         const pool = rows.filter(r => r.statut === 'a_attribuer');
         const all = deskLot != null ? (lotsOf(pool).find(l => l.n === deskLot) || { items: [] }).items : [];
         const items = all.filter(r => r.sac != null).sort((a, c) => a.sac - c.sac), left = all.filter(r => r.sac == null);
@@ -2489,15 +2504,15 @@ document.addEventListener('click', async e => {
         if (it.sac != null) {
           offPos[id] = list.indexOf(it);
           const rest = list.filter(r => r.sac != null && r.id !== id).sort((a, c) => a.sac - c.sac);
-          await Promise.all([patch(id, { sac: null }), ...rest.map((r, k) => r.sac === k + 1 ? null : patch(r.id, { sac: k + 1 }))]);
+          lotSet([[id, { sac: null }], ...rest.map((r, k) => [r.id, { sac: k + 1 }]).filter(([rid, f]) => rows.find(x => x.id === rid).sac !== f.sac)]);
         } else {
           delete offPos[id];
-          await patch(id, { sac: Math.max(0, ...list.map(r => r.sac || 0)) + 1 });
+          lotSet([[id, { sac: Math.max(0, ...list.map(r => r.sac || 0)) + 1 }]]);
         }
         render(); break;
       }
       case 'lotUndo': {
-        const n = +b.dataset.v;
+        await lotQ; const n = +b.dataset.v;
         await Promise.all(rows.filter(r => r.lot === n && r.statut === 'a_attribuer').map(r => patch(r.id, { lot: null, sac: null })));
         if (deskLot === n) deskLot = null; render(); toast('Tournée ' + n + ' défaite'); break;
       }
