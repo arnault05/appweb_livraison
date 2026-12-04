@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoLoc → Livro
 // @namespace    livro
-// @version      1.0
+// @version      1.1
 // @description  Envoie automatiquement les commandes en attente de GeoLoc vers Livro (lecture seule, rien n'est modifié dans GeoLoc).
 // @match        http://192.168.1.31:8081/*
 // @match        http://*/geoloc.html*
@@ -19,8 +19,10 @@
   const KEY = 'livro_team_code';
 
   // Le code d'équipe n'est pas dans ce fichier : il est demandé une fois et gardé sur cet ordinateur.
-  let code = localStorage.getItem(KEY);
-  if (!code) { code = (prompt('Livro : colle le code d\'équipe (une seule fois)') || '').trim(); if (code) localStorage.setItem(KEY, code); }
+  // accepte le code seul OU le lien d'installation entier (on garde ce qui suit « code= »)
+  const clean = v => { v = String(v || '').trim().replace(/^["'\s]+|["'\s]+$/g, ''); const m = v.match(/code=([^&#\s]+)/); if (m) v = m[1]; try { v = decodeURIComponent(v); } catch (e) {} return v.trim(); };
+  let code = clean(localStorage.getItem(KEY));
+  if (!code) { code = clean(prompt('Livro : colle le code d\'équipe ou le lien d\'installation (une seule fois)')); if (code) localStorage.setItem(KEY, code); }
 
   // petit badge en bas à gauche de GeoLoc
   const badge = document.createElement('div');
@@ -70,7 +72,7 @@
           headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'Content-Type': 'application/json', 'x-team-code': code },
           body: JSON.stringify({ p_orders: orders })
         });
-        if (!res.ok) { const t = await res.text(); throw new Error(/code equipe/.test(t) ? 'code d\'équipe refusé' : 'erreur ' + res.status); }
+        if (!res.ok) { const t = await res.text(); throw new Error(/code equipe/.test(t) ? 'code d\'équipe refusé : double-clic ici pour le corriger' : 'erreur ' + res.status); }
         const out = await res.json();
         show('connecté · ' + orders.length + ' en attente' + (out.nouvelles ? ' · ' + out.nouvelles + ' nouvelle(s) envoyée(s)' : ''));
       } else show('connecté · aucune commande');
@@ -80,7 +82,7 @@
     } finally { busy = false; }
   }
   badge.onclick = () => tick(true);
-  badge.ondblclick = () => { const c = (prompt('Livro : nouveau code d\'équipe') || '').trim(); if (c) { code = c; localStorage.setItem(KEY, c); tick(true); } };
+  badge.ondblclick = () => { const c = clean(prompt('Livro : colle le code d\'équipe ou le lien d\'installation')); if (c) { code = c; localStorage.setItem(KEY, c); lastSent = ''; tick(true); } };
   show('démarrage…');
   tick(true);
   setInterval(tick, EVERY);
