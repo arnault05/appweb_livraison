@@ -212,6 +212,9 @@
   .dord .info .l2 { font-size: 14px; color: var(--mute); line-height: 1.3; }
   .dord .info .l3 { font-size: 12.5px; color: var(--mute); margin-top: 2px; }
   .dord .info .l3 .w { color: var(--warn); font-weight: 600; }
+  .kind { display: inline-block; white-space: nowrap; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-bottom: 4px; }
+  .kind.dif { background: var(--soft); color: var(--txt); }
+  .kind.asap { background: var(--blue-l); color: var(--blue); }
   .dord .go { flex: 0 0 auto; min-height: 52px; min-width: 104px; padding: 0 12px; border-radius: 14px; background: var(--blue); color: #fff; font-weight: 700; font-size: 15px; line-height: 1.15; }
   .dord .go:disabled { background: var(--soft); color: var(--mute); font-weight: 500; font-size: 13px; }
   .dord .more { display: flex; gap: 14px; margin-top: 8px; padding-left: 76px; }
@@ -1098,6 +1101,23 @@ function fmtDelay(d) {
   const a = Math.abs(d), h = Math.floor(a / 60), m = a % 60, t = h ? h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '') : m + ' min';
   return d < 0 ? 'retard ' + t : d === 0 ? 'maintenant' : 'dans ' + t;
 }
+// Deux types de commandes : « différée » (le client a choisi une heure, ex. 18:00 → on doit y être à 18:00)
+// et « au plus vite » (à livrer dès qu'elle est prête). GeoLoc ne le dit pas directement : on le déduit de l'écart
+// entre l'arrivée de la commande dans Livro et l'heure annoncée au client.
+const DIFFERE_MIN = 75;   // plus de 75 min entre la commande et l'heure annoncée = commande différée
+function orderKind(it) {
+  const t = todayMins(it.heure_prevue); if (t === null || !it.created_at) return null;
+  const c = new Date(it.created_at), cm = c.getHours() * 60 + c.getMinutes();
+  let gap = t - cm; if (gap < -720) gap += 1440;
+  return gap > DIFFERE_MIN ? 'differe' : 'asap';
+}
+const sinceMin = d => Math.max(0, Math.round((Date.now() - Date.parse(d)) / 60000));
+function kindTag(it) {
+  const k = orderKind(it);
+  if (k === 'differe') return `<span class="kind dif">Différée · pour ${esc(it.heure_prevue)}</span>`;
+  if (k === 'asap') return `<span class="kind asap">Au plus vite · depuis ${sinceMin(it.created_at)} min</span>`;
+  return '';
+}
 function deskCard(it) {
   const gi = group.ids.indexOf(it.id), d = urgency(it);
   const cls = d === null ? '' : d < 0 ? 'late' : d <= 20 ? 'soon' : '';
@@ -1115,6 +1135,7 @@ function deskCard(it) {
     <div class="orow">
       <div class="when"><b>${esc(it.heure_prevue || '--:--')}</b><small>${d === null ? 'sans heure' : fmtDelay(d)}</small></div>
       <div class="info">
+        ${kindTag(it)}
         <div class="l1">${num ? `<span>N° ${esc(num)}</span>` : ''}${esc(it.nom || 'Client')}</div>
         <div class="l2">${esc(shortAddress(it))}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</div>
         <div class="l3">${it.montant ? esc(String(it.montant).replace('.', ',')) + ' € · ' : ''}${payLabel(it)}${warn.length ? ' · <span class="w">' + warn.join(' · ') + '</span>' : ''}${it.notes ? ' · ' + esc(it.notes) : ''}</div>
@@ -1547,7 +1568,7 @@ function dashDesk() {
   const next = pool[0], geo = rows.filter(r => r.source === 'geoloc').map(r => r.created_at).sort().pop();
   let h = `<div class="card now" data-key="now-desk"><span class="eyebrow light">En ce moment · service du ${shiftName()}</span>
     <div class="big">${pool.length ? plural(pool.length, 'commande') + ' à attribuer' : 'Rien à attribuer'}</div>
-    <div class="muted" style="margin-top:4px">${late ? `<b style="color:#fff">${late} en retard.</b> ` : ''}${next ? `Prochaine : ${next.commande ? 'N° ' + esc(String(next.commande).replace(/^#/, '')) + ' · ' : ''}${next.heure_prevue ? esc(next.heure_prevue) + ' · ' : ''}${esc(shortAddress(next))}` : 'Les commandes de GeoLoc arrivent ici toutes seules.'}</div>
+    <div class="muted" style="margin-top:4px">${late ? `<b style="color:#fff">${late} en retard.</b> ` : ''}${next ? `Prochaine${orderKind(next) === 'differe' ? ' (différée)' : orderKind(next) === 'asap' ? ' (au plus vite)' : ''} : ${next.commande ? 'N° ' + esc(String(next.commande).replace(/^#/, '')) + ' · ' : ''}${next.heure_prevue ? esc(next.heure_prevue) + ' · ' : ''}${esc(shortAddress(next))}` : 'Les commandes de GeoLoc arrivent ici toutes seules.'}</div>
     <button class="primary" data-a="goTab" data-v="work">${pool.length ? 'Attribuer les commandes' : 'Voir les livraisons'}</button></div>`;
   h += `<div class="tiles">
     ${tileH('À attribuer', pool.length, late ? late + ' en retard' : 'à l\'heure', ['goTab', 'work'])}
