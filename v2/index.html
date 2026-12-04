@@ -1938,9 +1938,9 @@ function renderTeam() {
     const right = d.returning ? `<b class="blue">${hhmm(d.rec.retour_eta)}</b><small>${m > 0 ? m + ' min' : 'arrive'}</small>`
       : d.est ? `<b>~${hhmm(d.est)}</b><small>retour</small>`
       : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
-    const dots = d.returning ? '<span class="tback">rentre</span>'
+    const dots = d.returning ? '<span class="tback">temps de retour</span>'
       : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
-    return `<div class="trow"><span class="tname">${esc(d.n.split(' ')[0])}${d.queued ? '<em>+1</em>' : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
+    return `<div class="trow"><span class="tname">${esc(d.n.split(' ')[0])}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
   }).join('') + `</div>`;
   else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
   if (atShop.length) h += `<div class="tshop" data-key="team-shop"><span>Au shop</span>${atShop.map(n => `<b>${esc(n)}</b>`).join('')}</div>`;
