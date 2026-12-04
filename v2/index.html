@@ -195,6 +195,7 @@
   .dtile.sel small { color: #fff; opacity: .9; }
   .dtile.off { background: transparent; border-style: dashed; color: var(--mute); }
   .dmore { margin-top: 8px; background: none; color: var(--blue); font-size: 14px; font-weight: 600; padding: 4px 0; min-height: 0; }
+  .moveBtn { width: 100%; margin-top: 12px; min-height: 46px; font-weight: 600; color: var(--blue); }
   .dhint { font-size: 14px; color: var(--mute); margin-top: 8px; min-height: 19px; }
   .dhint b { color: var(--blue); }
   .dord { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 12px 12px 14px; margin-top: 8px; }
@@ -1284,9 +1285,26 @@ function renderDesk() {
           <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="1" aria-label="Descendre">${ICON_DN}</button>
           <button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button>
           <button class="mini arrow trash" data-a="delTour" data-id="${r.id}" aria-label="Supprimer cette commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>` : ''}
-      </div>`).join('')}</div>`;
+      </div>`).join('')}
+      ${movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur · tournée ${t.tour} (${plural(t.n, 'commande')})</button>`).join('')}</div>`;
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
   $('list').innerHTML = h;
+}
+
+// ---- Changer de livreur pour une tournée pas encore partie (ex. on pensait que Loïc rentrait en premier, c'est Asia) ----
+function movableTours(nom) {   // tournées dont aucune commande n'est encore livrée
+  const ts = [...new Set(rows.filter(r => r.livreur === nom && r.statut === 'attribuee').map(r => r.tournee || 0))];
+  return ts.filter(t => !tourRows(nom, t).some(r => r.statut === 'livree'))
+    .map(t => ({ tour: t, n: tourRows(nom, t).filter(r => r.statut === 'attribuee').length })).sort((a, b) => a.tour - b.tour);
+}
+async function moveTour(from, tour, to) {
+  const list = tourRows(from, tour).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 0) - (b.sac || 0));
+  if (!list.length || from === to) return;
+  const q = quickTarget(to), base = q.ajout ? nextSac(to, q.tour) - 1 : 0;
+  await Promise.all(list.map((r, i) => patch(r.id, { livreur: to, tournee: q.tour, sac: base + i + 1 })));
+  render();
+  notifyDriver(to, q.tour, list.length, q.ajout);
+  toast(plural(list.length, 'commande') + ' passée' + (list.length > 1 ? 's' : '') + ' de ' + from.split(' ')[0] + ' à ' + to.split(' ')[0] + ' · tournée ' + q.tour);
 }
 
 // ================= Rendu : admin =================
@@ -2219,6 +2237,13 @@ document.addEventListener('click', async e => {
       }
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
       case 'deskPick': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; if (deskDriver) deskShowAll = false; render(); break;
+      case 'moveTour': {
+        const from = b.dataset.v, tour = +b.dataset.t;
+        const L = staff.filter(x => x.role === 'livreur' && x.nom !== from);
+        const on = L.filter(x => onShift(x) || isReturning(x)).map(x => x.nom).sort(), off = L.map(x => x.nom).filter(n => !on.includes(n)).sort();
+        openPicker(b, [...on, ...off], '', to => moveTour(from, tour, to).catch(() => toast('Erreur réseau, réessaie')));
+        break;
+      }
       case 'deskAll': deskShowAll = !deskShowAll; render(); break;
       case 'serviceOff':
         if (!confirm('Tu as fini ton service ? Tu disparais de la liste de la desk jusqu\'au prochain service.')) break;
