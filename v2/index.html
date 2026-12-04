@@ -171,6 +171,12 @@
   .chips { display: flex; gap: 6px; margin-top: 8px; }
   .chips button { flex: 1; min-height: 46px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 16px; }
   .chips button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .give { margin-top: 12px; }
+  .give .lbl { font-size: 13px; font-weight: 600; color: var(--mute); margin-bottom: 6px; }
+  .give .drv { display: flex; flex-wrap: wrap; gap: 6px; }
+  .give .drv button { flex: 1 1 30%; min-height: 54px; padding: 6px 8px; background: var(--blue-l); color: var(--blue); border: 0; border-radius: 14px; font-weight: 700; font-size: 16px; line-height: 1.15; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .give .drv button small { font-weight: 500; font-size: 11.5px; opacity: .8; margin-top: 2px; }
+  .give .drv button:active { background: var(--blue); color: #fff; }
   .assign { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
   .line { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
   .line:first-of-type { border-top: 0; }
@@ -1004,14 +1010,39 @@ function deskCard(it) {
     ${header(it, i >= 0 ? `<div class="num"><small>Sac</small><b>${groupBase() + i + 1}</b></div>` : '')}
     ${it.heure_prevue || it.source === 'geoloc' ? `<div class="muted" style="margin-top:6px;font-size:14px">${it.heure_prevue ? 'Prévue à <b style="color:var(--txt)">' + esc(it.heure_prevue) + '</b>' : ''}${it.heure_prevue && it.source === 'geoloc' ? ' · ' : ''}${it.source === 'geoloc' ? 'reçue de GeoLoc' + (it.telephone ? '' : ' · pas de téléphone') : ''}</div>` : ''}
     ${badges(it)}
+    ${i < 0 ? giveRow(it) : ''}
     <div class="small">
       <button data-a="edit" data-id="${it.id}">Modifier / note</button>
       <button data-a="del" data-id="${it.id}">Supprimer</button>
       ${i >= 0
         ? `<button data-a="ungroup" data-id="${it.id}">Retirer de la tournée</button>`
-        : `<button data-a="group" data-id="${it.id}" class="go">Ajouter à la tournée</button>`}
+        : `<button data-a="group" data-id="${it.id}">Tournée groupée…</button>`}
     </div>
     ${editForm(it)}</div>`;
+}
+// ---- Attribution en 1 touche : la desk touche le nom du livreur, la commande part ----
+// Elle rejoint la dernière tournée du livreur tant qu'aucun sac n'y est encore livré (il est au shop / pas encore parti),
+// sinon elle ouvre une nouvelle tournée (prête pour son retour).
+function quickTarget(nom) {
+  const t = maxTour(nom), cur = t ? tourRows(nom, t) : [];
+  if (t && cur.length && !cur.some(r => r.statut === 'livree') && cur.some(r => r.statut === 'attribuee')) return { tour: t, ajout: true };
+  return { tour: t + 1, ajout: false };
+}
+function giveState(nom) {
+  const rec = staffRec(nom), cur = currentTour(nom);
+  if (isReturning(rec)) return 'rentre ' + hhmm(rec.retour_eta);
+  if (cur === null) return 'libre';
+  const q = quickTarget(nom);
+  return q.ajout && q.tour === cur ? 'au shop · T' + cur : 'en route · T' + cur;
+}
+function giveRow(it) {
+  const L = staff.filter(x => x.role === 'livreur').map(x => x.nom).sort();
+  if (!L.length) return '';
+  const firsts = L.map(n => n.split(' ')[0]);
+  const label = (n, i) => firsts.filter(f => f === firsts[i]).length > 1 ? n.split(' ')[0] + ' ' + (n.split(' ')[1] || '').slice(0, 1) + '.' : firsts[i];
+  return `<div class="give"><div class="lbl">Donner à</div><div class="drv">
+    ${L.map((n, i) => `<button data-a="give" data-id="${it.id}" data-v="${esc(n)}">${esc(label(n, i))}<small>${esc(giveState(n))}</small></button>`).join('')}
+  </div></div>`;
 }
 const ICON_UP = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', ICON_DN = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // tournées encore ouvertes d'un livreur (pas encore clôturées), où la desk peut rajouter un sac
@@ -1069,7 +1100,8 @@ function renderDesk() {
   }
   const ordered = [...group.ids.map(id => pool.find(r => r.id === id)), ...pool.filter(r => !group.ids.includes(r.id))];
   h += `<h2>À attribuer</h2>` + (pool.length
-    ? groupBox(pool) + ordered.map(deskCard).join('')
+    ? `<div class="muted" style="margin:-2px 2px 10px;font-size:14px">Touche le nom d'un livreur : la commande part tout de suite dans son prochain sac.</div>`
+      + (group.ids.length ? groupBox(pool) : '') + ordered.map(deskCard).join('')
     : `<div class="card"><div class="muted">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules, sinon photographie les tickets.</div></div>`);
   h += `<h2>Livreurs</h2>`;
   const names = [...new Set([...active.map(r => r.livreur).filter(Boolean),
@@ -1968,6 +2000,16 @@ document.addEventListener('click', async e => {
         break;
       }
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
+      case 'give': {
+        if (!it || it.statut !== 'a_attribuer') break;
+        const who = b.dataset.v, q = quickTarget(who), sac = q.ajout ? nextSac(who, q.tour) : 1;
+        b.disabled = true;
+        await patch(id, { livreur: who, tournee: q.tour, sac, statut: 'attribuee' });
+        group.ids = group.ids.filter(x => x !== id); saveGroup(); render();
+        notifyDriver(who, q.tour, 1, q.ajout);
+        toast((it.commande ? 'Commande ' + String(it.commande).replace(/^#/, '') : 'Commande') + ' → ' + who.split(' ')[0] + ' · tournée ' + q.tour + ', sac ' + sac);
+        break;
+      }
     }
   } catch (err) { toast('Erreur réseau, réessaie'); }
 });
