@@ -193,6 +193,8 @@
   .dtile.busy { background: var(--soft); border-color: transparent; }
   .dtile.sel { background: var(--blue); border-color: var(--blue); color: #fff; }
   .dtile.sel small { color: #fff; opacity: .9; }
+  .dtile.off { background: transparent; border-style: dashed; color: var(--mute); }
+  .dmore { margin-top: 8px; background: none; color: var(--blue); font-size: 14px; font-weight: 600; padding: 4px 0; min-height: 0; }
   .dhint { font-size: 14px; color: var(--mute); margin-top: 8px; min-height: 19px; }
   .dhint b { color: var(--blue); }
   .dord { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 12px 12px 14px; margin-top: 8px; }
@@ -615,10 +617,35 @@ async function api(path, { method = 'GET', body } = {}) {
 }
 const since = () => new Date(Date.now() - 12 * 3600 * 1000).toISOString();
 
+const STAFF_Q = 'staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at,service_at&order=nom.asc';
+// ---- Qui travaille maintenant ? Deux services : midi (avant 16 h) et soir (à partir de 16 h, jusqu'à 4 h du matin).
+// Un livreur est « en service » dès qu'il ouvre l'app pendant le service en cours ; ça s'efface tout seul au service suivant.
+const SHIFT_SPLIT = 16;
+function shiftStart(d = new Date()) {
+  const x = new Date(d), h = x.getHours();
+  if (h < 4) { x.setDate(x.getDate() - 1); x.setHours(SHIFT_SPLIT, 0, 0, 0); }
+  else if (h < SHIFT_SPLIT) x.setHours(4, 0, 0, 0);
+  else x.setHours(SHIFT_SPLIT, 0, 0, 0);
+  return x.getTime();
+}
+const shiftName = () => new Date(shiftStart()).getHours() === SHIFT_SPLIT ? 'soir' : 'midi';
+const onShift = rec => !!(rec && rec.service_at && Date.parse(rec.service_at) >= shiftStart());
+const offThisShift = () => +(localStorage.getItem('v2_off') || 0) === shiftStart();
+async function setService(nom, on) {
+  const f = { service_at: on ? new Date().toISOString() : null };
+  await api('staff?nom=eq.' + encodeURIComponent(nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
+  Object.assign(staffRec(nom) || {}, f);
+}
+let serviceBusy = false;
+async function markService() {   // le livreur qui ouvre l'app passe « en service » (sauf s'il a dit qu'il avait fini)
+  if (serviceBusy || !me || me.role !== 'livreur' || offThisShift()) return;
+  const rec = staffRec(me.nom); if (!rec || onShift(rec)) return;
+  serviceBusy = true; try { await setService(me.nom, true); } catch (e) {} serviceBusy = false;
+}
 async function refresh() {
   try {
     const [s, d] = await Promise.all([
-      api('staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at&order=nom.asc'),
+      api(STAFF_Q),
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
     staff = s; rows = d; rowsLoaded = true;
@@ -626,7 +653,7 @@ async function refresh() {
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
     requestRender();
-    if (me && me.role === 'livreur') updateEstimate(false);
+    if (me && me.role === 'livreur') { updateEstimate(false); markService(); }
   } catch (e) { banner('Connexion difficile, nouvel essai…'); }
 }
 async function patch(id, fields) {
@@ -1051,7 +1078,7 @@ function renderDriver() {
 }
 
 // ================= Rendu : desk =================
-let deskDriver = '';   // livreur choisi en haut de l'écran desk
+let deskDriver = '', deskShowAll = false;   // livreur choisi en haut de l'écran desk
 function todayMins(hm) {   // "18:00" -> minutes depuis minuit (null si pas d'heure)
   const m = /^(\d{1,2}):(\d{2})/.exec(hm || ''); return m ? (+m[1]) * 60 + (+m[2]) : null;
 }
@@ -1106,8 +1133,13 @@ function quickTarget(nom) {
   return { tour: t + 1, ajout: false };
 }
 function driverTiles() {
-  const L = staff.filter(x => x.role === 'livreur').map(x => x.nom);
-  if (!L.length) return '<div class="muted">Aucun livreur dans l\'équipe pour l\'instant.</div>';
+  const all = staff.filter(x => x.role === 'livreur').map(x => x.nom);
+  const working = n => onShift(staffRec(n)) || isReturning(staffRec(n)) || rows.some(r => r.livreur === n && r.statut === 'attribuee') || n === deskDriver;
+  const L = all.filter(working), others = all.filter(n => !working(n)).sort();
+  const extra = deskShowAll && others.length ? `<div class="dhint" style="margin-top:12px">Pas connectés ce ${shiftName()} :</div>
+    <div class="dgrid">${others.map(n => `<button class="dtile off" data-a="deskPick" data-v="${esc(n)}"><b>${esc(n.split(' ')[0])}</b><small>${esc((n.split(' ')[1] || '').slice(0, 1))}. · pas connecté</small></button>`).join('')}</div>` : '';
+  const more = others.length ? `<button class="dmore" data-a="deskAll">${deskShowAll ? 'Masquer les autres' : 'Autres livreurs (' + others.length + ')'}</button>` : '';
+  if (!L.length) return `<div class="muted">Aucun livreur connecté pour ce service. Ils apparaissent ici dès qu'ils ouvrent Livro.</div>${more}${extra}`;
   const firsts = L.map(n => n.split(' ')[0]);
   const label = n => firsts.filter(f => f === n.split(' ')[0]).length > 1 ? n.split(' ')[0] + ' ' + (n.split(' ')[1] || '').slice(0, 1) + '.' : n.split(' ')[0];
   const info = n => {
@@ -1120,7 +1152,7 @@ function driverTiles() {
   };
   // disponibles d'abord, puis ceux qui rentrent (le plus proche en premier), puis ceux en route
   const list = L.map(n => ({ n, ...info(n) })).sort((a, b) => a.k - b.k || String(a.t).localeCompare(String(b.t)) || a.n.localeCompare(b.n));
-  return `<div class="dgrid">${list.map(x => `<button class="dtile ${x.c} ${deskDriver === x.n ? 'sel' : ''}" data-a="deskPick" data-v="${esc(x.n)}"><b>${esc(label(x.n))}</b><small>${esc(x.txt)}</small></button>`).join('')}</div>`;
+  return `<div class="dgrid">${list.map(x => `<button class="dtile ${x.c} ${deskDriver === x.n ? 'sel' : ''}" data-a="deskPick" data-v="${esc(x.n)}"><b>${esc(label(x.n))}</b><small>${esc(x.txt)}</small></button>`).join('')}</div>${more}${extra}`;
 }
 const ICON_UP = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', ICON_DN = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // tournées encore ouvertes d'un livreur (pas encore clôturées), où la desk peut rajouter un sac
@@ -1321,7 +1353,7 @@ function closeFb() {
 }
 const capName = v => v.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 const rpc = (fn, args) => api('rpc/' + fn, { method: 'POST', body: Object.assign({ p_code: localStorage.getItem(ADMIN_KEY) || '' }, args) });
-async function reloadStaff() { staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at&order=nom.asc'); }
+async function reloadStaff() { staff = await api(STAFF_Q); }
 
 // ================= Stats (journal anonyme, sans données client) =================
 let statsData = [], statsPeriod = 'soir', statsAt = 0, statsLoaded = false;
@@ -1613,6 +1645,9 @@ function renderProfile() {
   h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : 'Toutes les livraisons de l\'équipe');
   if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
   h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? 'Notifications, GPS, SMS, rappels, thème' : 'Thème de l\'application');
+  if (me.role === 'livreur') h += offThisShift()
+    ? pRow('serviceOn', '<path d="M12 3v9"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/>', 'Reprendre mon service', 'Tu réapparais dans la liste de la desk')
+    : pRow('serviceOff', '<path d="M12 3v9"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/>', 'J\'ai fini mon service', 'Tu disparais de la liste de la desk jusqu\'au prochain service');
   if (me.role === 'livreur') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Les maisons en 3D avec Plans / Google Maps');
   if (me.role === 'desk') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Préparer la tournée avant le retour du livreur');
   if (me.role !== 'admin') h += pRow('feedback', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/>', 'Aide-nous à améliorer Livro', 'Propose une idée ou signale un problème');
@@ -2081,7 +2116,13 @@ document.addEventListener('click', async e => {
         break;
       }
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
-      case 'deskPick': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; render(); break;
+      case 'deskPick': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; if (deskDriver) deskShowAll = false; render(); break;
+      case 'deskAll': deskShowAll = !deskShowAll; render(); break;
+      case 'serviceOff':
+        if (!confirm('Tu as fini ton service ? Tu disparais de la liste de la desk jusqu\'au prochain service.')) break;
+        localStorage.setItem('v2_off', String(shiftStart())); await setService(me.nom, false); render(); toast('Service terminé, bonne fin de journée'); break;
+      case 'serviceOn':
+        localStorage.removeItem('v2_off'); await setService(me.nom, true); render(); toast('Tu es en service : la desk te voit'); break;
       case 'give': {
         if (!it || it.statut !== 'a_attribuer') break;
         const who = b.dataset.v, q = quickTarget(who), sac = q.ajout ? nextSac(who, q.tour) : 1;
@@ -2143,7 +2184,7 @@ $('nameBtn').onclick = () => openPicker($('nameBtn'), namesFor(loginRole), picke
 async function openLogin() {
   show('vLogin');
   document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('on', b.dataset.role === loginRole));
-  try { staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at&order=nom.asc'); banner(''); }
+  try { staff = await api(STAFF_Q); banner(''); }
   catch (e) { banner("Impossible de charger les noms. Vérifie le réseau ou le code d'équipe."); }
   fillNames();
 }
@@ -2215,7 +2256,7 @@ $('newSave').onclick = async () => {
   const nom = first + ' ' + last;
   try {
     if (!namesFor(loginRole).includes(nom)) await api('staff', { method: 'POST', body: { nom, role: loginRole } });
-    staff = await api('staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at&order=nom.asc');
+    staff = await api(STAFF_Q);
     fillNames(nom); closeNewModal(); $('newFirst').value = ''; $('newLast').value = ''; toast('Profil créé : ' + first);
   } catch (e) { toast("Impossible d'ajouter le nom"); }
 };
@@ -2223,6 +2264,7 @@ $('loginBtn').onclick = () => {
   const nom = pickedName; if (!nom) return toast('Choisis ton nom');
   me = { nom, role: loginRole }; localStorage.setItem(ME_KEY, JSON.stringify(me));
   tab = 'home'; localStorage.setItem('v2_tab', 'home');
+  localStorage.removeItem('v2_off');
   show('vApp'); render(); refresh(); kmOrTip(); loadStats().then(() => requestRender()).catch(() => {});
 };
 
