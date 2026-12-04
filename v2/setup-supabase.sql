@@ -97,3 +97,6 @@ grant update (retour_eta, retour_min, retour_at) on public.staff to anon;
 alter table public.staff add column if not exists service_at timestamptz;
 grant update (service_at) on public.staff to anon;
 select cron.schedule('reset_service', '6 3 * * *', $$update public.staff set service_at = null$$);
+
+-- 16. Tournées sauvegardées (desk) : deliveries.lot = n° de la tournée préparée sans livreur ; sac = ordre de livraison.
+alter table public.deliveries add column if not exists lot int;

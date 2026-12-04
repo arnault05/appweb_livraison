@@ -208,6 +208,23 @@
   .sendBar .sbClear { background: transparent; color: inherit; opacity: .75; font-size: 14px; padding: 0 6px; min-height: 44px; }
   .sendBar .sbGo { background: var(--blue); color: #fff; font-weight: 700; font-size: 15px; padding: 0 16px; min-height: 48px; border-radius: 14px; white-space: nowrap; }
   .sendBar .sbGo:disabled { background: rgba(255,255,255,.15); color: inherit; opacity: .8; font-weight: 600; }
+  .ngrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-top: 6px; }
+  .ntile { position: relative; min-height: 84px; border-radius: 18px; background: var(--card); border: 1.5px solid var(--line); color: var(--txt);
+    flex-direction: column; gap: 2px; -webkit-touch-callout: none; user-select: none; }
+  .ntile b { font: 800 30px/1 var(--mono); letter-spacing: -.04em; }
+  .ntile small { font: 500 12px var(--mono); color: var(--mute); }
+  .ntile.late { border-color: var(--warn); } .ntile.late small { color: var(--warn); font-weight: 700; }
+  .ntile.soon small { color: var(--blue); font-weight: 700; }
+  .ntile.on { background: var(--blue); border-color: var(--blue); color: #fff; } .ntile.on small { color: #fff; opacity: .85; }
+  .ntile .ord { position: absolute; top: 6px; left: 8px; font: 800 13px var(--mono); background: #fff; color: var(--blue); border-radius: 999px; min-width: 22px; height: 22px; display: grid; place-items: center; }
+  .ntile .warn { position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--warn); color: #fff; font: 800 14px var(--sans); display: grid; place-items: center; }
+  .lot .lotTop, .detail .lotTop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .lot .lotTop b, .detail .lotTop b { font-size: 18px; }
+  .lot .lotTop .muted { font: 600 15px var(--mono); }
+  .detail { border: 1.5px solid var(--blue); }
+  .tourSum .tourNums { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .tourSum .tourNums span { display: flex; align-items: center; gap: 6px; font: 800 26px var(--mono); background: var(--soft); padding: 6px 12px; border-radius: 14px; }
+  .tourSum .tourNums i { font: 700 12px var(--mono); font-style: normal; background: var(--blue); color: #fff; border-radius: 999px; min-width: 20px; height: 20px; display: grid; place-items: center; }
   .dhint { font-size: 14px; color: var(--mute); margin-top: 8px; min-height: 19px; }
   .dhint b { color: var(--blue); }
   .dord { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 12px 12px 14px; margin-top: 8px; }
@@ -1260,30 +1277,79 @@ function groupBox(pool) {
     ${items.length ? '<div class="small" style="grid-template-columns:1fr"><button data-a="clearGroup">Vider la tournée</button></div>' : ''}
   </div>`;
 }
+// ================= Desk : écran simple, comme GeoLoc =================
+// 1) on touche les N° dans l'ordre de livraison (1, 2, 3…) ; retoucher décoche ;
+// 2) « Valider la tournée » ; 3) on choisit le livreur et « Départ », ou on « Sauvegarde » la tournée pour plus tard.
+let deskStep = 'pick', deskLot = null, showTours = false, deskAllDrivers = false;
+const numOf = r => r.commande ? String(r.commande).replace(/^#/, '') : '?';
+const addrIssue = r => !r.rue || r.confiance === 'basse' || (r.source === 'geoloc' && r.lat == null);
+function lotsOf(pool) {   // tournées sauvegardées (pas encore de livreur)
+  const by = {};
+  pool.filter(r => r.lot != null).forEach(r => (by[r.lot] = by[r.lot] || []).push(r));
+  return Object.keys(by).map(Number).sort((a, b) => a - b).map(n => ({ n, items: by[n].sort((a, b) => (a.sac || 0) - (b.sac || 0)) }));
+}
+function numTile(r) {
+  const gi = group.ids.indexOf(r.id), d = urgency(r);
+  const cls = d === null ? '' : d < 0 ? 'late' : d <= 20 ? 'soon' : '';
+  return `<button class="ntile ${cls} ${gi >= 0 ? 'on' : ''}" data-a="selOrd" data-id="${r.id}">
+    ${gi >= 0 ? `<span class="ord">${gi + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn" title="Problème de lecture de l\'adresse">!</span>' : ''}
+    <b>${esc(numOf(r))}</b><small>${esc(r.heure_prevue || '')}</small></button>`;
+}
+function renderDeskDriver(pool) {   // étape 2 : choisir le livreur
+  const items = deskLot != null ? (lotsOf(pool).find(l => l.n === deskLot) || { items: [] }).items : group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
+  if (!items.length) { deskStep = 'pick'; deskLot = null; return renderDesk(); }
+  $('hello').textContent = deskLot != null ? 'Tournée prête ' + deskLot : 'Nouvelle tournée';
+  $('count').textContent = items.map(numOf).join(' → ');
+  const L = staff.filter(x => x.role === 'livreur');
+  const working = x => onShift(x) || isReturning(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');
+  const on = L.filter(working).map(x => x.nom).sort(), off = L.filter(x => !working(x)).map(x => x.nom).sort();
+  const tile = n => {
+    const rec = staffRec(n), cur = currentTour(n);
+    const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur === null ? 'disponible' : 'en tournée';
+    return `<button class="dtile ${deskDriver === n ? 'sel' : ''} ${on.includes(n) ? '' : 'off'}" data-a="deskPick" data-v="${esc(n)}"><b>${esc(n.split(' ')[0])}</b><small>${esc(st)}</small></button>`;
+  };
+  let h = `<button class="ghost" style="min-height:40px" data-a="deskBack">‹ Modifier la sélection</button>
+    <div class="card tourSum"><div class="muted">Ordre de livraison</div><div class="tourNums">${items.map((r, i) => `<span><i>${i + 1}</i>${esc(numOf(r))}</span>`).join('')}</div></div>
+    <h2>Livreur</h2><div class="dgrid">${on.map(tile).join('') || '<div class="muted">Aucun livreur connecté.</div>'}</div>
+    ${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
+    <button class="primary" style="margin-top:22px;min-height:60px" data-a="tourGo" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Départ · ' + esc(deskDriver.split(' ')[0]) : 'Choisis un livreur'}</button>
+    ${deskLot == null ? `<button class="ghost" style="width:100%;margin-top:8px;min-height:52px" data-a="tourSave">Sauvegarder la tournée pour plus tard</button>` : ''}`;
+  $('list').innerHTML = h;
+}
 function renderDesk() {
   // commandes à attribuer : d'abord par heure prévue (GeoLoc), puis dans l'ordre d'arrivée
   const pool = rows.filter(r => r.statut === 'a_attribuer')
     .sort((a, b) => (a.heure_prevue || '99:99').localeCompare(b.heure_prevue || '99:99') || String(a.created_at).localeCompare(String(b.created_at)));
   const active = rows.filter(r => r.statut === 'attribuee' || r.statut === 'livree');
-  const byDriver = {};
-  active.forEach(r => (byDriver[r.livreur || '?'] = byDriver[r.livreur || '?'] || []).push(r));
-  $('count').textContent = `${pool.length} à attribuer · ${active.filter(r => r.statut === 'attribuee').length} en route`;
-  let h = pendingCards();
-  // le groupe ne garde que les commandes encore à attribuer
-  // on ne nettoie la tournée en préparation qu'une fois les livraisons réellement chargées
-  // (sinon, au démarrage, la liste encore vide effacerait la tournée préparée)
-  if (rowsLoaded) {
-    const kept = group.ids.filter(id => pool.some(r => r.id === id));
+  if (rowsLoaded) {   // la sélection ne garde que les commandes encore libres
+    const kept = group.ids.filter(id => pool.some(r => r.id === id && r.lot == null));
     if (kept.length !== group.ids.length) { group.ids = kept; saveGroup(); }
   }
   if (deskDriver && !staff.some(x => x.nom === deskDriver)) deskDriver = '';
-  const ordered = pool;   // l'ordre reste celui de l'urgence ; le chiffre dans la case indique l'ordre de livraison
-  const late = pool.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
-  h += `<div class="dbar"><h2>Livreurs</h2>${driverTiles()}
-    <div class="dhint">${deskDriver ? `<b>${esc(deskDriver.split(' ')[0])}</b> choisi. Coche ses commandes dans l'ordre de livraison, puis « Envoyer ».` : 'Choisis un livreur, coche ses commandes, puis « Envoyer ».'}</div></div>`;
-  h += `<h2>À attribuer · ${pool.length}${late ? ' · ' + late + ' en retard' : ''}</h2>` + (pool.length
-    ? ordered.map(deskCard).join('')
-    : `<div class="card"><div class="muted">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules. Pour une commande hors GeoLoc : le + en haut à droite.</div></div>`);
+  if (deskStep === 'driver') return renderDeskDriver(pool);
+  $('hello').textContent = 'Commandes';
+  const free = pool.filter(r => r.lot == null), lots = lotsOf(pool);
+  const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
+  $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
+  let h = pendingCards();
+  h += free.length
+    ? `<div class="ngrid">${free.map(numTile).join('')}</div>
+       <div class="dhint">Touche les N° dans l'ordre de livraison. Appui long pour voir le détail.</div>`
+    : `<div class="card"><div class="muted">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div></div>`;
+  if (lots.length) {
+    h += `<h2>Tournées prêtes</h2>` + lots.map(l => `<div class="card lot">
+      <div class="lotTop"><b>Tournée ${l.n}</b><span class="muted">${l.items.map(numOf).join(' · ')}</span></div>
+      <div class="small" style="grid-template-columns:1fr 1fr 1.3fr">
+        <button data-a="lotUndo" data-v="${l.n}">Défaire</button>
+        <button data-a="lotAdd" data-v="${l.n}" class="${group.ids.length ? '' : 'disabled'}">+ Ajouter${group.ids.length ? ' ' + group.ids.length : ''}</button>
+        <button class="go" data-a="lotSend" data-v="${l.n}">Départ…</button></div></div>`).join('');
+  }
+  if (detailId) { const r = pool.find(x => x.id === detailId); if (r) h += detailSheet(r); else detailId = null; }
+  h += `<button class="ghost" style="width:100%;margin-top:26px;min-height:46px" data-a="toggleTours">${showTours ? 'Masquer' : 'Voir'} les tournées en cours (${new Set(active.filter(r => r.statut === 'attribuee').map(r => r.livreur)).size})</button>`;
+  if (!showTours) {
+    if (group.ids.length) h += '<div style="height:84px"></div>';
+    $('list').innerHTML = h; $('sendHost').innerHTML = sendBar(pool); return;
+  }
   h += `<h2>Tournées en cours</h2>`;
   const names = [...new Set([...active.map(r => r.livreur).filter(Boolean),
     ...staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)])].sort();
@@ -1323,16 +1389,23 @@ function renderDesk() {
 // ---- Barre d'envoi : apparaît dès qu'une commande est cochée ----
 function sendBar(pool) {
   const items = group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
-  if (!items.length) return '';
-  const nums = items.map(r => r.commande ? String(r.commande).replace(/^#/, '') : '?').join(', ');
-  const first = deskDriver ? deskDriver.split(' ')[0] : '';
-  const q = deskDriver ? quickTarget(deskDriver) : null;
-  const where = q ? (q.ajout ? 'ajout à sa tournée ' + q.tour : 'tournée ' + q.tour) : '';
+  if (!items.length || deskStep !== 'pick') return '';
   return `<div class="sendBar">
-    <div class="sbTx"><b>${items.length} cochée${items.length > 1 ? 's' : ''}</b><small>N° ${esc(nums)}${where ? ' · ' + where : ''}</small></div>
-    <button class="sbClear" data-a="clearSel" aria-label="Tout décocher">Vider</button>
-    <button class="sbGo" data-a="sendSel" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Envoyer à ' + esc(first) : 'Choisis un livreur'}</button>
+    <div class="sbTx"><b>${items.map(numOf).join(' → ')}</b><small>${plural(items.length, 'commande')} dans cet ordre</small></div>
+    <button class="sbClear" data-a="clearSel">Vider</button>
+    <button class="sbGo" data-a="tourValidate">Valider la tournée</button>
   </div>`;
+}
+let detailId = null;
+function detailSheet(r) {   // détail d'une commande (appui long sur son N°)
+  return `<div class="card detail" id="detailCard">
+    <div class="lotTop"><b>N° ${esc(numOf(r))}</b><button class="mini" data-a="detailClose">Fermer</button></div>
+    ${addrIssue(r) ? '<div class="err" style="margin-top:6px">Attention : problème de lecture de l\'adresse. Vérifie-la.</div>' : ''}
+    ${header(r, '')}
+    ${r.heure_prevue ? `<div class="muted" style="margin-top:6px">${orderKind(r) === 'differe' ? 'Différée · pour ' : 'Prévue à '}${esc(r.heure_prevue)}</div>` : ''}
+    ${badges(r)}
+    <div class="small" style="grid-template-columns:1fr 1fr"><button data-a="edit" data-id="${r.id}">Modifier</button><button data-a="del" data-id="${r.id}">Supprimer</button></div>
+    ${editForm(r)}</div>`;
 }
 
 // ---- Changer de livreur pour une tournée pas encore partie (ex. on pensait que Loïc rentrait en premier, c'est Asia) ----
@@ -1565,7 +1638,7 @@ applyTheme();
 // ================= Onglets =================
 let tab = localStorage.getItem('v2_tab') || 'home';
 function setTab(t) {
-  profileView = 'main';
+  profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null;
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'home' && me) loadStats().then(() => { if (tab === 'home') render(); }).catch(() => {});
   render(); window.scrollTo(0, 0);
@@ -2065,6 +2138,16 @@ function openPicker(anchor, options, selected, onPick) {
   const sel = box.querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'center' });
 }
 
+// ---- Appui long sur un N° (desk) : ouvre le détail de la commande ----
+let longPressed = false, lpTimer = null;
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest('.ntile'); if (!t) return;
+  lpTimer = setTimeout(() => { longPressed = true; detailId = t.dataset.id; render(); if (navigator.vibrate) navigator.vibrate(30);
+    const c = $('detailCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 480);
+});
+['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpTimer), true));
+document.addEventListener('contextmenu', e => { if (e.target.closest('.ntile')) e.preventDefault(); });
+
 // ================= Actions =================
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
@@ -2281,7 +2364,7 @@ document.addEventListener('click', async e => {
         break;
       }
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
-      case 'deskPick': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; if (deskDriver) deskShowAll = false; render(); break;
+      case 'deskPick': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; render(); break;
       case 'moveTour': {
         const from = b.dataset.v, tour = +b.dataset.t;
         const L = staff.filter(x => x.role === 'livreur' && x.nom !== from);
@@ -2290,8 +2373,47 @@ document.addEventListener('click', async e => {
         break;
       }
       case 'selOrd':
+        if (longPressed) { longPressed = false; break; }
         if (!it || it.statut !== 'a_attribuer') break;
         group.ids = group.ids.includes(id) ? group.ids.filter(x => x !== id) : [...group.ids, id]; saveGroup(); render(); break;
+      case 'tourValidate': deskStep = 'driver'; deskLot = null; detailId = null; render(); window.scrollTo(0, 0); break;
+      case 'deskBack': deskStep = 'pick'; deskLot = null; render(); break;
+      case 'deskAllDrv': deskAllDrivers = !deskAllDrivers; render(); break;
+      case 'toggleTours': showTours = !showTours; render(); break;
+      case 'detailClose': detailId = null; render(); break;
+      case 'tourSave': {
+        const ids = group.ids.filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer'));
+        if (!ids.length) break;
+        const lot = Math.max(0, ...rows.filter(r => r.lot != null).map(r => r.lot)) + 1;
+        b.disabled = true;
+        await Promise.all(ids.map((gid, i) => patch(gid, { lot, sac: i + 1 })));
+        group.ids = []; saveGroup(); deskStep = 'pick'; render(); toast('Tournée ' + lot + ' sauvegardée'); break;
+      }
+      case 'tourGo': {
+        const who = deskDriver; if (!who) break;
+        const pool = rows.filter(r => r.statut === 'a_attribuer');
+        const items = deskLot != null ? (lotsOf(pool).find(l => l.n === deskLot) || { items: [] }).items : group.ids.map(x => pool.find(r => r.id === x)).filter(Boolean);
+        if (!items.length) break;
+        const q = quickTarget(who), base = q.ajout ? nextSac(who, q.tour) - 1 : 0;
+        b.disabled = true; b.textContent = 'Envoi…';
+        await Promise.all(items.map((r, i) => patch(r.id, { livreur: who, tournee: q.tour, sac: base + i + 1, statut: 'attribuee', lot: null })));
+        if (deskLot == null) { group.ids = []; saveGroup(); }
+        deskStep = 'pick'; deskLot = null; render();
+        notifyDriver(who, q.tour, items.length, q.ajout);
+        toast(plural(items.length, 'commande') + ' → ' + who.split(' ')[0] + ' · tournée ' + q.tour); break;
+      }
+      case 'lotSend': deskLot = +b.dataset.v; deskStep = 'driver'; detailId = null; render(); window.scrollTo(0, 0); break;
+      case 'lotUndo': {
+        const n = +b.dataset.v;
+        await Promise.all(rows.filter(r => r.lot === n && r.statut === 'a_attribuer').map(r => patch(r.id, { lot: null, sac: null })));
+        render(); toast('Tournée ' + n + ' défaite'); break;
+      }
+      case 'lotAdd': {
+        const n = +b.dataset.v, ids = [...group.ids]; if (!ids.length) break;
+        const start = Math.max(0, ...rows.filter(r => r.lot === n).map(r => r.sac || 0));
+        await Promise.all(ids.map((gid, i) => patch(gid, { lot: n, sac: start + i + 1 })));
+        group.ids = []; saveGroup(); render(); toast(plural(ids.length, 'commande') + ' ajoutée' + (ids.length > 1 ? 's' : '') + ' à la tournée ' + n); break;
+      }
       case 'clearSel': group.ids = []; saveGroup(); render(); break;
       case 'sendSel': {
         const who = deskDriver, ids = group.ids.filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer'));
