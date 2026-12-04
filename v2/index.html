@@ -880,7 +880,7 @@ function editForm(it) {
         <option value="takeaway" ${it.canal === 'takeaway' ? 'selected' : ''}>Takeaway</option></select></div>
       <div></div></div>
     <label>Commentaire du client / note pour le livreur</label><input data-f="notes" value="${esc(it.notes)}" placeholder="ex. sonner chez le voisin">
-    ${me.role === 'livreur' ? `<label>N° de sac</label><input data-f="sac" inputmode="numeric" value="${esc(it.sac)}">` : ''}
+    ${me.role === 'livreur' ? `<label>Ordre dans la tournée</label><input data-f="sac" inputmode="numeric" value="${esc(it.sac)}">` : ''}
     <div class="small" style="grid-template-columns:1fr 1fr">
       <button data-a="del" data-id="${it.id}">Supprimer</button>
       <button data-a="saveEdit" data-id="${it.id}" class="ok">Enregistrer</button>
@@ -888,7 +888,7 @@ function editForm(it) {
 }
 function pendingCards() {
   return pending.map(p => p.state === 'loading'
-    ? `<div class="card"><div class="loading"><div class="spin"></div><div>Lecture du ticket…${p.slot && p.slot.sac ? ` <span class="muted">· sac ${p.slot.sac}</span>` : ''}</div></div></div>`
+    ? `<div class="card"><div class="loading"><div class="spin"></div><div>Lecture du ticket…${p.slot && p.slot.sac ? ` <span class="muted">· ${ordFem(p.slot.sac)} commande</span>` : ''}</div></div></div>`
     : `<div class="card low"><div class="err">${esc(p.error || 'Erreur')}</div>
         <div class="small" style="grid-template-columns:1fr 1fr 1fr">
           ${photos[p.lid] ? `<button data-a="retry" data-lid="${p.lid}">Réessayer</button>` : '<span></span>'}
@@ -961,14 +961,14 @@ function checkPayModal(cur, todo, inTour) {
   const key = 'v2_pay_' + ymd(soireeNow()) + '_T' + cur + '_' + all;
   if (localStorage.getItem(key)) return;
   if (['tipModal', 'kmModal', 'payModal', 'newModal', 'fbModal'].some(id => !$(id).classList.contains('hidden'))) return;
-  const sacs = l => l.map(r => 'sac ' + esc(r.sac ?? '?')).join(', ');
+  const sacs = l => l.map(r => r.commande ? 'n° ' + esc(String(r.commande).replace(/^#/, '')) : esc(ordFem(r.sac))).join(', ');
   const ICARD = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h4"/></svg>';
   const ICASH = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>';
   let h = `<div class="eyebrow">Avant de partir · tournée ${cur}</div>
     <div class="name" id="payTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:8px">Vérifie que tu as tout</div><div style="margin-top:10px">`;
   if (cb.length) h += `<div class="payItem"><span class="ic cb">${ICARD}</span><div><b>As-tu le terminal Bancontact ?</b>
     <div class="muted">${cb.length} commande${cb.length > 1 ? 's' : ''} à payer par carte (${sacs(cb)}).</div></div></div>`;
-  cash.forEach(r => h += `<div class="payItem"><span class="ic cash">${ICASH}</span><div><b>Espèces · sac ${esc(r.sac ?? '?')}</b>
+  cash.forEach(r => h += `<div class="payItem"><span class="ic cash">${ICASH}</span><div><b>Espèces · ${r.commande ? 'commande ' + esc(String(r.commande).replace(/^#/, '')) : esc(ordFem(r.sac)) + ' commande'}</b>
     <div class="muted">${changeInfo(r)}</div></div></div>`);
   h += `</div><button class="primary" style="margin-top:12px" data-a="payOk" data-k="${key}">C'est bon, j'ai tout</button>`;
   $('payBody').innerHTML = h;
@@ -989,9 +989,9 @@ function tourProgress(cur, inTour, who) {   // who : nom du livreur (vue desk), 
     const st = r.statut === 'livree' ? 'done' : i === nextIdx ? 'curr' : '';
     // dans la bulle : le numéro de commande (sinon le n° du sac) ; bulle pleine = commande livrée
     const num = String(r.commande || '').replace(/^#/, '').trim() || String(r.sac ?? i + 1);
-    return `<div class="pstep ${st}"><div class="pdot${num.length > 2 ? ' long' : ''}">${esc(num)}</div><small>Sac ${esc(r.sac ?? i + 1)}</small></div>`;
+    return `<div class="pstep ${st}"><div class="pdot${num.length > 2 ? ' long' : ''}">${esc(num)}</div><small>${esc(ordFem(r.sac ?? i + 1))}</small></div>`;
   };
-  const label = nDone === total ? 'Tous les sacs sont livrés' : `Sac ${esc(list[nextIdx].sac ?? nextIdx + 1)} en cours · ${nDone} sur ${total} livré${nDone > 1 ? 's' : ''}`;
+  const label = nDone === total ? 'Toutes les commandes sont livrées' : `${esc(ordFem(list[nextIdx].sac ?? nextIdx + 1))} commande en cours · ${nDone} sur ${total} livrée${nDone > 1 ? 's' : ''}`;
   const track = `<div class="ptrack">`;
   if (who) return `<div class="progDesk"><div class="muted">${label}</div>${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
       ${list.map(node).join('')}
@@ -1016,10 +1016,10 @@ function driverCard(it, i = 0, list = [it]) {
   const noAddr = addr ? '' : 'disabled', noTel = tel ? '' : 'disabled';
   // flèches pour changer l'ordre des sacs (seulement s'il y a plusieurs sacs à livrer)
   const arrows = list.length > 1 ? `<div class="ord">
-      <button class="mini arrow ${i ? '' : 'disabled'}" data-a="drvSwap" data-id="${it.id}" data-d="-1" aria-label="Monter ce sac">${ICON_UP}</button>
-      <button class="mini arrow ${i < list.length - 1 ? '' : 'disabled'}" data-a="drvSwap" data-id="${it.id}" data-d="1" aria-label="Descendre ce sac">${ICON_DN}</button></div>` : '';
+      <button class="mini arrow ${i ? '' : 'disabled'}" data-a="drvSwap" data-id="${it.id}" data-d="-1" aria-label="Monter cette commande">${ICON_UP}</button>
+      <button class="mini arrow ${i < list.length - 1 ? '' : 'disabled'}" data-a="drvSwap" data-id="${it.id}" data-d="1" aria-label="Descendre cette commande">${ICON_DN}</button></div>` : '';
   return `<div class="card">
-    ${header(it, `<div class="numcol"><div class="num"><small>Sac</small><b>${esc(it.sac ?? '?')}</b></div>${arrows}</div>`)}
+    ${header(it, `<div class="numcol"><div class="num"><small>Ordre</small><b>${esc(it.sac ?? '?')}</b></div>${arrows}</div>`)}
     ${badges(it)}
     ${navButtons(addr, '')}
     <div class="grid" style="margin-top:8px">
@@ -1074,14 +1074,14 @@ function renderDriver() {
   }
   if (later.length && !back) {
     const nt = Math.min(...later.map(r => r.tournee || 0)), n = later.filter(r => (r.tournee || 0) === nt).length;
-    h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} sac${n > 1 ? 's' : ''} t'attendent au shop. Elle s'affichera quand tu appuieras sur « Je rentre au shop ».</div></div>`;
+    h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera quand tu appuieras sur « Je rentre au shop ».</div></div>`;
   }
   if (cur === null && !back && !pending.length) {
     h += `<div class="card"><div class="muted">Aucune livraison pour toi. Ta tournée apparaît ici dès que la desk te l'envoie, ou ajoute un ticket avec le + en haut à droite.</div></div>`;
   }
   if (done.length) {
     h += `<h2>Livrées</h2><div class="doneList">` + done.map(it => `<div class="card"><div class="top">
-      <div class="who"><div class="name">${esc(it.nom || 'Client')}</div><div class="muted">Sac ${esc(it.sac ?? '?')} · ${esc(shortAddress(it))}</div></div>
+      <div class="who"><div class="name">${esc(it.nom || 'Client')}</div><div class="muted">${esc(ordFem(it.sac))} commande · ${esc(shortAddress(it))}</div></div>
       <button class="ghost" style="min-height:40px" data-a="undo" data-id="${it.id}">Annuler</button></div></div>`).join('') + `</div>`;
   }
   $('list').innerHTML = h;
@@ -1127,7 +1127,7 @@ function deskCard(it) {
   if (!it.rue) warn.push('adresse manquante');
   const first = deskDriver ? deskDriver.split(' ')[0] : '';
   const btn = gi >= 0
-    ? `<button class="go" disabled>Sac ${groupBase() + gi + 1}<br>tournée groupée</button>`
+    ? `<button class="go" disabled>${ordFem(groupBase() + gi + 1)} de la<br>tournée groupée</button>`
     : deskDriver
       ? `<button class="go" data-a="give" data-id="${it.id}" data-v="${esc(deskDriver)}">Donner à<br>${esc(first)}</button>`
       : `<button class="go" disabled>Choisis un<br>livreur en haut</button>`;
@@ -1175,7 +1175,7 @@ function driverTiles() {
     if (isReturning(rec)) return { k: 1, t: (rec.retour_eta || ''), txt: 'Rentre ' + hhmm(rec.retour_eta), c: '' };
     if (cur === null) return { k: 0, t: '', txt: 'Disponible', c: 'free' };
     const q = quickTarget(n), left = tourRows(n, cur).filter(r => r.statut === 'attribuee').length;
-    if (q.ajout && q.tour === cur) return { k: 0, t: '', txt: 'Au shop · ' + left + ' sac' + (left > 1 ? 's' : ''), c: 'free' };
+    if (q.ajout && q.tour === cur) return { k: 0, t: '', txt: 'Au shop · ' + left + ' cde' + (left > 1 ? 's' : ''), c: 'free' };
     return { k: 2, t: '', txt: 'En route · ' + left, c: 'busy' };
   };
   // disponibles d'abord, puis ceux qui rentrent (le plus proche en premier), puis ceux en route
@@ -1202,7 +1202,7 @@ function groupBox(pool) {
   const busy = target === null && group.livreur && !isReturning(staffRec(group.livreur)) ? currentTour(group.livreur) : null;
   return `<div class="card group">
     <div class="name">${target !== null ? esc(first) + ' · ajout à la tournée ' + target : 'Prochaine tournée' + (nextT ? ' · ' + esc(first) + ' tournée ' + nextT : '')}</div>
-    <div class="muted">Ajoute les commandes dans l'ordre des sacs (1, 2, 3…), choisis le livreur, puis envoie la tournée d'un coup. Tu peux la préparer pendant qu'il est encore en route.</div>
+    <div class="muted">Ajoute les commandes dans l'ordre de livraison (1, 2, 3…), choisis le livreur, puis envoie la tournée d'un coup. Tu peux la préparer pendant qu'il est encore en route.</div>
     <label>Livreur</label>
     <button class="picker" data-a="pickGroupDriver">${group.livreur ? `<span>${esc(group.livreur)}</span>` : '<span class="ph">Choisir…</span>'}${CHEV}</button>
     ${open.length ? `<label>Où mettre ces commandes ?</label>
@@ -1211,12 +1211,12 @@ function groupBox(pool) {
         ${open.map(t => `<button data-a="gTarget" data-v="${t}" class="${target === t ? 'on' : ''}">Ajouter à la tournée ${t}</button>`).join('')}
       </div>` : ''}
     ${busy !== null ? `<div class="muted" style="margin-top:6px">${esc(first)} est encore en tournée ${busy} : il verra celle-ci quand il rentrera au shop.</div>` : ''}
-    ${target !== null ? `<div class="muted" style="margin-top:6px">Les sacs déjà envoyés gardent leur numéro (1 à ${base}). Tu pourras changer l'ordre ensuite dans « Livreurs ».</div>` : ''}
-    ${items.length ? items.map((r, i) => `<div class="line"><div class="who"><b>Sac ${base + i + 1}</b> · ${esc(r.nom || 'Client')} · ${esc(shortAddress(r))}</div>${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ""))}</span>` : ''}
+    ${target !== null ? `<div class="muted" style="margin-top:6px">Les commandes déjà envoyées gardent leur place (1 à ${base}). Tu pourras changer l'ordre ensuite dans « Livreurs ».</div>` : ''}
+    ${items.length ? items.map((r, i) => `<div class="line"><div class="who"><b>${ordFem(base + i + 1)}</b> · ${esc(r.nom || 'Client')} · ${esc(shortAddress(r))}</div>${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ""))}</span>` : ''}
         <div class="acts"><button class="mini arrow ${i ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="-1" aria-label="Monter">${ICON_UP}</button><button class="mini arrow ${i < items.length - 1 ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="1" aria-label="Descendre">${ICON_DN}</button></div></div>`).join('')
       : '<div class="muted" style="margin-top:10px">Aucune commande dans la tournée. Touche « Ajouter à la tournée » sur les tickets ci-dessous.</div>'}
     <button class="primary" style="margin-top:12px;min-height:56px" data-a="sendGroup" ${group.livreur && items.length ? '' : 'disabled'}>
-      ${items.length ? (target !== null ? `Ajouter ${items.length} sac${items.length > 1 ? 's' : ''} à la tournée ${target}` : `Envoyer la tournée (${items.length} sac${items.length > 1 ? 's' : ''})${first ? ' à ' + esc(first) : ''}`) : 'Envoyer la tournée'}</button>
+      ${items.length ? (target !== null ? `Ajouter ${items.length} commande${items.length > 1 ? 's' : ''} à la tournée ${target}` : `Envoyer la tournée (${items.length} commande${items.length > 1 ? 's' : ''})${first ? ' à ' + esc(first) : ''}`) : 'Envoyer la tournée'}</button>
     ${items.length ? '<div class="small" style="grid-template-columns:1fr"><button data-a="clearGroup">Vider la tournée</button></div>' : ''}
   </div>`;
 }
@@ -1264,7 +1264,7 @@ function renderDesk() {
     return `<div class="card"><div class="name">${esc(n)}</div><div style="margin-top:2px">${status}</div>
       ${prog}
       ${list.map(r => `<div class="line">
-        <div class="who"><b>T${esc(r.tournee ?? '?')} · Sac ${esc(r.sac ?? '?')}</b> · ${esc(shortAddress(r))}</div>
+        <div class="who"><b>T${esc(r.tournee ?? '?')} · ${esc(ordFem(r.sac))}</b> · ${esc(shortAddress(r))}</div>
         ${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ""))}</span>` : ''}
         <span class="st st-${r.statut}">${r.statut === 'livree' ? 'Livré' : ((r.tournee || 0) > cur || ret ? 'Prête' : 'En route')}</span>
         ${r.statut === 'attribuee' ? `<div class="acts">
@@ -1505,7 +1505,7 @@ function updateTabbar() {
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const back = desk ? staff.filter(x => x.role === 'livreur' && isReturning(x)).length : 0;
   $('teamBadge').textContent = back; $('teamBadge').classList.toggle('hidden', !back || tab === 'team');
-  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : 'Livraisons';
+  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : 'Commandes';
   let n = 0;
   if (me.role === 'livreur') { const c = currentTour(me.nom); n = c === null ? 0 : tourRows(me.nom, c).filter(r => r.statut === 'attribuee').length; }
   if (me.role === 'desk') n = rows.filter(r => r.statut === 'a_attribuer').length;
@@ -1523,8 +1523,8 @@ function nowCardDriver() {
   if (back) return `<div class="card now" data-key="now-back"><span class="eyebrow light">En ce moment</span>
     <div class="big">Retour au shop · arrivée ${hhmm(rec.retour_eta)}</div><div class="muted" style="margin-top:4px">La desk est prévenue.</div>${go('Voir')}</div>`;
   if (todo.length) return `<div class="card now" data-key="now-todo-${cur}"><span class="eyebrow light">En ce moment</span>
-    <div class="big">Tournée ${cur} · ${todo.length} sac${todo.length > 1 ? 's' : ''} à livrer</div>
-    <div class="muted" style="margin-top:4px">${done.length ? done.length + ' déjà livré' + (done.length > 1 ? 's' : '') + '. ' : ''}Prochain : ${esc(shortAddress(todo.sort((a, b) => (a.sac || 99) - (b.sac || 99))[0]))}</div>${go('Voir mes livraisons')}</div>`;
+    <div class="big">Tournée ${cur} · ${todo.length} commande${todo.length > 1 ? 's' : ''} à livrer</div>
+    <div class="muted" style="margin-top:4px">${done.length ? done.length + ' déjà livré' + (done.length > 1 ? 's' : '') + '. ' : ''}Prochain : ${esc(shortAddress(todo.sort((a, b) => (a.sac || 99) - (b.sac || 99))[0]))}</div>${go('Voir mes commandes')}</div>`;
   if (cur !== null && done.length) return `<div class="card now" data-key="now-fin-${cur}"><span class="eyebrow light">En ce moment</span>
     <div class="big">Tournée ${cur} terminée</div><div class="muted" style="margin-top:4px">Avant de démarrer, appuie sur « Je rentre au shop » pour prévenir la desk.</div>${go('Je rentre au shop')}</div>`;
   if (later.length) return `<div class="card now" data-key="now-later"><span class="eyebrow light">En ce moment</span>
@@ -1533,6 +1533,7 @@ function nowCardDriver() {
     <div class="big">Pas de tournée en cours</div><div class="muted" style="margin-top:4px">Ta tournée apparaît dès que la desk te l'envoie. Tu recevras une notification.</div></div>`;
 }
 // ---- Accueil = tableau de bord : un récap de tout ce qui se passe dans les autres onglets ----
+const ordFem = n => n == null || n === '' ? '?' : (+n === 1 ? '1re' : n + 'e');   // place dans la tournée : 1re, 2e, 3e…
 const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
 function serviceRows() {   // livraisons faites depuis le début du service en cours (midi ou soir)
   const t0 = shiftStart();
@@ -1555,7 +1556,7 @@ function returnsCard() {   // prochains livreurs de retour au shop (heure annonc
   if (!L.length) return '';
   return `<h2>Prochains retours au shop</h2><div class="card" data-key="dash-ret" style="padding-top:6px;padding-bottom:6px">${L.map(x => {
     const m = Math.round((x.t - Date.now()) / 60000);
-    return `<div class="line"><div class="who"><b>${esc(x.n.split(' ')[0])}</b> <span class="muted">· ${x.ret ? 'rentre' : plural(x.left, 'sac') + ' à livrer'}</span></div>
+    return `<div class="line"><div class="who"><b>${esc(x.n.split(' ')[0])}</b> <span class="muted">· ${x.ret ? 'rentre' : plural(x.left, 'commande') + ' à livrer'}</span></div>
       <span class="st st-attribuee">${x.ret ? '' : '~'}${hhmm(new Date(x.t).toISOString())}${m > 0 ? ' · ' + m + ' min' : ''}</span></div>`;
   }).join('')}</div>`;
 }
@@ -1572,7 +1573,7 @@ function dashDesk() {
     <button class="primary" data-a="goTab" data-v="work">${pool.length ? 'Attribuer les commandes' : 'Voir les livraisons'}</button></div>`;
   h += `<div class="tiles">
     ${tileH('À attribuer', pool.length, late ? late + ' en retard' : 'à l\'heure', ['goTab', 'work'])}
-    ${tileH('En route', onRoad, plural(onRoad, 'sac'), ['goTab', 'team'])}
+    ${tileH('En route', onRoad, plural(onRoad, 'commande'), ['goTab', 'team'])}
     ${tileH('Livreurs', working, 'en service', ['goTab', 'work'])}
     ${tileH('Livrées', done.length, 'ce service · ' + plural(tours, 'tournée'))}
   </div>`;
@@ -1601,7 +1602,7 @@ function dashAdmin() {
   let h = `<div class="card now" data-key="now-admin"><span class="eyebrow light">Équipe</span><div class="big">${plural(L.length, 'livreur')} · ${D} desk${D > 1 ? 's' : ''}</div>
     <div class="muted" style="margin-top:4px">${working} en service en ce moment (${shiftName()}).</div>
     <button class="primary" data-a="goTab" data-v="work">Gérer les profils</button></div>`;
-  h += `<div class="tiles">${tileH('En service', working, 'livreurs')}${tileH('À attribuer', pool)}${tileH('En route', onRoad, 'sacs')}${tileH('Livrées', done, 'ce service')}</div>`;
+  h += `<div class="tiles">${tileH('En service', working, 'livreurs')}${tileH('À attribuer', pool)}${tileH('En route', onRoad, 'commandes')}${tileH('Livrées', done, 'ce service')}</div>`;
   return h + returnsCard() + weekLine();
 }
 function renderHome() {
@@ -1646,7 +1647,7 @@ function renderHistory() {
     const list = by[day].sort((a, b) => a.livree_at < b.livree_at ? 1 : -1);
     h += `<h2>${dayLabel(day)} · ${list.length} livraison${list.length > 1 ? 's' : ''}</h2><div class="card" data-key="h-${day}" style="padding-top:6px;padding-bottom:6px">` +
       list.map(r => `<div class="line">
-        <div class="who"><b>${hhmm(r.livree_at)}</b> · T${esc(r.tournee ?? '?')}${r.sac ? ' · Sac ' + esc(r.sac) : ''}${solo ? '' : ' · ' + esc(r.livreur.split(' ')[0])}
+        <div class="who"><b>${hhmm(r.livree_at)}</b> · T${esc(r.tournee ?? '?')}${r.sac ? ' · ' + esc(ordFem(r.sac)) : ''}${solo ? '' : ' · ' + esc(r.livreur.split(' ')[0])}
           <div class="muted">${esc(r.ville || 'Commune inconnue')} · ${payShort(r.paiement)}${r.canal === 'takeaway' ? ' · Takeaway' : ''}</div></div>
         ${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ''))}</span>` : ''}
       </div>`).join('') + `</div>`;
@@ -1664,9 +1665,9 @@ function driverState(n) {
   const queued = rows.filter(r => r.livreur === n && r.statut === 'attribuee' && cur !== null && (r.tournee || 0) > cur).length;
   let group, sortKey, label;
   if (returning) { group = 0; sortKey = Date.parse(rec.retour_eta); label = 'Rentre au shop'; }
-  else if (total && !left) { group = 1; sortKey = 0; label = 'Tous les sacs livrés · va rentrer'; }
-  else if (total && done) { group = 2; sortKey = left * 100 - done / total; label = `En tournée · ${left} sac${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}`; }
-  else if (total) { group = 3; sortKey = total; label = `Premier sac en cours · ${total} sac${total > 1 ? 's' : ''}`; }
+  else if (total && !left) { group = 1; sortKey = 0; label = 'Toutes les commandes livrées · va rentrer'; }
+  else if (total && done) { group = 2; sortKey = left * 100 - done / total; label = `En tournée · ${left} commande${left > 1 ? 's' : ''} restante${left > 1 ? 's' : ''}`; }
+  else if (total) { group = 3; sortKey = total; label = `Première commande en cours · ${total} commande${total > 1 ? 's' : ''}`; }
   else return null;
   const est = !returning && hasEstimate(rec) ? Date.parse(rec.est_eta) : null;
   if (est && group > 0) sortKey = est;   // estimation dispo : c'est elle qui décide de l'ordre
@@ -1687,7 +1688,7 @@ function renderTeam() {
     return a.group - b.group || a.sortKey - b.sortKey;
   });
   $('count').textContent = list.length ? `${list.length} livreur${list.length > 1 ? 's' : ''} en tournée · le prochain de retour en premier` : 'Aucun livreur en tournée';
-  if (!list.length) { $('list').innerHTML = '<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée pour l\'instant. Prépare une tournée dans l\'onglet Livraisons.</div></div>'; return; }
+  if (!list.length) { $('list').innerHTML = '<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée pour l\'instant. Prépare une tournée dans l\'onglet Commandes.</div></div>'; return; }
   let h = '';
   list.forEach((d, i) => {
     const m = d.returning ? minsLeft(d.rec.retour_eta) : null;
@@ -1700,7 +1701,7 @@ function renderTeam() {
         <div class="who"><div class="name">${esc(d.n)}</div><div class="muted">${d.returning ? 'Rentre au shop' + (d.total ? ` · tournée ${d.cur} prête au shop` : '') : `Tournée ${d.cur} · ${d.label}${d.queued ? ' · <b>tournée suivante prête</b>' : ''}`}</div></div>
         ${top}</div>
       ${d.returning ? '' : tourProgress(d.cur, d.inTour, d.n)}
-      ${d.est ? `<div class="estNote">Estimation : position du livreur → sacs restants → shop, mise à jour ${agoLabel(d.rec.est_at)}.</div>` : ''}
+      ${d.est ? `<div class="estNote">Estimation : position du livreur → commandes restantes → shop, mise à jour ${agoLabel(d.rec.est_at)}.</div>` : ''}
       ${i === 0 ? `<div class="nextTag">${d.returning ? 'Prochain à revenir au shop' : 'Le plus proche d\'avoir fini'}</div>` : ''}
     </div>`;
   });
@@ -1860,7 +1861,7 @@ function renderInner() {
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
   if (tab === 'team') { if (me.role === 'desk') return renderTeam(); tab = 'home'; return renderHome(); }
-  $('hello').textContent = me.role === 'admin' ? 'Gestion' : 'Livraisons';
+  $('hello').textContent = me.role === 'admin' ? 'Gestion' : 'Commandes';
   me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
 }
 
@@ -1951,7 +1952,7 @@ function checkNewTour() {
   const mine = rows.filter(r => r.livreur === me.nom && r.statut === 'attribuee').map(r => r.id);
   if (knownMine) {
     const fresh = mine.filter(id => !knownMine.has(id) && !rows.find(r => r.id === id && r.cree_par === me.nom));
-    if (fresh.length) { toast(fresh.length > 1 ? fresh.length + ' nouveaux sacs pour toi' : 'Nouveau sac pour toi'); if (navigator.vibrate) navigator.vibrate([120, 60, 120]); }
+    if (fresh.length) { toast(fresh.length > 1 ? fresh.length + ' nouvelles commandes pour toi' : 'Nouvelle commande pour toi'); if (navigator.vibrate) navigator.vibrate([120, 60, 120]); }
   }
   knownMine = new Set(mine);
 }
@@ -2201,7 +2202,7 @@ document.addEventListener('click', async e => {
         await Promise.all(ids.map((gid, i) => patch(gid, { livreur: who, tournee: tour, sac: base + i + 1, statut: 'attribuee' })));
         group = { livreur: '', ids: [], target: null }; saveGroup(); render();
         notifyDriver(who, tour, ids.length, target !== null);
-        toast(target !== null ? ids.length + ' sac' + (ids.length > 1 ? 's' : '') + ' ajouté' + (ids.length > 1 ? 's' : '') + ' à la tournée ' + tour : 'Tournée ' + tour + ' envoyée à ' + who.split(' ')[0]);
+        toast(target !== null ? ids.length + ' commande' + (ids.length > 1 ? 's' : '') + ' ajoutée' + (ids.length > 1 ? 's' : '') + ' à la tournée ' + tour : 'Tournée ' + tour + ' envoyée à ' + who.split(' ')[0]);
         break;
       }
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
@@ -2219,7 +2220,7 @@ document.addEventListener('click', async e => {
         await patch(id, { livreur: who, tournee: q.tour, sac, statut: 'attribuee' });
         group.ids = group.ids.filter(x => x !== id); saveGroup(); render();
         notifyDriver(who, q.tour, 1, q.ajout);
-        toast((it.commande ? 'Commande ' + String(it.commande).replace(/^#/, '') : 'Commande') + ' → ' + who.split(' ')[0] + ' · tournée ' + q.tour + ', sac ' + sac);
+        toast((it.commande ? 'Commande ' + String(it.commande).replace(/^#/, '') : 'Commande') + ' → ' + who.split(' ')[0] + ' · tournée ' + q.tour + ', ' + ordFem(sac));
         break;
       }
     }
@@ -2307,9 +2308,9 @@ const TIPS = {
   desk: { key: 'v2_tip_desk', html: `
     <div class="eyebrow">Astuce · plus d'efficacité</div>
     <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Prépare la tournée avant le retour du livreur</div>
-    <div class="tipShot"><img src="logos/astuce-desk.svg?v=1" alt="Une tournée de 3 sacs prête au shop pendant que le livreur revient"></div>
-    <p class="tipText">Pas besoin d'attendre qu'un livreur soit rentré : <b>prépare déjà sa prochaine tournée</b> (ajoute les commandes dans l'ordre des sacs, choisis-le) et <b>envoie-la</b>.</p>
-    <p class="tipText muted">Il reçoit une notification, et la tournée s'affiche dès qu'il appuie sur « Je rentre au shop ». Quand il arrive, les sacs sont prêts : il repart tout de suite.</p>` }
+    <div class="tipShot"><img src="logos/astuce-desk.svg?v=1" alt="Une tournée de 3 commandes prête au shop pendant que le livreur revient"></div>
+    <p class="tipText">Pas besoin d'attendre qu'un livreur soit rentré : <b>prépare déjà sa prochaine tournée</b> (ajoute les commandes dans l'ordre de livraison, choisis-le) et <b>envoie-la</b>.</p>
+    <p class="tipText muted">Il reçoit une notification, et la tournée s'affiche dès qu'il appuie sur « Je rentre au shop ». Quand il arrive, les commandes sont prêtes : il repart tout de suite.</p>` }
 };
 let tipRole = null;
 function openTip(role) {
