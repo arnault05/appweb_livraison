@@ -13,7 +13,7 @@
   // thème choisi dans Profil : 'auto' (suit l'iPhone), 'light' ou 'dark'
   (function () { var t = localStorage.getItem('v2_theme') || 'auto'; if (t !== 'auto') document.documentElement.dataset.theme = t; })();
 </script>
-<link rel="apple-touch-icon" href="../icon-180.png?v=7">
+<link rel="apple-touch-icon" href="../icon-180.png?v=8">
 <title>Sushi Drive</title>
 <style>
   /* ===== DA dans l'esprit Sushi Shop : blanc, noir, taupe, crème et or, typo géométrique fine =====
@@ -2143,7 +2143,7 @@ function showInstallBtns() { document.querySelectorAll('.installBtn').forEach(b 
 function installCard() {
   if (!canInstall() || localStorage.getItem('v2_install_skip')) return '';
   return `<div class="card" data-key="install" style="display:flex;gap:14px;align-items:center">
-    <img src="../icon-180.png?v=7" alt="" width="54" height="54" style="border-radius:14px;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.12)">
+    <img src="../icon-180.png?v=8" alt="" width="54" height="54" style="border-radius:14px;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.12)">
     <div style="flex:1;min-width:0"><div class="name" style="font-size:17px">Installe Sushi Drive sur ton téléphone</div>
       <div class="muted" style="font-size:14px;margin-top:2px">Une icône sur l'écran d'accueil, plein écran et notifications.</div>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" style="min-height:42px;flex:1" data-a="install">Installer</button>
@@ -2159,7 +2159,7 @@ async function doInstall() {
   const share = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
   const plus = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
   $('instBody').innerHTML = `<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px">
-      <img src="../icon-180.png?v=7" alt="" width="46" height="46" style="border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.12)">
+      <img src="../icon-180.png?v=8" alt="" width="46" height="46" style="border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.12)">
       <div><div class="name" style="font-size:20px">Installer Sushi Drive</div><div class="muted" style="font-size:14px">3 touches, une seule fois</div></div></div>
     ${safari ? '' : `<div class="muted" style="background:var(--warn-bg);color:var(--warn);padding:10px 12px;border-radius:12px;margin:8px 0;font-size:14px">Sur iPhone, l'installation marche seulement dans <b>Safari</b>. Copie le lien et ouvre-le dans Safari.</div>`}
     <div class="inst"><span class="n">1</span><span>Touche <span class="k">${share} Partager</span> dans la barre de Safari${safari ? ', juste en dessous' : ''}</span></div>
