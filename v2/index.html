@@ -1131,29 +1131,6 @@ function changeInfo(r) {   // « paie avec 50 » + montant 30,40 -> 19,60 € à
   if (billet) return `Le client paie avec ${money(billet)}${total ? ' pour ' + money(total) : ''}.`;
   return 'Prends un peu de monnaie avec toi.';
 }
-function checkPayModal(cur, todo, inTour) {
-  if (cur === null || !todo.length) return;
-  const cb = todo.filter(r => r.paiement === 'cb'), cash = todo.filter(r => r.paiement === 'especes');
-  if (!cb.length && !cash.length) return;
-  // clé = toutes les commandes CB/espèces de la tournée (livrées ou non) : ne revient pas après un « Livré »,
-  // mais revient si la desk ajoute une nouvelle commande CB/espèces à la tournée
-  const all = inTour.filter(r => r.paiement === 'cb' || r.paiement === 'especes').map(r => r.id.slice(0, 8)).sort().join('');
-  const key = 'v2_pay_' + ymd(soireeNow()) + '_T' + cur + '_' + all;
-  if (localStorage.getItem(key)) return;
-  if (['tipModal', 'kmModal', 'payModal', 'newModal', 'fbModal'].some(id => !$(id).classList.contains('hidden'))) return;
-  const sacs = l => l.map(r => r.commande ? 'n° ' + esc(String(r.commande).replace(/^#/, '')) : esc(ordFem(r.sac))).join(', ');
-  const ICARD = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h4"/></svg>';
-  const ICASH = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>';
-  let h = `<div class="eyebrow">Avant de partir · tournée ${cur}</div>
-    <div class="name" id="payTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:8px">Vérifie que tu as tout</div><div style="margin-top:10px">`;
-  if (cb.length) h += `<div class="payItem"><span class="ic cb">${ICARD}</span><div><b>As-tu le terminal Bancontact ?</b>
-    <div class="muted">${cb.length} commande${cb.length > 1 ? 's' : ''} à payer par carte (${sacs(cb)}).</div></div></div>`;
-  cash.forEach(r => h += `<div class="payItem"><span class="ic cash">${ICASH}</span><div><b>Espèces · ${r.commande ? 'commande ' + esc(String(r.commande).replace(/^#/, '')) : esc(ordFem(r.sac)) + ' commande'}</b>
-    <div class="muted">${changeInfo(r)}</div></div></div>`);
-  h += `</div><button class="primary" style="margin-top:12px" data-a="payOk" data-k="${key}">C'est bon, j'ai tout</button>`;
-  $('payBody').innerHTML = h;
-  $('payModal').classList.remove('hidden', 'closing');
-}
 
 // ---- Frise de progression de la tournée (sacs 1, 2, 3… puis retour au shop) ----
 let progPrev = {};    // largeur précédente de la ligne, pour l'animer quand un sac est livré
@@ -1270,7 +1247,6 @@ function renderDriver() {
     if (todo.length) h += `<h2>Tournée ${cur} · t'attend au shop</h2>`;
   }
   if (cur !== null && !back && (todo.length || done.length)) h += tourProgress(cur, inTour, me.nom);   // version compacte (le titre « Tournée N » est déjà en haut)
-  if (!back && tab === 'work') setTimeout(() => checkPayModal(cur, todo, inTour), 400);
   if (todo.length) {
     h += focusCard(todo[0]);
     if (todo.length > 1) h += `<h2>Ensuite</h2><div class="card nextList">${todo.slice(1).map(nextRow).join('')}</div>`;
