@@ -975,6 +975,35 @@ async function announceReturn(min) {
 }
 let homeError = false;
 
+// ---- Arrivée au shop détectée par la position ----
+// La position est comparée sur le téléphone à celle du shop puis oubliée : rien n'est envoyé ni enregistré sur le serveur.
+const ARRIVE_M = 300;            // à moins de 300 m du shop = arrivé
+const SHOP_HERE_KEY = 'v2_shop_here';   // position du shop apprise quand un livreur touche « Déjà au shop ? »
+const distM = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const getPos = (maxAge = 20000) => new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
+  p => res({ lat: p.coords.latitude, lon: p.coords.longitude }), rej, { enableHighAccuracy: true, timeout: 10000, maximumAge: maxAge }));
+async function markArrived(auto) {
+  const clear = { retour_eta: null, retour_min: null, retour_at: null };
+  await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: clear });
+  Object.assign(staffRec(me.nom) || {}, clear); render(); window.scrollTo(0, 0);
+  toast(auto ? 'Arrivé au shop : la desk est prévenue' : 'Bien arrivé');
+}
+let arriveBusy = false, arriveAt = 0;
+async function checkArrival(force) {
+  if (!me || me.role !== 'livreur' || arriveBusy || !navigator.geolocation) return;
+  if (!isReturning(staffRec(me.nom))) return;
+  if (!force && Date.now() - arriveAt < 20000) return;   // au plus toutes les 20 s
+  arriveBusy = true; arriveAt = Date.now();
+  try {
+    const pos = await getPos();
+    const here = JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null');
+    const near = [here, await shopCoords().catch(() => null)].some(s => s && distM(pos, s) <= ARRIVE_M);
+    if (near && isReturning(staffRec(me.nom))) await markArrived(true);
+  } catch (e) { /* position refusée ou indisponible : le livreur peut toucher « Déjà au shop ? » */ }
+  arriveBusy = false;
+}
+
 async function readTicket(lid) {
   const p = pending.find(x => x.lid === lid); if (!p) return;
   p.state = 'loading'; p.error = null; render();
@@ -1242,14 +1271,13 @@ function renderDriver() {
     h += `<div class="card home">
       <div class="name">Retour au shop</div>
       <div class="eta">Arrivée ${hhmm(rec.retour_eta)}</div>
-      <div class="muted">${m > 0 ? 'dans ' + m + ' min · ' : ''}La desk est prévenue.</div>
+      <div class="muted">${m > 0 ? 'dans ' + m + ' min · ' : ''}La desk est prévenue. Ton arrivée au shop est détectée toute seule.</div>
       ${shopBtn}
-      <button class="primary" style="margin-top:8px;background:var(--call)" data-a="arrived">Je suis arrivé</button>
-      <div class="small" style="grid-template-columns:1fr"><button data-a="goHome">Recalculer depuis ma position</button></div></div>`;
-    if (todo.length) h += `<h2>Tournée ${cur} · t'attend au shop</h2>`;
+      <div class="small" style="grid-template-columns:1fr 1fr"><button data-a="goHome">Recalculer</button><button data-a="arrived">Déjà au shop ?</button></div></div>`;
+    if (todo.length) h += `<h2>Tournée ${cur} · t'attend au shop</h2><div class="card nextList">${todo.map(nextRow).join('')}</div>`;
   }
   if (cur !== null && !back && (todo.length || done.length)) h += tourProgress(cur, inTour, me.nom);   // version compacte (le titre « Tournée N » est déjà en haut)
-  if (todo.length) {
+  if (todo.length && !back) {
     h += focusCard(todo[0]);
     if (todo.length > 1) h += `<h2>Ensuite</h2><div class="card nextList">${todo.slice(1).map(nextRow).join('')}</div>`;
   }
@@ -2479,10 +2507,11 @@ document.addEventListener('click', async e => {
           render();
         }
         break;
-      case 'arrived': {
-        const clear = { retour_eta: null, retour_min: null, retour_at: null };
-        await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: clear });
-        Object.assign(staffRec(me.nom) || {}, clear); render(); toast('Bien arrivé'); window.scrollTo(0, 0); break;
+      case 'arrived': {   // secours si la position ne marche pas ; on retient où est le shop pour la prochaine fois
+        // (seulement à moins de 1,5 km de l'adresse du shop : un appui trop tôt ne doit pas apprendre un mauvais endroit)
+        Promise.all([getPos(60000), shopCoords().catch(() => null)])
+          .then(([p, s]) => { if (!s || distM(p, s) < 1500) localStorage.setItem(SHOP_HERE_KEY, JSON.stringify(p)); }).catch(() => {});
+        await markArrived(false); break;
       }
       case 'goHome': {
         b.disabled = true; b.textContent = 'Calcul en cours…';
@@ -2803,10 +2832,10 @@ function start() {
   loadStats().then(() => requestRender()).catch(() => {});
   if (pushSupported() && localStorage.getItem(PUSH_KEY)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-setInterval(() => { if (me && document.visibilityState === 'visible') refresh(); }, POLL_MS);
+setInterval(() => { if (me && document.visibilityState === 'visible') { refresh(); checkArrival(false); } }, POLL_MS);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !me) return;
-  refresh().then(() => updateEstimate(false));
+  refresh().then(() => { updateEstimate(false); checkArrival(true); });
   const d = ymd(soireeNow());   // nouveau jour de travail sans « C'est fait » -> on redemande
   if (me.role === 'livreur' && localStorage.getItem(KM_KEY) !== d && kmAskedDay !== d && $('kmModal').classList.contains('hidden')) { kmAsked = false; maybeKmReminder(); }
 });
