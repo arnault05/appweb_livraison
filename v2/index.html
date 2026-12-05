@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sushi Drive">
-<meta name="theme-color" content="#fcfbfe">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
 <script>
   // thème choisi dans Profil : 'auto' (suit l'iPhone), 'light' ou 'dark'
@@ -16,25 +16,29 @@
 <link rel="apple-touch-icon" href="../icon-180.png?v=5">
 <title>Sushi Drive</title>
 <style>
-  /* ===== DA inspirée d'Alowi : fond blanc, texte noir, accent bleu ===== */
+  /* ===== DA dans l'esprit Sushi Shop : blanc, noir, taupe, crème et or, typo géométrique fine =====
+     (les variables --blue gardent leur nom mais portent l'accent taupe) */
   :root {
-    --bg: #fcfbfe; --card: #ffffff; --line: #e9e8ee; --txt: #17161b; --mute: #616065; --soft: #f2f1f6;
+    --bg: #ffffff; --card: #ffffff; --line: #ebe8e3; --txt: #1a1918; --mute: #6f6a64; --soft: #f3f1ed;
+    --cream: #fbf5dc; --gold: #d9b75a; --green: #6f8f63;
     --field: #ffffff; --field-line: #cfced6; --sheet: #ffffff; --bar: rgba(255,255,255,.9);
     --inv-bg: #17161b; --inv-tx: #ffffff; --warn-bg: #fde2e2; color-scheme: light;
-    --blue: #3d4edf; --blue-d: #2f3fc4; --blue-l: #eceefc; --dark: #232229;
+    --blue: #8b8173; --blue-d: #74695b; --blue-l: #f1ede6; --dark: #1a1918;
     --call: var(--blue); --warn: #d93b3b;
-    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
-    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: "Futura", "Jost", "Century Gothic", "Avenir Next", -apple-system, "Segoe UI", sans-serif;
+    --mono: "Futura", "Jost", "Century Gothic", "Avenir Next", -apple-system, "Segoe UI", sans-serif;
   }
   /* ---- Mode sombre : automatique (réglage de l'iPhone) ou forcé dans Profil ---- */
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f0f13; --card: #18181d; --line: #2a2a31; --txt: #f2f1f6; --mute: #9b9aa3; --soft: #23232a;
-    --blue: #5b6bf0; --blue-d: #4a59dc; --blue-l: rgba(91,107,240,.18); --dark: #26253a;
-    --field: #1d1d23; --field-line: #36363e; --sheet: #1b1b21; --bar: rgba(24,24,29,.88);
-    --inv-bg: #f2f1f6; --inv-tx: #111114; --warn-bg: rgba(217,59,59,.18); color-scheme: dark; } }
-  :root[data-theme="dark"] { --bg: #0f0f13; --card: #18181d; --line: #2a2a31; --txt: #f2f1f6; --mute: #9b9aa3; --soft: #23232a;
-    --blue: #5b6bf0; --blue-d: #4a59dc; --blue-l: rgba(91,107,240,.18); --dark: #26253a;
-    --field: #1d1d23; --field-line: #36363e; --sheet: #1b1b21; --bar: rgba(24,24,29,.88);
-    --inv-bg: #f2f1f6; --inv-tx: #111114; --warn-bg: rgba(217,59,59,.18); color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121110; --card: #1b1a18; --line: #2d2b28; --txt: #f3f0ea; --mute: #a39d94; --soft: #252320;
+    --cream: #2a2618; --gold: #d9b75a;
+    --blue: #9a8e7c; --blue-d: #85796a; --blue-l: rgba(154,142,124,.2); --dark: #26241f;
+    --field: #1f1d1b; --field-line: #3a3733; --sheet: #1b1a18; --bar: rgba(27,26,24,.9);
+    --inv-bg: #f3f0ea; --inv-tx: #121110; --warn-bg: rgba(217,59,59,.18); color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #121110; --card: #1b1a18; --line: #2d2b28; --txt: #f3f0ea; --mute: #a39d94; --soft: #252320;
+    --cream: #2a2618; --gold: #d9b75a;
+    --blue: #9a8e7c; --blue-d: #85796a; --blue-l: rgba(154,142,124,.2); --dark: #26241f;
+    --field: #1f1d1b; --field-line: #3a3733; --sheet: #1b1a18; --bar: rgba(27,26,24,.9);
+    --inv-bg: #f3f0ea; --inv-tx: #121110; --warn-bg: rgba(217,59,59,.18); color-scheme: dark; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--txt); font: 17px/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
   body { padding: calc(env(safe-area-inset-top) + 30px) 14px calc(env(safe-area-inset-bottom) + 28px); }
@@ -130,7 +134,7 @@
   .waze { background: var(--blue); color: #fff !important; }
   .grid .btn.gpsBtn { background: var(--blue); color: #fff !important; gap: 10px; min-height: 60px; font-size: 19px; }
   .home .grid .btn.gpsBtn { background: #fff; color: var(--blue) !important; }
-  .addBtn { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--blue); color: #fff; box-shadow: 0 4px 12px rgba(61,78,223,.3); }
+  .addBtn { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--blue); color: #fff; box-shadow: 0 4px 12px rgba(26,25,24,.18); }
   .addBtn:active { background: var(--blue-d); }
   .modal.sheetBottom { align-items: flex-end; padding: 0; }
   .modal.sheetBottom .sheet { max-width: none; border-radius: 26px 26px 0 0; padding: 22px 18px calc(env(safe-area-inset-bottom) + 18px);
@@ -385,7 +389,7 @@
     background-image: radial-gradient(circle at 100% 0%, rgba(255,255,255,.16), transparent 55%); }
   .now .muted { color: rgba(255,255,255,.82); }
   .now .primary { background: #fff; color: var(--blue); }
-  .now .primary:active { background: #eceefc; }
+  .now .primary:active { background: #f1ede6; }
   .now .line { border-color: rgba(255,255,255,.22) !important; }
   .now .line .st { background: rgba(255,255,255,.18) !important; color: #fff !important; }
   .now .big { font-size: 26px; font-weight: 700; letter-spacing: -.03em; margin-top: 6px; line-height: 1.15; }
@@ -497,6 +501,24 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
   }
+  /* ---- Couche « esprit Sushi Shop » ---- */
+  h1 { font-weight: 500; letter-spacing: -.01em; }
+  .name, b, strong { letter-spacing: 0; }
+  h2 { font: 500 13px/1.2 var(--sans); text-transform: uppercase; letter-spacing: .09em; color: var(--txt); }
+  h2::before { content: none; }
+  .primary { font-weight: 500; text-transform: uppercase; letter-spacing: .08em; font-size: 16px; }
+  .card { border-radius: 16px; }
+  .ghost { border-radius: 999px; }
+  .tabbar { left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 8px); border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px; box-shadow: 0 8px 24px rgba(26,25,24,.10); }
+  .tabbar button { border-radius: 999px; color: var(--txt); font-weight: 400; font-size: 12px; }
+  .tabbar button.on { background: var(--soft); color: var(--blue); }
+  .ntile b, .lchip, .lot .lotNums b, .tright b, .teamEta b { font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .ntile.soon { border-color: var(--gold); }
+  .ntile.on { border-color: var(--blue); }
+  .brand .mark { font-weight: 500; letter-spacing: .02em; text-transform: uppercase; }
+  .brand .mark i::after { background: var(--gold); }
+  .brand .tag { background: var(--cream); border-color: transparent; color: var(--txt); }
 </style>
 </head>
 <body>
@@ -1725,7 +1747,7 @@ function applyTheme() {
   const t = localStorage.getItem(THEME_KEY) || 'auto';
   if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const dark = t === 'dark' || (t === 'auto' && darkMQ.matches);
-  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#0f0f13' : '#fcfbfe');
+  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#121110' : '#ffffff');
 }
 darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme);
 applyTheme();
