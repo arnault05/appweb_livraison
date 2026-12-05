@@ -106,6 +106,16 @@
   .pdot.long { font-size: 11px; letter-spacing: -.3px; }
   .pstep.curr .pdot { border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 5px var(--blue-l); animation: pulse 1.8s ease-in-out infinite; }
   .pstep.done small, .pstep.curr small { color: var(--txt); }
+  /* beaucoup de commandes : bulles plus petites pour que tout tienne sur une ligne */
+  .prog, .progDesk { overflow: hidden; }
+  .ptrack.many .pstep { min-width: 0; gap: 5px; }
+  .ptrack.many .pdot { width: 26px; height: 26px; font-size: 10px; }
+  .ptrack.many .pdot.long { font-size: 9px; letter-spacing: -.4px; }
+  .ptrack.many .pline { top: 11px; left: 13px; right: 13px; }
+  .ptrack.many .pstep small { font-size: 10px; }
+  .ptrack.many .pstep.curr .pdot { box-shadow: 0 0 0 3px var(--blue-l); }
+  .pscroll { overflow-x: auto; margin: 0 -6px; padding: 0 6px 4px; scrollbar-width: none; }
+  .pscroll::-webkit-scrollbar { display: none; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 9px transparent; } }
   .numcol { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; }
   .ord { display: flex; gap: 4px; }
@@ -1133,20 +1143,25 @@ function tourProgress(cur, inTour, who) {   // who : nom du livreur (vue desk), 
     return `<div class="pstep ${st}"><div class="pdot${num.length > 2 ? ' long' : ''}">${esc(num)}</div><small>${esc(ordFem(r.sac ?? i + 1))}</small></div>`;
   };
   const label = nDone === total ? 'Toutes les commandes sont livrées' : `${esc(ordFem(list[nextIdx].sac ?? nextIdx + 1))} commande en cours · ${nDone} sur ${total} livrée${nDone > 1 ? 's' : ''}`;
-  const track = `<div class="ptrack">`;
+  // > 13 étapes : la ligne défile horizontalement dans la carte (sinon les bulles se chevauchent)
+  const lots = steps > 13, size = steps > 7 ? ' many' : '';
+  const track = (lots ? '<div class="pscroll">' : '') + `<div class="ptrack${size}"${lots ? ` style="min-width:${steps * 32}px"` : ''}>`, endT = lots ? '</div>' : '';
   if (who) return `<div class="progDesk"><div class="muted">${label}</div>${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
       ${list.map(node).join('')}
       <div class="pstep ${nDone === total ? 'curr' : ''} shop"><div class="pdot"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg></div><small>Shop</small></div>
-    </div></div>`;
+    </div>${endT}</div>`;
   return `<div class="card prog" data-key="prog-${cur}">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
       <div class="name">Tournée ${cur}</div><div class="muted">${label}</div></div>
-    <div class="ptrack"><div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
+    ${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
       ${list.map(node).join('')}
       <div class="pstep ${nDone === total ? 'curr' : ''} shop"><div class="pdot"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg></div><small>Shop</small></div>
-    </div></div>`;
+    </div>${endT}</div>`;
 }
 function animateProgress() {
+  document.querySelectorAll('.pscroll').forEach(sc => {   // centre la commande en cours
+    const c = sc.querySelector('.pstep.curr'); if (c) sc.scrollLeft = c.offsetLeft - sc.clientWidth / 2 + c.offsetWidth / 2;
+  });
   document.querySelectorAll('.pline i[data-to]').forEach(el => {
     if (el.dataset.from === el.dataset.to) return;
     requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = el.dataset.to + '%'; }));
