@@ -1,9 +1,9 @@
-// Livro : service worker pour les notifications « nouvelle tournée »
+// Sushi Drive : service worker pour les notifications « nouvelle tournée »
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', e => {
-  let d = { title: 'Livro', body: 'Nouvelle tournée', url: './' };
+  let d = { title: 'Sushi Drive', body: 'Nouvelle tournée', url: './' };
   try { d = Object.assign(d, e.data.json()); } catch (err) { /* message texte */ }
   e.waitUntil(self.registration.showNotification(d.title, {
     body: d.body, icon: '../icon-180.png?v=4', badge: '../icon-180.png?v=4', tag: 'tournee', renotify: true, data: { url: d.url }
