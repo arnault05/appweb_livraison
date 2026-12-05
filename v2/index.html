@@ -200,6 +200,35 @@
   @keyframes s { to { transform: rotate(360deg); } }
   .err { color: var(--warn); font-weight: 600; }
   .doneList .card { opacity: .55; padding: 12px 16px; }
+  /* ---- Écran livreur : une commande à la fois ---- */
+  .card.focus { border: 1.5px solid var(--txt); }
+  .progDesk.mine { padding-top: 2px; } .progDesk.mine .ptrack { margin-top: 8px; }
+  .focus .notes b { display: none; }
+  .focus .badges { margin-top: 8px; }
+  .focus .grid { margin-top: 10px; }
+  .fLab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: -4px 0 8px;
+    font: 700 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--blue); }
+  .fMore { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--soft); color: var(--txt); display: grid; place-items: center; }
+  .focus .notes { background: var(--cream); color: #1a1918; }
+  .focus .b-especes, .cashT { background: var(--txt) !important; color: var(--bg) !important; font-weight: 700; }
+  .fDone { margin-top: 10px; min-height: 64px; background: var(--txt) !important; color: var(--bg) !important; font-size: 18px; }
+  .nextList { padding: 0; overflow: hidden; }
+  .nrow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; background: none; border-top: 1px solid var(--line); border-radius: 0; color: var(--txt); }
+  .nextList > .nrow:first-child { border-top: 0; }
+  .nrow .o { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; font: 700 13px var(--mono); color: var(--mute); }
+  .nrow .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .nrow .t b { font-size: 16px; font-weight: 600; }
+  .nrow .t span { font-size: 13px; color: var(--mute); }
+  .nrow .cashT { display: inline-block; font-size: 11px; border-radius: 10px; padding: 1px 7px; margin-left: 4px; }
+  .nrow .n { flex: none; font-weight: 700; font-size: 19px; }
+  .nrow .chev { flex: none; color: var(--mute); font-size: 20px; }
+  .nextList .edit { margin: 0 14px 14px; }
+  .dToggle { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; color: var(--mute); background: var(--card); border: 1px solid var(--line); border-radius: 20px; font-size: 15px; }
+  .opts { margin-top: 6px; }
+  .opts > * { display: flex; align-items: center; width: 100%; min-height: 54px; padding: 0 4px; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--txt); font-size: 17px; text-align: left; text-decoration: none; }
+  .opts > :first-child { border-top: 0; }
+  .opts .r { color: var(--red, #c0392b); }
+  .opts .c { justify-content: center; color: var(--mute); }
   .chips { display: flex; gap: 6px; margin-top: 8px; }
   .chips button { flex: 1; min-height: 46px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 16px; }
   .chips button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
@@ -1146,7 +1175,7 @@ function tourProgress(cur, inTour, who) {   // who : nom du livreur (vue desk), 
   // > 13 étapes : la ligne défile horizontalement dans la carte (sinon les bulles se chevauchent)
   const lots = steps > 13, size = steps > 7 ? ' many' : '';
   const track = (lots ? '<div class="pscroll">' : '') + `<div class="ptrack${size}"${lots ? ` style="min-width:${steps * 32}px"` : ''}>`, endT = lots ? '</div>' : '';
-  if (who) return `<div class="progDesk"><div class="muted">${label}</div>${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
+  if (who) return `<div class="progDesk${who === me.nom ? ' mine' : ''}">${who === me.nom ? '' : `<div class="muted">${label}</div>`}${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
       ${list.map(node).join('')}
       <div class="pstep ${nDone === total ? 'curr' : ''} shop"><div class="pdot"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg></div><small>Shop</small></div>
     </div>${endT}</div>`;
@@ -1167,15 +1196,19 @@ function animateProgress() {
     requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = el.dataset.to + '%'; }));
   });
 }
-function driverCard(it, i = 0, list = [it]) {
-  const addr = fullAddress(it), enc = encodeURIComponent(addr), tel = cleanPhone(it.telephone);
-  const noAddr = addr ? '' : 'disabled', noTel = tel ? '' : 'disabled';
-  // flèches pour changer l'ordre des sacs (seulement s'il y a plusieurs sacs à livrer)
-  const arrows = list.length > 1 ? `<div class="ord">
-      <button class="mini arrow ${i ? '' : 'disabled'}" data-a="drvSwap" data-id="${it.id}" data-d="-1" aria-label="Monter cette commande">${ICON_UP}</button>
-      <button class="mini arrow ${i < list.length - 1 ? '' : 'disabled'}" data-a="drvSwap" data-id="${it.id}" data-d="1" aria-label="Descendre cette commande">${ICON_DN}</button></div>` : '';
-  return `<div class="card">
-    ${header(it, `<div class="numcol"><div class="num"><small>Ordre</small><b>${esc(it.sac ?? '?')}</b></div>${arrows}</div>`)}
+let drvSheet = null, drvShowDone = false;   // commande dont le menu « ··· » est ouvert ; liste des livrées dépliée
+function payTag(it) {   // dans la liste « Ensuite » : on ne signale que ce qui demande une action (encaisser)
+  if (it.paiement === 'especes') return `<span class="cashT">${it.montant ? esc(String(it.montant).replace('.', ',')) + ' € ' : ''}espèces</span>`;
+  if (it.paiement === 'cb') return `<span class="cashT">carte</span>`;
+  if (it.paiement !== 'paye') return `<span class="cashT">paiement ?</span>`;
+  return '';
+}
+function focusCard(it) {   // la commande en cours : tout ce qu'il faut, rien de plus
+  const addr = fullAddress(it), tel = cleanPhone(it.telephone), noTel = tel ? '' : 'disabled';
+  return `<div class="card focus">
+    <div class="fLab"><span>En cours · ${esc(ordFem(it.sac ?? 1))} commande${it.heure_prevue ? ' · ' + esc(it.heure_prevue) : ''}</span>
+      <button class="fMore" data-a="drvMenu" data-id="${it.id}" aria-label="Plus d'actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+    ${header(it, '')}
     ${badges(it)}
     ${navButtons(addr, '')}
     <div class="grid" style="margin-top:8px">
@@ -1184,13 +1217,34 @@ function driverCard(it, i = 0, list = [it]) {
         : `<a class="btn call ${noTel}" href="tel:${tel}">Appeler</a>
            <a class="btn sms ${noTel}" href="sms:${tel}&body=${encodeURIComponent(smsText())}">SMS « là »</a>`}
     </div>
-    <div class="small four">
-      <button data-a="copy" data-id="${it.id}" class="${noAddr}">Copier adresse</button>
-      <button data-a="edit" data-id="${it.id}">Modifier</button>
-      <button data-a="delTour" data-id="${it.id}" class="trash" aria-label="Supprimer cette commande"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
-      <button data-a="done" data-id="${it.id}" class="ok">Livré</button>
-    </div>
+    <button class="primary fDone" data-a="done" data-id="${it.id}">Livré</button>
     ${editForm(it)}</div>`;
+}
+function nextRow(it) {
+  const num = it.commande ? String(it.commande).replace(/^#/, '') : '';
+  return `<button class="nrow" data-a="drvMenu" data-id="${it.id}"><span class="o">${esc(it.sac ?? '?')}</span>
+    <span class="t"><b>${esc([it.numero, it.rue].filter(Boolean).join(' ') || 'Adresse manquante')}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</b>
+      <span>${esc(it.ville || '')}${it.heure_prevue ? ' · ' + esc(it.heure_prevue) : ''}${payTag(it)}</span></span>
+    ${num ? `<span class="n">${esc(num)}</span>` : ''}<span class="chev">›</span></button>${editForm(it)}`;
+}
+function drvMenuSheet(todo) {   // menu « ··· » : les actions rares, rangées
+  const it = todo.find(r => r.id === drvSheet); if (!it) { drvSheet = null; return ''; }
+  const k = todo.indexOf(it), n = todo.length, addr = fullAddress(it), tel = cleanPhone(it.telephone);
+  const num = it.commande ? 'Commande ' + String(it.commande).replace(/^#/, '') + ' · ' : '';
+  const o = (a, t, extra = '') => `<button data-a="${a}" data-id="${it.id}" data-close="1" ${extra}>${t}</button>`;
+  return `<div class="modal sheetBottom drvSheet" data-a="drvMenuClose"><div class="sheet" data-a="noop" role="dialog" aria-modal="true" style="text-align:left">
+    <div class="muted" style="font-size:15px">${esc(num + shortAddress(it))}</div>
+    <div class="opts">
+      ${k > 0 ? o('drvMove', 'Livrer celle-ci maintenant', 'data-to="first"') : ''}
+      ${k > 0 && tel ? `<a href="tel:${tel}">Appeler le client</a>` : ''}
+      ${k > 1 ? o('drvSwap', 'Monter d\'une place', 'data-d="-1"') : ''}
+      ${k > 0 && k < n - 1 ? o('drvSwap', 'Descendre d\'une place', 'data-d="1"') : ''}
+      ${k === 0 && n > 1 ? o('drvMove', 'Livrer plus tard (à la fin)', 'data-to="last"') : ''}
+      ${addr ? o('copy', 'Copier l\'adresse') : ''}
+      ${o('edit', 'Modifier (adresse, tél, note)')}
+      ${o('delTour', 'Supprimer de ma tournée', 'class="r"')}
+      <button class="c" data-a="drvMenuClose">Fermer</button>
+    </div></div></div>`;
 }
 function renderDriver() {
   const cur = currentTour(me.nom);
@@ -1215,9 +1269,12 @@ function renderDriver() {
       <div class="small" style="grid-template-columns:1fr"><button data-a="goHome">Recalculer depuis ma position</button></div></div>`;
     if (todo.length) h += `<h2>Tournée ${cur} · t'attend au shop</h2>`;
   }
-  if (cur !== null && !back && (todo.length || done.length)) h += tourProgress(cur, inTour);
+  if (cur !== null && !back && (todo.length || done.length)) h += tourProgress(cur, inTour, me.nom);   // version compacte (le titre « Tournée N » est déjà en haut)
   if (!back && tab === 'work') setTimeout(() => checkPayModal(cur, todo, inTour), 400);
-  h += todo.map((it, i) => driverCard(it, i, todo)).join('');
+  if (todo.length) {
+    h += focusCard(todo[0]);
+    if (todo.length > 1) h += `<h2>Ensuite</h2><div class="card nextList">${todo.slice(1).map(nextRow).join('')}</div>`;
+  }
   if (finished) {
     h += `<div class="card home">
       <div class="name">Tournée ${cur} terminée</div>
@@ -1236,11 +1293,16 @@ function renderDriver() {
     h += `<div class="card"><div class="muted">Aucune livraison pour toi. Ta tournée apparaît ici dès que la desk te l'envoie, ou ajoute un ticket avec le + en haut à droite.</div></div>`;
   }
   if (done.length) {
-    h += `<h2>Livrées</h2><div class="doneList">` + done.map(it => `<div class="card"><div class="top">
+    const nums = done.map(r => r.commande ? String(r.commande).replace(/^#/, '') : ordFem(r.sac)).join(', ');
+    h += `<h2>Livrées</h2><button class="dToggle" data-a="drvDoneToggle"><span>${done.length} livrée${done.length > 1 ? 's' : ''} · ${esc(nums)}</span><span>${drvShowDone ? 'Masquer' : 'Voir ›'}</span></button>`;
+  }
+  if (done.length && drvShowDone) {
+    h += `<div class="doneList">` + done.map(it => `<div class="card"><div class="top">
       <div class="who"><div class="name">${esc(it.nom || 'Client')}</div><div class="muted">${esc(ordFem(it.sac))} commande · ${esc(shortAddress(it))}</div></div>
       <button class="ghost" style="min-height:40px" data-a="undo" data-id="${it.id}">Annuler</button></div></div>`).join('') + `</div>`;
   }
   $('list').innerHTML = h;
+  if (drvSheet) $('sendHost').innerHTML = drvMenuSheet(todo);   // hors de la liste : sinon le menu se cache sous la barre d'onglets
 }
 
 // ================= Rendu : desk =================
@@ -2281,6 +2343,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('.ntile')) 
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const id = b.dataset.id, it = rows.find(x => x.id === id), lid = b.dataset.lid;
+  if (b.dataset.close) { drvSheet = null; document.querySelector('.drvSheet')?.remove(); }   // action lancée depuis le menu « ··· »
   try {
     switch (b.dataset.a) {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
@@ -2386,7 +2449,8 @@ document.addEventListener('click', async e => {
       case 'manualFromErr': { const pe = pending.find(x => x.lid === lid); pending = pending.filter(x => x.lid !== lid); delete photos[lid]; await addManual(pe && pe.slot); break; }
       case 'edit':
         openEdits.has(id) ? openEdits.delete(id) : openEdits.add(id);
-        $('edit-' + id).classList.toggle('on'); if (!openEdits.size && dirty) render(); break;
+        $('edit-' + id).classList.toggle('on'); if (!openEdits.size && dirty) { render(); break; }
+        if (openEdits.has(id)) $('edit-' + id).scrollIntoView({ block: 'center', behavior: 'smooth' }); break;
       case 'saveEdit': {
         const f = {};
         $('edit-' + id).querySelectorAll('[data-f]').forEach(inp => {
@@ -2465,6 +2529,19 @@ document.addEventListener('click', async e => {
         const ids = group.ids.filter(id => rows.some(r => r.id === id && r.statut === 'a_attribuer'));
         if (j < 0 || j >= ids.length) break;
         [ids[i], ids[j]] = [ids[j], ids[i]]; group.ids = ids; saveGroup(); render(); break;
+      }
+      case 'drvMenu': drvSheet = id; render(); break;
+      case 'drvMenuClose': drvSheet = null; render(); break;
+      case 'drvDoneToggle': drvShowDone = !drvShowDone; render(); break;
+      case 'drvMove': {   // « livrer maintenant » (en 1re place) ou « livrer plus tard » (à la fin)
+        const r = rows.find(x => x.id === id); if (!r) break;
+        const list = rows.filter(x => x.livreur === r.livreur && (x.tournee || 0) === (r.tournee || 0) && x.statut === 'attribuee')
+          .sort((a, c) => (a.sac || 0) - (c.sac || 0));
+        const sacs = list.map(x => x.sac), rest = list.filter(x => x.id !== id);
+        const order = b.dataset.to === 'first' ? [r, ...rest] : [...rest, r];
+        await Promise.all(order.map((x, i) => x.sac !== sacs[i] ? patch(x.id, { sac: sacs[i] }) : null));
+        render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        toast(b.dataset.to === 'first' ? 'Commande passée en premier' : 'Commande déplacée à la fin'); break;
       }
       case 'drvSwap': {   // le livreur échange ce sac avec le sac voisin encore à livrer
         const r = rows.find(x => x.id === id); if (!r) break;
