@@ -11,7 +11,9 @@
 <link rel="manifest" href="manifest.json">
 <script>
   // thème choisi dans Profil : 'auto' (suit l'iPhone), 'light' ou 'dark'
-  (function () { var t = localStorage.getItem('v2_theme') || 'auto'; if (t !== 'auto') document.documentElement.dataset.theme = t; })();
+  (function () {   // clair par défaut ; « automatique » d'avant le changement (déc. 2026) repasse en clair une fois
+    if (!localStorage.getItem('v2_theme_v2')) { if (localStorage.getItem('v2_theme') === 'auto') localStorage.removeItem('v2_theme'); localStorage.setItem('v2_theme_v2', '1'); }
+    var t = localStorage.getItem('v2_theme') || 'light'; if (t !== 'auto') document.documentElement.dataset.theme = t; })();
 </script>
 <link rel="apple-touch-icon" href="../icon-180.png?v=9">
 <title>Sushi Drive</title>
@@ -1797,7 +1799,7 @@ function closeKm() {
 const THEME_KEY = 'v2_theme';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
-  const t = localStorage.getItem(THEME_KEY) || 'auto';
+  const t = localStorage.getItem(THEME_KEY) || 'light';
   if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const dark = t === 'dark' || (t === 'auto' && darkMQ.matches);
   document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#121110' : '#ffffff');
@@ -2152,7 +2154,7 @@ function renderPrefs() {
       </form>
       <button class="primary" style="margin-top:10px;min-height:50px" data-a="smsSave">Enregistrer</button></div>`;
   }
-  const th = localStorage.getItem(THEME_KEY) || 'auto';
+  const th = localStorage.getItem(THEME_KEY) || 'light';
   h += `<h2>Apparence</h2><div class="card" data-key="pref-theme">
     <div class="chips" style="margin-top:0">
       ${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([v, l]) => `<button data-a="theme" data-v="${v}" class="${th === v ? 'on' : ''}">${l}</button>`).join('')}
