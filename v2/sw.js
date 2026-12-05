@@ -6,7 +6,7 @@ self.addEventListener('push', e => {
   let d = { title: 'Sushi Drive', body: 'Nouvelle tournée', url: './' };
   try { d = Object.assign(d, e.data.json()); } catch (err) { /* message texte */ }
   e.waitUntil(self.registration.showNotification(d.title, {
-    body: d.body, icon: '../icon-180.png?v=6', badge: '../icon-180.png?v=6', tag: 'tournee', renotify: true, data: { url: d.url }
+    body: d.body, icon: '../icon-180.png?v=7', badge: '../icon-180.png?v=7', tag: 'tournee', renotify: true, data: { url: d.url }
   }));
 });
 
