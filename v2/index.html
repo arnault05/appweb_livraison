@@ -26,7 +26,7 @@
     --field: #ffffff; --field-line: #cdd2c4; --sheet: #ffffff; --bar: rgba(248,247,242,.92);
     --inv-bg: #17161b; --inv-tx: #ffffff; --warn-bg: #fde2e2; color-scheme: light;
     --blue: #3d5a45; --blue-d: #2f4736; --blue-l: #e3eadb; --on-blue: #ffffff; --dark: #1b1f1a;
-    --done-bg: #1b1f1a; --done-tx: #ffffff; --hi: #a9c79c; --on-hi: #1b1f1a;
+    --done-bg: #1b1f1a; --done-tx: #ffffff; --hi: #a9c79c; --on-hi: #1b1f1a; --now-bg: #3d5a45; --now-tx: #ffffff;
     --call: var(--blue); --warn: #d93b3b;
     --sans: "Futura", "Jost", "Century Gothic", "Avenir Next", -apple-system, "Segoe UI", sans-serif;
     --mono: "Futura", "Jost", "Century Gothic", "Avenir Next", -apple-system, "Segoe UI", sans-serif;
@@ -35,13 +35,13 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f1210; --card: #181c19; --line: #2a302b; --txt: #eef1ea; --mute: #9ea59a; --soft: #212622;
     --cream: #1f2a1f; --gold: #a9c79c;
     --blue: #a9c79c; --blue-d: #94b588; --blue-l: rgba(169,199,156,.18); --on-blue: #121512; --dark: #212622;
-    --done-bg: #eef1ea; --done-tx: #121512; --hi: #a9c79c; --on-hi: #121512;
+    --done-bg: #eef1ea; --done-tx: #121512; --hi: #a9c79c; --on-hi: #121512; --now-bg: #2b4232; --now-tx: #eef1ea;   /* carte « En ce moment » : vert sombre, pas de flash la nuit */
     --field: #1b201c; --field-line: #353c36; --sheet: #181c19; --bar: rgba(24,28,25,.92);
     --inv-bg: #f3f0ea; --inv-tx: #121110; --warn-bg: rgba(217,59,59,.18); color-scheme: dark; } }
   :root[data-theme="dark"] { --bg: #0f1210; --card: #181c19; --line: #2a302b; --txt: #eef1ea; --mute: #9ea59a; --soft: #212622;
     --cream: #1f2a1f; --gold: #a9c79c;
     --blue: #a9c79c; --blue-d: #94b588; --blue-l: rgba(169,199,156,.18); --on-blue: #121512; --dark: #212622;
-    --done-bg: #eef1ea; --done-tx: #121512; --hi: #a9c79c; --on-hi: #121512;
+    --done-bg: #eef1ea; --done-tx: #121512; --hi: #a9c79c; --on-hi: #121512; --now-bg: #2b4232; --now-tx: #eef1ea;   /* carte « En ce moment » : vert sombre, pas de flash la nuit */
     --field: #1b201c; --field-line: #353c36; --sheet: #181c19; --bar: rgba(24,28,25,.92);
     --inv-bg: #f3f0ea; --inv-tx: #121110; --warn-bg: rgba(217,59,59,.18); color-scheme: dark; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -430,10 +430,10 @@
     background: var(--blue); color: #fff; font: 700 11px/18px var(--sans); font-style: normal; text-align: center; }
   body.inApp .toast { bottom: calc(env(safe-area-inset-bottom) + 92px); }
   /* ---- Accueil & profil ---- */
-  .now { background: var(--blue); border-color: var(--blue); color: var(--on-blue);
+  .now { background: var(--now-bg); border-color: var(--now-bg); color: var(--now-tx);
     background-image: radial-gradient(circle at 100% 0%, rgba(255,255,255,.16), transparent 55%); }
   .now .muted { color: rgba(255,255,255,.82); }
-  .now .primary { background: #fff; color: var(--blue); }
+  .now .primary { background: #fff; color: var(--now-bg); }
   .now .primary:active { background: var(--blue-l); }
   .now .line { border-color: rgba(255,255,255,.22) !important; }
   .now .line .st { background: rgba(255,255,255,.18) !important; color: #fff !important; }
