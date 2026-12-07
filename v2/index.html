@@ -1620,10 +1620,17 @@ function renderDesk() {
   if (!showTours) {
     $('list').innerHTML = h; $('sendHost').innerHTML = driverSheet(); return;
   }
-  h += `<h2>Tournées en cours</h2>`;
+  h += `<h2>Tournées en cours</h2>` + teamSummary().h;
+  $('list').innerHTML = h;
+  $('sendHost').innerHTML = driverSheet();
+}
+// Détail des tournées (onglet Livreurs) : ordre, adresses, flèches, retirer, changer de livreur
+function tourCards(order) {
+  const active = rows.filter(r => r.statut === 'attribuee' || r.statut === 'livree');
+  const pos = n => { const i = (order || []).indexOf(n); return i < 0 ? 999 : i; };   // ordre de retour au shop d'abord
   const names = [...new Set([...active.map(r => r.livreur).filter(Boolean),
-    ...staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)])].sort();
-  h += names.length ? names.map(n => {
+    ...staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)])].sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
+  return names.length ? names.map(n => {
     const cur = currentTour(n), rec = staffRec(n);
     const list = active.filter(r => r.livreur === n).sort((a, b) => (a.tournee || 0) - (b.tournee || 0) || (a.sac || 99) - (b.sac || 99));
     const left = cur === null ? 0 : list.filter(r => r.statut === 'attribuee' && (r.tournee || 0) === cur).length;
@@ -1651,8 +1658,6 @@ function renderDesk() {
       </div>`).join('')}
       ${movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur · tournée ${t.tour} (${plural(t.n, 'commande')})</button>`).join('')}</div>`;
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
-  $('list').innerHTML = h;
-  $('sendHost').innerHTML = driverSheet();
 }
 
 // ---- Barre d'envoi : apparaît dès qu'une commande est cochée ----
@@ -2115,8 +2120,7 @@ function driverState(n) {
   return { n, rec, cur, inTour, total, done, left, returning, queued, group, sortKey, label, est };
 }
 const agoLabel = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? "à l'instant" : 'il y a ' + m + ' min'; };
-function renderTeam() {
-  $('hello').textContent = 'Livreurs';
+function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   const names = [...new Set(rows.filter(r => r.livreur && (r.statut === 'attribuee' || r.statut === 'livree')).map(r => r.livreur)
     .concat(staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)))];
   // tri : d'abord ceux dont on connaît l'heure de retour (réelle ou estimée), la plus proche en premier ;
@@ -2130,7 +2134,6 @@ function renderTeam() {
   });
   // au shop : ont ouvert l'app ce service, pas de tournée, ne rentrent pas
   const atShop = staff.filter(x => x.role === 'livreur' && onShift(x) && !names.includes(x.nom)).map(x => dn(x.nom)).sort();
-  $('count').textContent = `${list.length} en tournée · ${atShop.length} au shop`;
   let h = '';
   if (list.length) h += `<div class="card tlist" data-key="team-list">` + list.map(d => {
     const m = d.returning ? minsLeft(d.rec.retour_eta) : null;
@@ -2143,7 +2146,16 @@ function renderTeam() {
   }).join('') + `</div>`;
   else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
   if (atShop.length) h += `<div class="tshop" data-key="team-shop"><span>Au shop</span>${atShop.map(n => `<b>${esc(n)}</b>`).join('')}</div>`;
+  return { h, list, atShop };
+}
+function renderTeam() {   // onglet Livreurs : tout le détail des tournées, dans l'ordre de retour au shop
+  $('hello').textContent = 'Livreurs';
+  const { list, atShop } = teamSummary();
+  $('count').textContent = `${list.length} en tournée · ${atShop.length} au shop`;
+  let h = tourCards(list.map(d => d.n));
+  if (atShop.length) h += `<div class="tshop" data-key="team-shop"><span>Au shop</span>${atShop.map(n => `<b>${esc(n)}</b>`).join('')}</div>`;
   $('list').innerHTML = h;
+  $('sendHost').innerHTML = '';
 }
 
 // petits outils communs au profil et aux préférences
