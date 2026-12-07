@@ -758,6 +758,23 @@ function show(view) {
   const el = $(view); el.classList.remove('viewIn'); void el.offsetWidth; el.classList.add('viewIn');
   resetAnimations();
 }
+// Bug connu de l'app Sushi Shop : pour un immeuble, bâtiment et appartement arrivent collés, suivis de « -/ »
+// (ex. « 9201-/ Rue des Bâtisseurs » = bâtiment 9, appartement 201 ; mais ça pourrait aussi être le n° 92).
+// On ne devine pas : on retire ce faux numéro (le GPS vise la rue) et on prévient la desk et le livreur.
+function fixMerged(r) {
+  if (!r) return r;
+  const re = /^(\d{2,})\s*-\s*\/\s*/, n = String(r.numero || '').trim(), s = String(r.rue || '').trim();
+  let raw = null;
+  if (re.test(n + ' ')) { raw = n.match(re)[1]; r.numero = n.replace(re, '').trim() || null; }
+  else if (!n && re.test(s)) { raw = s.match(re)[1]; r.rue = s.replace(re, '').trim() || null; }
+  r._merged = raw;
+  return r;
+}
+function mergedNote(r) {
+  if (!r._merged) return '';
+  const m = r._merged, a = m.slice(0, 1), b = m.slice(1);
+  return `<div class="err" style="margin-top:8px">N° incertain : le ticket indique « ${esc(m)}-/ ». Bâtiment et appartement sont collés (ex. bât. ${esc(a)}, appt ${esc(b)}). Vérifie le ticket ou appelle le client.</div>`;
+}
 function fullAddress(it) {
   const street = [it.rue, it.numero].filter(Boolean).join(' ');
   const city = [it.code_postal, it.ville].filter(Boolean).join(' ');
@@ -816,7 +833,7 @@ async function refresh() {
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d; rowsLoaded = true;
+    staff = s; rows = d.map(fixMerged); rowsLoaded = true;
     banner('');
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -827,7 +844,7 @@ async function refresh() {
 async function patch(id, fields) {
   fields.updated_at = new Date().toISOString();
   const r = await api('deliveries?id=eq.' + id, { method: 'PATCH', body: fields });
-  const i = rows.findIndex(x => x.id === id); if (i >= 0 && r && r[0]) rows[i] = r[0];
+  const i = rows.findIndex(x => x.id === id); if (i >= 0 && r && r[0]) rows[i] = fixMerged(r[0]);
 }
 
 // Ordre des tournées : on applique tout de suite à l'écran, puis on envoie au serveur dans l'ordre (une vague après l'autre).
@@ -1222,6 +1239,7 @@ function focusCard(it) {   // la commande en cours : tout ce qu'il faut, rien de
     <div class="fLab"><span>En cours · ${esc(ordFem(it.sac ?? 1))} commande${it.heure_prevue ? ' · ' + esc(it.heure_prevue) : ''}</span>
       <button class="fMore" data-a="drvMenu" data-id="${it.id}" aria-label="Plus d'actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
     ${header(it, '')}
+    ${mergedNote(it)}
     ${badges(it)}
     ${navButtons(addr, '')}
     <div class="grid" style="margin-top:8px">
@@ -1236,7 +1254,7 @@ function focusCard(it) {   // la commande en cours : tout ce qu'il faut, rien de
 function nextRow(it) {
   const num = it.commande ? String(it.commande).replace(/^#/, '') : '';
   return `<button class="nrow" data-a="drvMenu" data-id="${it.id}"><span class="o">${esc(it.sac ?? '?')}</span>
-    <span class="t"><b>${esc([it.numero, it.rue].filter(Boolean).join(' ') || 'Adresse manquante')}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</b>
+    <span class="t"><b>${it._merged ? '<span class="cashT" style="margin:0 4px 0 0">n° ?</span>' : ''}${esc([it.numero, it.rue].filter(Boolean).join(' ') || 'Adresse manquante')}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</b>
       <span>${esc(it.ville || '')}${it.heure_prevue ? ' · ' + esc(it.heure_prevue) : ''}${payTag(it)}</span></span>
     ${num ? `<span class="n">${esc(num)}</span>` : ''}<span class="chev">›</span></button>${editForm(it)}`;
 }
@@ -1451,7 +1469,7 @@ function groupBox(pool) {
 //    ajouter = toucher un N° en haut ; « Envoyer » ouvre le choix du livreur ; les N° sans numéro repartent en attente.
 let deskStep = 'pick', deskLot = null, showTours = false, deskAllDrivers = false;
 const numOf = r => r.commande ? String(r.commande).replace(/^#/, '') : '?';
-const addrIssue = r => !r.rue || r.confiance === 'basse' || (r.source === 'geoloc' && r.lat == null);
+const addrIssue = r => !r.rue || !!r._merged || r.confiance === 'basse' || (r.source === 'geoloc' && r.lat == null);
 // Dans une tournée en attente : sac = n° de passage ; sac vide = commande « sans numéro » (repart en attente à l'envoi).
 const offPos = {};   // place d'affichage d'une commande dont on vient d'enlever le numéro (pour qu'elle ne saute pas)
 function lotView(list) {
@@ -1605,7 +1623,7 @@ let detailId = null;
 function detailSheet(r) {   // détail d'une commande (appui long sur son N°)
   return `<div class="card detail" id="detailCard">
     <div class="lotTop"><b>N° ${esc(numOf(r))}</b><button class="mini" data-a="detailClose">Fermer</button></div>
-    ${addrIssue(r) ? '<div class="err" style="margin-top:6px">Attention : problème de lecture de l\'adresse. Vérifie-la.</div>' : ''}
+    ${r._merged ? mergedNote(r) : addrIssue(r) ? '<div class="err" style="margin-top:6px">Attention : problème de lecture de l\'adresse. Vérifie-la.</div>' : ''}
     ${header(r, '')}
     ${r.heure_prevue ? `<div class="muted" style="margin-top:6px">${orderKind(r) === 'differe' ? 'Différée · pour ' : 'Prévue à '}${esc(r.heure_prevue)}</div>` : ''}
     ${badges(r)}
