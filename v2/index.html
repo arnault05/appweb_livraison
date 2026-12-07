@@ -390,6 +390,7 @@
   .dot2 { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
   .dot2.on { background: #2fb36d; box-shadow: 0 0 0 4px rgba(47,179,109,.18); }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .tiles.three .tile:last-child { grid-column: 1 / -1; }
   .tile { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px; }
   .tile small { display: block; color: var(--mute); font: 500 12px var(--mono); }
   .tile b { display: block; font: 400 34px var(--mono); letter-spacing: -.04em; margin-top: 6px; font-variant-numeric: tabular-nums; }
@@ -861,7 +862,8 @@ function shiftStart(d = new Date()) {   // heure du dernier reset
 }
 const shiftName = () => new Date(shiftStart()).getHours() === RESET_MIDI ? 'soir' : 'midi';
 const onShift = rec => !!(rec && rec.service_at && Date.parse(rec.service_at) >= shiftStart());
-const offThisShift = () => +(localStorage.getItem('v2_off') || 0) === shiftStart();
+try { localStorage.removeItem('v2_off'); } catch (e) {}   // bouton de fin de service retiré : le service se gère tout seul (remise à zéro à 15 h et 23 h)
+const offThisShift = () => false;
 async function setService(nom, on) {
   const f = { service_at: on ? new Date().toISOString() : null };
   await api('staff?nom=eq.' + encodeURIComponent(nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
@@ -2002,13 +2004,11 @@ function dashDesk() {
 function dashDriver() {
   const mine = serviceRows().filter(r => r.livreur === me.nom), tours = new Set(mine.map(r => r.tournee)).size;
   const cur = currentTour(me.nom), left = cur === null ? 0 : tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').length;
-  const rec = staffRec(me.nom), on = onShift(rec) && !offThisShift();
   let h = nowCardDriver();
-  h += `<div class="tiles">
+  h += `<div class="tiles three">
     ${tileH('Livrés', mine.length, 'ce service')}
     ${tileH('Tournées', tours, 'ce service')}
     ${tileH('À livrer', left, cur === null ? 'pas de tournée' : 'tournée ' + cur, ['goTab', 'work'])}
-    ${tileH('En service', on ? 'Oui' : 'Non', on ? 'la desk te voit' : 'touche pour reprendre', on ? null : ['serviceOn', ''])}
   </div>`;
   return h + weekLine();
 }
@@ -2146,9 +2146,6 @@ function renderProfile() {
   h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : 'Toutes les livraisons de l\'équipe');
   if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
   h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? 'Notifications, GPS, SMS, rappels, thème' : 'Thème de l\'application');
-  if (me.role === 'livreur') h += offThisShift()
-    ? pRow('serviceOn', '<path d="M12 3v9"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/>', 'Reprendre mon service', 'Tu réapparais dans la liste de la desk')
-    : pRow('serviceOff', '<path d="M12 3v9"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/>', 'J\'ai fini mon service', 'Tu disparais de la liste de la desk jusqu\'au prochain service');
   if (me.role === 'livreur') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Les maisons en 3D avec Plans / Google Maps');
   if (me.role === 'desk') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Préparer la tournée avant le retour du livreur');
   if (me.role !== 'admin') h += pRow('feedback', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/>', 'Aide-nous à améliorer Sushi Drive', 'Propose une idée ou signale un problème');
