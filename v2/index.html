@@ -538,6 +538,7 @@
   @keyframes sheetIn { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
   @keyframes sheetOut { to { opacity: 0; transform: translateY(12px) scale(.97); } }
   #adminBox:not(.hidden) { animation: fadeUp .25s cubic-bezier(.2,.8,.2,1) both; }
+  #vLogin.adminOpen { padding-bottom: 60vh; }   /* de la place pour remonter le code admin au-dessus du clavier */
   button, .btn, .picker { transition: transform .14s ease, background-color .22s ease, color .22s ease, opacity .22s ease, box-shadow .22s ease; }
   button:active, .btn:active { transform: scale(.96); }
   .chips button.on, .roles button.on { animation: bump .25s ease; }
@@ -604,7 +605,7 @@
   <button class="ghost" style="width:100%;margin-top:14px;border:0;background:transparent" id="adminLink">Accès admin</button>
   <div class="card hidden" id="adminBox">
     <div class="name">Code admin</div>
-    <input id="adminCode" style="margin-top:10px" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code admin">
+    <input id="adminCode" style="margin-top:10px" enterkeyhint="go" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code admin">
     <button class="primary" style="margin-top:10px" id="adminEnter">Entrer</button>
   </div>
 </section>
@@ -2715,7 +2716,18 @@ function switchUser() {
   knownMine = null; statsLoaded = false; localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); localStorage.setItem('v2_tab', 'home'); tab = 'home';
   me = null; openLogin();
 }
-$('adminLink').onclick = () => { $('adminBox').classList.toggle('hidden'); $('adminCode').focus(); };
+$('adminLink').onclick = () => {   // ouvre le champ du code admin et le remonte au-dessus du clavier
+  const box = $('adminBox'), open = !box.classList.toggle('hidden');
+  $('vLogin').classList.toggle('adminOpen', open); if (!open) return;
+  $('adminCode').focus();   // tout de suite : sinon l'iPhone n'ouvre pas le clavier
+  const lift = () => {   // place le bas du cadre (champ + bouton Entrer) juste au-dessus du clavier
+    const vh = window.visualViewport ? visualViewport.height : innerHeight, r = box.getBoundingClientRect();
+    const d = r.bottom - (vh - 16); if (Math.abs(d) > 4) window.scrollBy({ top: d, behavior: 'smooth' });
+  };
+  [80, 350, 700].forEach(ms => setTimeout(lift, ms));   // le clavier met ~300 ms à monter
+  if (window.visualViewport) visualViewport.addEventListener('resize', lift, { once: true });
+};
+$('adminCode').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('adminEnter').click(); } };   // touche « retour » du clavier = Entrer
 $('adminEnter').onclick = async () => {
   const c = $('adminCode').value.trim().toUpperCase(); if (!c) return;
   try {
