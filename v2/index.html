@@ -262,6 +262,7 @@
   .dtile.off { background: transparent; border-style: dashed; color: var(--mute); }
   .dtile.rm { border-color: var(--warn); color: var(--warn); } .dtile.rm small { color: var(--warn); font-weight: 700; }
   .dtile[disabled] { opacity: .35; }
+  .tilde { width: .6em; height: .32em; vertical-align: middle; margin: -.1em 3px 0 0; }
   .dmore { margin-top: 8px; background: none; color: var(--blue); font-size: 14px; font-weight: 600; padding: 4px 0; min-height: 0; }
   .moveBtn { width: 100%; margin-top: 12px; min-height: 46px; font-weight: 600; color: var(--blue); }
   .dord .orow { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -2121,6 +2122,8 @@ function driverState(n) {
   return { n, rec, cur, inTour, total, done, left, returning, queued, group, sortKey, label, est };
 }
 const agoLabel = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? "à l'instant" : 'il y a ' + m + ' min'; };
+// « ~ » dessiné (centré quelle que soit la police)
+const TILDE = '<svg class="tilde" viewBox="0 0 12 6" aria-label="environ"><path d="M1 4.2C2.4 1.4 4.2 1.2 6 3s3.6 1.6 5-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   const names = [...new Set(rows.filter(r => r.livreur && (r.statut === 'attribuee' || r.statut === 'livree')).map(r => r.livreur)
     .concat(staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)))];
@@ -2139,7 +2142,7 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   if (list.length) h += `<div class="card tlist" data-key="team-list">` + list.map(d => {
     const m = d.returning ? minsLeft(d.rec.retour_eta) : null;
     const right = d.returning ? `<b class="blue">${hhmm(d.rec.retour_eta)}</b><small>${m > 0 ? m + ' min' : 'arrive'}</small>`
-      : d.est ? `<b>~${hhmm(d.est)}</b><small>retour</small>`
+      : d.est ? `<b>${TILDE}${hhmm(d.est)}</b>`
       : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
     const dots = d.returning ? '<span class="tback">temps de retour</span>'
       : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
