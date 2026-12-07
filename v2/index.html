@@ -1612,7 +1612,7 @@ function renderDesk() {
   if (lots.length) {
     h += `<h2>Tournées en attente</h2>` + lots.map(l => {
       const open = deskLot === l.n;
-      return `<div class="card lot ${open ? 'open' : ''}" data-a="lotOpen" data-v="${l.n}">${open ? `<button class="lotX" data-a="lotClose" aria-label="Fermer la tournée"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
+      return `<div class="card lot ${open ? 'open' : ''}" data-a="lotOpen" data-v="${l.n}">${open ? `<button class="lotX" data-a="lotClose" aria-label="Replier la tournée"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>` : ''}
         <div class="lotTop"><span class="lotNums">${open
           ? l.items.map(r => `<button class="lchip ${addrIssue(r) ? 'bad' : ''} ${r.sac == null ? 'off' : ''}" data-a="lotTap" data-id="${r.id}">${esc(numOf(r))}${r.sac != null ? `<span class="lbadge">${r.sac}</span>` : ''}</button>`).join('')
           : l.items.filter(r => r.sac != null).map(r => `<b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b>`).join('<i>→</i>') + l.items.filter(r => r.sac == null).map(r => `<b class="offn">${esc(numOf(r))}</b>`).join('')}</span><small>Tournée ${l.n}</small></div>
