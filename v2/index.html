@@ -204,6 +204,7 @@
   .spin { width: 24px; height: 24px; border: 3px solid var(--blue-l); border-top-color: var(--blue); border-radius: 50%; animation: s .7s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
   .err { color: var(--warn); font-weight: 600; }
+  .autoFix { margin-top: 6px; font-size: 12.5px; color: var(--mute); }
   .doneList .card { opacity: .55; padding: 12px 16px; }
   /* ---- Écran livreur : une commande à la fois ---- */
   .card.focus { border: 1.5px solid var(--txt); }
@@ -760,20 +761,66 @@ function show(view) {
 }
 // Bug connu de l'app Sushi Shop : pour un immeuble, bâtiment et appartement arrivent collés, suivis de « -/ »
 // (ex. « 9201-/ Rue des Bâtisseurs » = bâtiment 9, appartement 201 ; mais ça pourrait aussi être le n° 92).
-// On ne devine pas : on retire ce faux numéro (le GPS vise la rue) et on prévient la desk et le livreur.
+// La base met le brut dans num_colle ; l'app cherche sur la carte quel découpage existe vraiment (resolveMerged)
+// et enregistre la bonne adresse : num_statut 'ok' (trouvé) ou 'doute' (proposition à vérifier).
+const MERGED_RE = /^(\d{2,})\s*-\s*\/\s*/;
 function fixMerged(r) {
   if (!r) return r;
-  const re = /^(\d{2,})\s*-\s*\/\s*/, n = String(r.numero || '').trim(), s = String(r.rue || '').trim();
-  let raw = null;
-  if (re.test(n + ' ')) { raw = n.match(re)[1]; r.numero = n.replace(re, '').trim() || null; }
-  else if (!n && re.test(s)) { raw = s.match(re)[1]; r.rue = s.replace(re, '').trim() || null; }
-  r._merged = raw;
+  r._merged = null; r._auto = null;
+  if (r.num_colle) { if (r.num_statut === 'ok') r._auto = r.num_colle; else if (r.num_statut !== 'main') r._merged = r.num_colle; return r; }
+  const n = String(r.numero || '').trim(), s = String(r.rue || '').trim();   // anciennes commandes / autre source
+  if (MERGED_RE.test(n + ' ')) { r._merged = n.match(MERGED_RE)[1]; r.numero = n.replace(MERGED_RE, '').trim() || null; }
+  else if (/^\d{2,}$/.test(n) && /^-\s*\//.test(s)) { r._merged = n; r.numero = null; r.rue = s.replace(/^-\s*\/\s*/, '').trim() || null; }
+  else if (!n && MERGED_RE.test(s)) { r._merged = s.match(MERGED_RE)[1]; r.rue = s.replace(MERGED_RE, '').trim() || null; }
   return r;
 }
 function mergedNote(r) {
+  if (r._auto) return `<div class="autoFix">Adresse corrigée automatiquement (le ticket indiquait « ${esc(r._auto)}-/ »).</div>`;
   if (!r._merged) return '';
-  const m = r._merged, a = m.slice(0, 1), b = m.slice(1);
-  return `<div class="err" style="margin-top:8px">N° incertain : le ticket indique « ${esc(m)}-/ ». Bâtiment et appartement sont collés (ex. bât. ${esc(a)}, appt ${esc(b)}). Vérifie le ticket ou appelle le client.</div>`;
+  const m = r._merged;
+  if (r.num_statut === 'doute') return `<div class="err" style="margin-top:8px">N° à vérifier : le ticket indique « ${esc(m)}-/ » (bâtiment et appartement collés). Proposition : n° ${esc(r.numero || '?')}${r.appartement ? ', appt ' + esc(r.appartement) : ''}, pas confirmé sur la carte. Vérifie le ticket ou appelle le client.</div>`;
+  return `<div class="err" style="margin-top:8px">Le ticket indique « ${esc(m)}-/ » (bâtiment et appartement collés). Recherche du bon numéro en cours…</div>`;
+}
+// ---- Recherche du bon découpage « 9201 » -> n° 9 + appt 201 (Nominatim, 1 requête / seconde) ----
+const mergedTried = {};
+function mergedCands(raw) {
+  const out = [];
+  for (let k = 1; k < raw.length; k++) { const n = raw.slice(0, k), a = raw.slice(k); if (n[0] !== '0') out.push({ n, a }); }
+  const rank = c => [3, 2, 1].indexOf(c.a.length) < 0 ? 3 : [3, 2, 1].indexOf(c.a.length);   // appt à 3 chiffres (étage + porte) le plus courant
+  return out.sort((x, y) => rank(x) - rank(y) || x.n.length - y.n.length);
+}
+function nomiSearch(params) {
+  const q = Object.entries(params).filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+  const job = geoQueue.then(async () => {
+    await new Promise(r => setTimeout(r, 1100));
+    const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=3&countrycodes=be&' + q);
+    if (!res.ok) throw new Error('nominatim ' + res.status);
+    return res.json();
+  });
+  geoQueue = job.catch(() => {});
+  return job;
+}
+let mergedBusy = false;
+async function resolveMerged() {
+  if (mergedBusy || !me) return;
+  const r = rows.find(x => x._merged && !x.num_statut && x.statut !== 'livree' && x.rue && !(mergedTried[x.id] > Date.now()));
+  if (!r) return;
+  mergedBusy = true; mergedTried[r.id] = Date.now() + 120000;   // en cas d'échec réseau : nouvel essai dans 2 min
+  try {
+    const raw = r._merged, rue = r.rue, cands = mergedCands(raw), found = [];
+    for (const c of cands) {
+      const j = await nomiSearch({ street: c.n + ' ' + rue, postalcode: r.code_postal, city: r.ville });
+      const hit = (j || []).find(x => x.address && String(x.address.house_number || '').toLowerCase().split(/[,;]\s*/).includes(c.n));
+      if (hit) found.push({ ...c, lat: +hit.lat, lon: +hit.lon });
+    }
+    const pick = found[0] || cands[0]; if (!pick) return;
+    const cur = rows.find(x => x.id === r.id); if (!cur || cur.num_statut || cur.numero) { mergedTried[r.id] = Infinity; return; }   // déjà corrigée entre-temps
+    const f = { num_colle: raw, numero: pick.n, rue, num_statut: found.length === 1 ? 'ok' : 'doute', lat: pick.lat ?? null, lon: pick.lon ?? null };
+    if (!cur.appartement) f.appartement = pick.a;
+    await patch(r.id, f); mergedTried[r.id] = Infinity; requestRender();
+    if (f.lat == null) { const x = rows.find(y => y.id === r.id); if (x) ensureCoords(x); }
+  } catch (e) { /* hors ligne : on réessaiera */ }
+  finally { mergedBusy = false; setTimeout(resolveMerged, 50); }
 }
 function fullAddress(it) {
   const street = [it.rue, it.numero].filter(Boolean).join(' ');
@@ -833,7 +880,7 @@ async function refresh() {
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d.map(fixMerged); rowsLoaded = true;
+    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged();
     banner('');
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -1623,7 +1670,7 @@ let detailId = null;
 function detailSheet(r) {   // détail d'une commande (appui long sur son N°)
   return `<div class="card detail" id="detailCard">
     <div class="lotTop"><b>N° ${esc(numOf(r))}</b><button class="mini" data-a="detailClose">Fermer</button></div>
-    ${r._merged ? mergedNote(r) : addrIssue(r) ? '<div class="err" style="margin-top:6px">Attention : problème de lecture de l\'adresse. Vérifie-la.</div>' : ''}
+    ${r._merged || r._auto ? mergedNote(r) : addrIssue(r) ? '<div class="err" style="margin-top:6px">Attention : problème de lecture de l\'adresse. Vérifie-la.</div>' : ''}
     ${header(r, '')}
     ${r.heure_prevue ? `<div class="muted" style="margin-top:6px">${orderKind(r) === 'differe' ? 'Différée · pour ' : 'Prévue à '}${esc(r.heure_prevue)}</div>` : ''}
     ${badges(r)}
@@ -2491,6 +2538,7 @@ document.addEventListener('click', async e => {
         f.confiance = 'haute';
         const before = rows.find(x => x.id === id), addrChanged = before && ['numero', 'rue', 'code_postal', 'ville'].some(k => (before[k] ?? null) !== (f[k] ?? null));
         if (addrChanged) { f.lat = null; f.lon = null; }
+        if (before && (before._merged || before._auto) && f.numero) { f.num_colle = before._merged || before._auto; f.num_statut = 'main'; }   // corrigée à la main
         await patch(id, f); openEdits.delete(id); render(); toast('Enregistré');
         if (addrChanged) { const r = rows.find(x => x.id === id); if (r) ensureCoords(r).then(() => updateEstimate(true)); }
         break;
