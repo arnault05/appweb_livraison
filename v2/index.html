@@ -2707,13 +2707,15 @@ document.addEventListener('click', async e => {
           lotSet([[id, { lot: deskLot, sac }]]); render(); toast(numOf(it) + ' ajoutée en ' + ordFem(sac) + ' position'); break;
         }
         group.ids = group.ids.includes(id) ? group.ids.filter(x => x !== id) : [...group.ids, id]; saveGroup(); render(); break;
-      case 'tourValidate': {   // la tournée se range tout de suite en dessous ; on peut enchaîner la suivante
+      case 'tourValidate': {   // la tournée se range en dessous, déjà ouverte ; on peut l'envoyer ou enchaîner la suivante
         const ids = group.ids.filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer'));
         if (!ids.length) break;
         const lot = Math.max(0, ...rows.filter(r => r.lot != null).map(r => r.lot)) + 1;
         b.disabled = true;
         await Promise.all(ids.map((gid, i) => patch(gid, { lot, sac: i + 1 })));
-        group.ids = []; saveGroup(); render(); break;
+        group.ids = []; saveGroup();
+        deskLot = lot; deskDriver = ''; lotPick = false;   // la tournée reste ouverte avec « Envoyer » : pas de touche en plus
+        render(); break;
       }
       case 'deskBack': deskStep = 'pick'; deskLot = null; render(); break;
       case 'deskAllDrv': deskAllDrivers = !deskAllDrivers; render(); break;
