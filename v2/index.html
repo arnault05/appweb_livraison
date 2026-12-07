@@ -828,6 +828,8 @@ function fullAddress(it) {
   const city = [it.code_postal, it.ville].filter(Boolean).join(' ');
   return [street, city, (street || city) ? 'Belgique' : ''].filter(Boolean).join(', ');
 }
+// Prénom + initiale du nom (« Antoine D. ») : plusieurs livreurs ont le même prénom
+const dn = n => { const p = String(n || '').trim().split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0].toUpperCase() + '.' : ''); };
 function shortAddress(it) { return [[it.numero, it.rue].filter(Boolean).join(' '), it.ville].filter(Boolean).join(', ') || 'Adresse manquante'; }
 const cleanPhone = p => String(p || '').replace(/[^\d+]/g, '');
 const euro = n => (n !== null && n !== '' && !isNaN(n)) ? Number(n).toFixed(2).replace('.', ',') + ' €' : '';
@@ -1421,7 +1423,7 @@ function deskCard(it) {
   const warn = [];
   if (!it.telephone) warn.push('pas de tél.');
   if (!it.rue) warn.push('adresse manquante');
-  const first = deskDriver ? deskDriver.split(' ')[0] : '';
+  const first = deskDriver ? dn(deskDriver) : '';
   // case à cocher : le chiffre = l'ordre de livraison dans la tournée (1re cochée = 1re livrée)
   const btn = `<span class="chk ${gi >= 0 ? 'on' : ''}">${gi >= 0 ? gi + 1 : ''}</span>`;
   return `<div class="dord ${cls} ${gi >= 0 ? 'ingroup' : ''}">
@@ -1457,11 +1459,10 @@ function driverTiles() {
   const working = n => onShift(staffRec(n)) || isReturning(staffRec(n)) || rows.some(r => r.livreur === n && r.statut === 'attribuee') || n === deskDriver;
   const L = all.filter(working), others = all.filter(n => !working(n)).sort();
   const extra = deskShowAll && others.length ? `<div class="dhint" style="margin-top:12px">Pas connectés ce ${shiftName()} :</div>
-    <div class="dgrid">${others.map(n => `<button class="dtile off" data-a="deskPick" data-v="${esc(n)}"><b>${esc(n.split(' ')[0])}</b><small>${esc((n.split(' ')[1] || '').slice(0, 1))}. · pas connecté</small></button>`).join('')}</div>` : '';
+    <div class="dgrid">${others.map(n => `<button class="dtile off" data-a="deskPick" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>pas connecté</small></button>`).join('')}</div>` : '';
   const more = others.length ? `<button class="dmore" data-a="deskAll">${deskShowAll ? 'Masquer les autres' : 'Autres livreurs (' + others.length + ')'}</button>` : '';
   if (!L.length) return `<div class="muted">Aucun livreur connecté pour ce service. Ils apparaissent ici dès qu'ils ouvrent Sushi Drive.</div>${more}${extra}`;
-  const firsts = L.map(n => n.split(' ')[0]);
-  const label = n => firsts.filter(f => f === n.split(' ')[0]).length > 1 ? n.split(' ')[0] + ' ' + (n.split(' ')[1] || '').slice(0, 1) + '.' : n.split(' ')[0];
+  const label = dn;
   const info = n => {
     const rec = staffRec(n), cur = currentTour(n);
     if (isReturning(rec)) return { k: 1, t: (rec.retour_eta || ''), txt: 'Rentre ' + hhmm(rec.retour_eta), c: '' };
@@ -1488,7 +1489,7 @@ function groupBase() {
 }
 function groupBox(pool) {
   const items = group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
-  const first = group.livreur ? group.livreur.split(' ')[0] : '';
+  const first = group.livreur ? dn(group.livreur) : '';
   const nextT = group.livreur ? maxTour(group.livreur) + 1 : null;
   const target = groupTarget(), base = groupBase(), open = group.livreur ? openTours(group.livreur) : [];
   const busy = target === null && group.livreur && !isReturning(staffRec(group.livreur)) ? currentTour(group.livreur) : null;
@@ -1550,13 +1551,13 @@ function renderDeskDriver(pool) {   // étape 2 : choisir le livreur
   const tile = n => {
     const rec = staffRec(n), cur = currentTour(n);
     const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur === null ? 'disponible' : 'en tournée';
-    return `<button class="dtile ${deskDriver === n ? 'sel' : ''} ${on.includes(n) ? '' : 'off'}" data-a="deskPick" data-v="${esc(n)}"><b>${esc(n.split(' ')[0])}</b><small>${esc(st)}</small></button>`;
+    return `<button class="dtile ${deskDriver === n ? 'sel' : ''} ${on.includes(n) ? '' : 'off'}" data-a="deskPick" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
   };
   let h = `<button class="ghost" style="min-height:40px" data-a="deskBack">‹ Modifier la sélection</button>
     <div class="card tourSum"><div class="muted">Ordre de livraison</div><div class="tourNums">${items.map((r, i) => `<span><i>${i + 1}</i>${esc(numOf(r))}</span>`).join('')}</div></div>
     <h2>Livreur</h2><div class="dgrid">${on.map(tile).join('') || '<div class="muted">Aucun livreur connecté.</div>'}</div>
     ${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
-    <button class="primary" style="margin-top:22px;min-height:60px" data-a="tourGo" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Départ · ' + esc(deskDriver.split(' ')[0]) : 'Choisis un livreur'}</button>`;
+    <button class="primary" style="margin-top:22px;min-height:60px" data-a="tourGo" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Départ · ' + esc(dn(deskDriver)) : 'Choisis un livreur'}</button>`;
   $('list').innerHTML = h;
 }
 function renderDesk() {
@@ -1657,7 +1658,7 @@ function driverSheet() {   // « Envoyer » → choisir le livreur (ceux qui ont
   const tile = n => {
     const rec = staffRec(n), cur = currentTour(n);
     const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur === null ? 'disponible' : 'en tournée';
-    return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''}" data-a="lotSendTo" data-v="${esc(n)}"><b>${esc(n.split(' ')[0])}</b><small>${esc(st)}</small></button>`;
+    return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''}" data-a="lotSendTo" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
   };
   return `<div class="modal sheetBottom" data-a="lotPickClose"><div class="sheet" data-a="noop" role="dialog" aria-modal="true" style="text-align:left">
     <button class="x" data-a="lotPickClose" aria-label="Fermer">✕</button>
@@ -1693,7 +1694,7 @@ async function moveTour(from, tour, to) {
   await Promise.all(list.map((r, i) => patch(r.id, { livreur: to, tournee: q.tour, sac: base + i + 1 })));
   render();
   notifyDriver(to, q.tour, list.length, q.ajout);
-  toast(plural(list.length, 'commande') + ' passée' + (list.length > 1 ? 's' : '') + ' de ' + from.split(' ')[0] + ' à ' + to.split(' ')[0] + ' · tournée ' + q.tour);
+  toast(plural(list.length, 'commande') + ' passée' + (list.length > 1 ? 's' : '') + ' de ' + dn(from) + ' à ' + dn(to) + ' · tournée ' + q.tour);
 }
 
 // ================= Rendu : admin =================
@@ -1975,7 +1976,7 @@ function returnsCard() {   // prochains livreurs de retour au shop (heure annonc
   if (!L.length) return '';
   return `<h2>Prochains retours au shop</h2><div class="card" data-key="dash-ret" style="padding-top:6px;padding-bottom:6px">${L.map(x => {
     const m = Math.round((x.t - Date.now()) / 60000);
-    return `<div class="line"><div class="who"><b>${esc(x.n.split(' ')[0])}</b> <span class="muted">· ${x.ret ? 'rentre' : plural(x.left, 'commande') + ' à livrer'}</span></div>
+    return `<div class="line"><div class="who"><b>${esc(dn(x.n))}</b> <span class="muted">· ${x.ret ? 'rentre' : plural(x.left, 'commande') + ' à livrer'}</span></div>
       <span class="st st-attribuee">${x.ret ? '' : '~'}${hhmm(new Date(x.t).toISOString())}${m > 0 ? ' · ' + m + ' min' : ''}</span></div>`;
   }).join('')}</div>`;
 }
@@ -2064,7 +2065,7 @@ function renderHistory() {
     const list = by[day].sort((a, b) => a.livree_at < b.livree_at ? 1 : -1);
     h += `<h2>${dayLabel(day)} · ${list.length} livraison${list.length > 1 ? 's' : ''}</h2><div class="card" data-key="h-${day}" style="padding-top:6px;padding-bottom:6px">` +
       list.map(r => `<div class="line">
-        <div class="who"><b>${hhmm(r.livree_at)}</b> · T${esc(r.tournee ?? '?')}${r.sac ? ' · ' + esc(ordFem(r.sac)) : ''}${solo ? '' : ' · ' + esc(r.livreur.split(' ')[0])}
+        <div class="who"><b>${hhmm(r.livree_at)}</b> · T${esc(r.tournee ?? '?')}${r.sac ? ' · ' + esc(ordFem(r.sac)) : ''}${solo ? '' : ' · ' + esc(dn(r.livreur))}
           <div class="muted">${esc(r.ville || 'Commune inconnue')} · ${payShort(r.paiement)}${r.canal === 'takeaway' ? ' · Takeaway' : ''}</div></div>
         ${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ''))}</span>` : ''}
       </div>`).join('') + `</div>`;
@@ -2105,7 +2106,7 @@ function renderTeam() {
     return a.group - b.group || a.sortKey - b.sortKey;
   });
   // au shop : ont ouvert l'app ce service, pas de tournée, ne rentrent pas
-  const atShop = staff.filter(x => x.role === 'livreur' && onShift(x) && !names.includes(x.nom)).map(x => x.nom.split(' ')[0]).sort();
+  const atShop = staff.filter(x => x.role === 'livreur' && onShift(x) && !names.includes(x.nom)).map(x => dn(x.nom)).sort();
   $('count').textContent = `${list.length} en tournée · ${atShop.length} au shop`;
   let h = '';
   if (list.length) h += `<div class="card tlist" data-key="team-list">` + list.map(d => {
@@ -2115,7 +2116,7 @@ function renderTeam() {
       : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
     const dots = d.returning ? '<span class="tback">temps de retour</span>'
       : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
-    return `<div class="trow"><span class="tname">${esc(d.n.split(' ')[0])}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
+    return `<div class="trow"><span class="tname">${esc(dn(d.n))}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
   }).join('') + `</div>`;
   else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
   if (atShop.length) h += `<div class="tshop" data-key="team-shop"><span>Au shop</span>${atShop.map(n => `<b>${esc(n)}</b>`).join('')}</div>`;
@@ -2641,7 +2642,7 @@ document.addEventListener('click', async e => {
         await Promise.all(ids.map((gid, i) => patch(gid, { livreur: who, tournee: tour, sac: base + i + 1, statut: 'attribuee' })));
         group = { livreur: '', ids: [], target: null }; saveGroup(); render();
         notifyDriver(who, tour, ids.length, target !== null);
-        toast(target !== null ? ids.length + ' commande' + (ids.length > 1 ? 's' : '') + ' ajoutée' + (ids.length > 1 ? 's' : '') + ' à la tournée ' + tour : 'Tournée ' + tour + ' envoyée à ' + who.split(' ')[0]);
+        toast(target !== null ? ids.length + ' commande' + (ids.length > 1 ? 's' : '') + ' ajoutée' + (ids.length > 1 ? 's' : '') + ' à la tournée ' + tour : 'Tournée ' + tour + ' envoyée à ' + dn(who));
         break;
       }
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
@@ -2696,7 +2697,7 @@ document.addEventListener('click', async e => {
         if (deskLot == null) { group.ids = []; saveGroup(); }
         deskStep = 'pick'; deskLot = null; deskDriver = ''; render();
         notifyDriver(who, q.tour, items.length, q.ajout);
-        toast(plural(items.length, 'commande') + ' → ' + who.split(' ')[0] + ' · tournée ' + q.tour + (left.length ? ' · ' + left.map(numOf).join(', ') + ' remise' + (left.length > 1 ? 's' : '') + ' en attente' : '')); break;
+        toast(plural(items.length, 'commande') + ' → ' + dn(who) + ' · tournée ' + q.tour + (left.length ? ' · ' + left.map(numOf).join(', ') + ' remise' + (left.length > 1 ? 's' : '') + ' en attente' : '')); break;
       }
       case 'lotOpen': { const n = +b.dataset.v; if (deskLot !== n) { deskLot = n; deskDriver = ''; lotPick = false; render(); } break; }
       case 'lotClose': deskLot = null; deskDriver = ''; lotPick = false; render(); break;
@@ -2733,7 +2734,7 @@ document.addEventListener('click', async e => {
         await Promise.all(ids.map((gid, i) => patch(gid, { livreur: who, tournee: q.tour, sac: base + i + 1, statut: 'attribuee' })));
         group = { livreur: '', ids: [], target: null }; saveGroup(); render();
         notifyDriver(who, q.tour, ids.length, q.ajout);
-        toast(plural(ids.length, 'commande') + ' envoyée' + (ids.length > 1 ? 's' : '') + ' à ' + who.split(' ')[0] + ' · tournée ' + q.tour);
+        toast(plural(ids.length, 'commande') + ' envoyée' + (ids.length > 1 ? 's' : '') + ' à ' + dn(who) + ' · tournée ' + q.tour);
         break;
       }
       case 'deskAll': deskShowAll = !deskShowAll; render(); break;
@@ -2749,7 +2750,7 @@ document.addEventListener('click', async e => {
         await patch(id, { livreur: who, tournee: q.tour, sac, statut: 'attribuee' });
         group.ids = group.ids.filter(x => x !== id); saveGroup(); render();
         notifyDriver(who, q.tour, 1, q.ajout);
-        toast((it.commande ? 'Commande ' + String(it.commande).replace(/^#/, '') : 'Commande') + ' → ' + who.split(' ')[0] + ' · tournée ' + q.tour + ', ' + ordFem(sac));
+        toast((it.commande ? 'Commande ' + String(it.commande).replace(/^#/, '') : 'Commande') + ' → ' + dn(who) + ' · tournée ' + q.tour + ', ' + ordFem(sac));
         break;
       }
     }
