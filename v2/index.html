@@ -714,6 +714,11 @@
   </div>
 </div>
 
+<!-- ===== Saisie à la main : tout le formulaire tout de suite ===== -->
+<div class="modal sheetBottom hidden" id="manModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Nouvelle commande" style="text-align:left;max-height:92vh;overflow-y:auto" id="manBody"></div>
+</div>
+
 <!-- ===== Choix du GPS (feuille en bas de l'écran) ===== -->
 <div class="modal sheetBottom hidden" id="gpsModal">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Choisir le GPS" style="text-align:left" id="gpsBody"></div>
@@ -2804,11 +2809,49 @@ document.addEventListener('click', async e => {
   } catch (err) { toast('Erreur réseau, réessaie'); }
 });
 
+// « Ajouter à la main » : le formulaire complet s'ouvre directement ; la commande n'est créée qu'à l'enregistrement.
+let manSlot = null;
 async function addManual(slot) {
+  manSlot = slot || null;
+  const f = (k, l, extra = '') => `<div><label>${l}</label><input data-m="${k}" ${extra}></div>`;
+  $('manBody').innerHTML = `<button class="x" id="manX" aria-label="Fermer">✕</button>
+    <div class="name" style="font-size:20px">Nouvelle commande</div>
+    <div class="edit on" style="margin-top:10px">
+      <div class="two" style="grid-template-columns:1fr 2fr">${f('commande', 'N° commande', 'inputmode="numeric" enterkeyhint="next"')}${f('nom', 'Nom')}</div>
+      <div class="two">${f('numero', 'N°', 'enterkeyhint="next"')}${f('rue', 'Rue')}</div>
+      <div class="two">${f('code_postal', 'Code postal', 'inputmode="numeric"')}${f('ville', 'Ville')}</div>
+      <div class="two">${f('appartement', 'Appt / boîte')}${f('telephone', 'Téléphone', 'type="tel"')}</div>
+      <div class="two">${f('heure_prevue', 'Heure prévue', 'type="time"')}${f('montant', 'Montant €', 'inputmode="decimal"')}</div>
+      <div class="two"><div><label>Paiement</label><select data-m="paiement">
+        ${[['paye', 'Payé en ligne'], ['cb', 'Carte (CB)'], ['especes', 'Espèces'], ['inconnu', 'Inconnu']].map(([v, t]) => `<option value="${v}" ${v === 'inconnu' ? 'selected' : ''}>${t}</option>`).join('')}
+      </select></div><div></div></div>
+      <label>Commentaire du client / note pour le livreur</label><input data-m="notes" placeholder="ex. sonner chez le voisin">
+      <div class="err" id="manErr" style="margin-top:8px"></div>
+      <div class="small" style="grid-template-columns:1fr 1fr">
+        <button id="manCancel">Annuler</button>
+        <button id="manSave" class="ok">Ajouter la commande</button>
+      </div></div>`;
+  const m = $('manModal'); m.classList.remove('hidden', 'closing');
+  $('manX').onclick = $('manCancel').onclick = closeMan;
+  $('manSave').onclick = saveManual;
+  setTimeout(() => { const i = $('manBody').querySelector('[data-m=commande]'); if (i) i.focus(); }, 250);
+}
+function closeMan() {
+  const m = $('manModal'); if (m.classList.contains('hidden')) return; m.classList.add('closing');
+  setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
+}
+async function saveManual() {
+  const v = {};
+  $('manBody').querySelectorAll('[data-m]').forEach(i => { const x = i.value.trim(); v[i.dataset.m] = x === '' ? null : x; });
+  if (v.montant != null) { v.montant = parseFloat(String(v.montant).replace(',', '.')); if (!isFinite(v.montant)) v.montant = null; }
+  if (!v.rue) { $('manErr').textContent = 'Indique au moins la rue.'; return; }
+  const btn = $('manSave'); btn.disabled = true;
   try {
-    const r = await api('deliveries', { method: 'POST', body: Object.assign({ paiement: 'inconnu', confiance: 'basse', canal: 'direct' }, ownerFields(slot && slot.tour != null ? slot : undefined)) });
-    rows.push(r[0]); openEdits.add(r[0].id); render();
-  } catch (e) { toast('Erreur réseau, réessaie'); }
+    const body = Object.assign({ canal: 'direct', confiance: 'haute' }, v, ownerFields(manSlot && manSlot.tour != null ? manSlot : undefined));
+    const r = await api('deliveries', { method: 'POST', body });
+    rows.push(fixMerged(r[0])); closeMan(); render(); toast('Commande ajoutée');
+    ensureCoords(rows.find(x => x.id === r[0].id) || r[0]).catch(() => {});
+  } catch (e) { $('manErr').textContent = 'Erreur réseau, réessaie.'; btn.disabled = false; }
 }
 function openAdd() { $('addModal').classList.remove('hidden', 'closing'); }
 function closeAdd() {
@@ -2818,6 +2861,7 @@ function closeAdd() {
 $('addBtn').onclick = openAdd;
 $('addClose').onclick = closeAdd;
 $('addModal').onclick = e => { if (e.target === $('addModal')) closeAdd(); };
+$('manModal').onclick = e => { if (e.target === $('manModal')) closeMan(); };
 $('camBtn').onclick = () => { closeAdd(); $('camInput').click(); };
 $('galBtn').onclick = () => { closeAdd(); $('galInput').click(); };
 $('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
