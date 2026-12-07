@@ -1030,7 +1030,8 @@ const STOP_MIN = 3;          // minutes passées à chaque remise de commande
 let estAt = 0, estBusy = false;
 async function updateEstimate(force) {
   if (!me || me.role !== 'livreur' || estBusy) return;
-  if (!force && Date.now() - estAt < 120000) return;   // au plus toutes les 2 min (sauf après un « Livré »)
+  const rec0 = staffRec(me.nom), stale = !(rec0 && rec0.est_at && Date.parse(rec0.est_at) >= tourStartAt(me.nom) - 1000);
+  if (!force && Date.now() - estAt < (stale ? 20000 : 120000)) return;   // au plus toutes les 2 min ; nouvelle tournée : dans les 20 s
   const cur = currentTour(me.nom); if (cur === null) return;
   const todo = tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 0) - (b.sac || 0));
   if (!todo.length || isReturning(staffRec(me.nom))) return;
@@ -1050,7 +1051,15 @@ async function updateEstimate(force) {
   } catch (e) { /* position refusée ou pas de réseau : on garde l'estimation précédente */ }
   estBusy = false;
 }
-const hasEstimate = rec => !!(rec && rec.est_eta && rec.est_at && Date.now() - Date.parse(rec.est_at) < 90 * 60000 && Date.parse(rec.est_eta) + 30 * 60000 > Date.now());
+// Estimation valable seulement si elle a été calculée APRÈS l'envoi de la tournée en cours (sinon c'est celle de la tournée
+// précédente) et si l'heure n'est pas déjà passée de plus de 5 min.
+function tourStartAt(nom) {
+  const cur = currentTour(nom); if (cur === null) return 0;
+  const t = tourRows(nom, cur).map(r => Date.parse(r.updated_at || r.created_at)).filter(isFinite);
+  return t.length ? Math.min(...t) : 0;
+}
+const hasEstimate = rec => !!(rec && rec.est_eta && rec.est_at && Date.now() - Date.parse(rec.est_at) < 90 * 60000
+  && Date.parse(rec.est_eta) + 5 * 60000 > Date.now() && Date.parse(rec.est_at) >= tourStartAt(rec.nom) - 1000);
 
 async function announceReturn(min) {
   const now = new Date(), eta = new Date(now.getTime() + min * 60000);
