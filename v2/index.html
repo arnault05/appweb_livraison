@@ -1399,8 +1399,9 @@ function renderDriver() {
     h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera quand tu appuieras sur « Je rentre au shop ».</div></div>`;
   }
   if (cur === null && !back && !pending.length) {
-    h += `<div class="card"><div class="muted">Aucune livraison pour toi. Ta tournée apparaît ici dès que la desk te l'envoie, ou ajoute un ticket avec le + en haut à droite.</div></div>`;
+    h += `<div class="card"><div class="muted">Aucune livraison pour toi. Ta tournée apparaît ici dès que la desk te l'envoie, ou prends toi-même des commandes ci-dessous.</div></div>`;
   }
+  h += drvPool();
   if (done.length) {
     const nums = done.map(r => r.commande ? String(r.commande).replace(/^#/, '') : ordFem(r.sac)).join(', ');
     h += `<h2>Livrées</h2><button class="dToggle" data-a="drvDoneToggle"><span>${done.length} livrée${done.length > 1 ? 's' : ''} · ${esc(nums)}</span><span>${drvShowDone ? 'Masquer' : 'Voir ›'}</span></button>`;
@@ -1412,6 +1413,24 @@ function renderDriver() {
   }
   $('list').innerHTML = h;
   if (drvSheet) $('sendHost').innerHTML = drvMenuSheet(todo);   // hors de la liste : sinon le menu se cache sous la barre d'onglets
+}
+
+// ---- Livreur : commandes à attribuer, qu'il peut prendre lui-même ----
+// (celles rangées par la desk dans une « tournée en attente » restent à la desk)
+let drvPick = [];
+function drvPool() {
+  const pool = rows.filter(r => r.statut === 'a_attribuer' && r.lot == null)
+    .sort((a, b) => (a.heure_prevue || '99:99').localeCompare(b.heure_prevue || '99:99') || String(a.created_at).localeCompare(String(b.created_at)));
+  drvPick = drvPick.filter(id => pool.some(r => r.id === id));
+  if (!pool.length) return '';
+  const sel = drvPick.map(id => pool.find(r => r.id === id));
+  const q = quickTarget(me.nom);
+  return `<h2>À attribuer · ${pool.length}</h2>
+    <div class="ngrid">${pool.map(r => { const i = drvPick.indexOf(r.id); return `<button class="ntile ${i >= 0 ? 'on' : ''}" data-a="drvSel" data-id="${r.id}">
+      ${i >= 0 ? `<span class="ord">${i + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn">!</span>' : ''}<b>${esc(numOf(r))}</b>${r.heure_prevue ? `<small>${esc(r.heure_prevue)}</small>` : ''}</button>`; }).join('')}</div>
+    ${sel.length ? `<div class="card" style="margin-top:10px">${sel.map((r, i) => `<div class="muted" style="margin-top:${i ? 4 : 0}px"><b>${i + 1}. ${esc(numOf(r))}</b> · ${esc(shortAddress(r))}</div>`).join('')}
+      <button class="primary" style="margin-top:12px" data-a="drvTake">Prendre ${sel.length > 1 ? 'ces ' + sel.length + ' commandes' : 'cette commande'} · ${q.ajout ? 'tournée ' + q.tour : 'nouvelle tournée ' + q.tour}</button></div>`
+      : `<div class="muted" style="margin-top:8px;font-size:13px">Touche les N° dans l'ordre de livraison pour les prendre.</div>`}`;
 }
 
 // ================= Rendu : desk =================
@@ -2685,6 +2704,23 @@ document.addEventListener('click', async e => {
         break;
       }
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
+      case 'drvSel': { const i = drvPick.indexOf(id); i >= 0 ? drvPick.splice(i, 1) : drvPick.push(id); render(); break; }
+      case 'drvTake': {   // le livreur prend lui-même : seulement si la commande est encore libre (pas prise entre-temps)
+        const ids = drvPick.slice(); if (!ids.length) break;
+        const q = quickTarget(me.nom); let sac = q.ajout ? nextSac(me.nom, q.tour) : 1;
+        b.disabled = true; b.textContent = 'Envoi…';
+        const at = new Date().toISOString(), lost = [];
+        for (const rid of ids) {
+          const f = { livreur: me.nom, statut: 'attribuee', tournee: q.tour, sac, lot: null, updated_at: at };
+          const r = await api('deliveries?id=eq.' + rid + '&statut=eq.a_attribuer&lot=is.null', { method: 'PATCH', body: f });
+          if (r && r[0]) { const k = rows.findIndex(x => x.id === rid); if (k >= 0) rows[k] = fixMerged(r[0]); sac++; }
+          else lost.push(numOf(rows.find(x => x.id === rid) || {}));
+        }
+        drvPick = []; markService(); render(); updateEstimate(true);
+        const ok = ids.length - lost.length;
+        toast((ok ? plural(ok, 'commande') + ' ajoutée' + (ok > 1 ? 's' : '') + ' à ta tournée ' + q.tour : 'Rien pris') + (lost.length ? ' · déjà prise : ' + lost.join(', ') : ''));
+        refresh(); break;
+      }
       case 'deskPick': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v;
         if (deskDriver && deskOff(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});   // remis en service par la desk
         render(); break;
