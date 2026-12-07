@@ -1106,6 +1106,26 @@ async function checkArrival(force) {
   arriveBusy = false;
 }
 
+// Pendant le retour au shop, app ouverte : suivi GPS en continu (watchPosition) -> arrivée détectée dès les 300 m.
+// Coupé dès que le livreur n'est plus en retour ou que l'app passe en arrière-plan. Rien n'est envoyé : tout reste sur le téléphone.
+let arriveWatch = null, arriveTargets = null;
+function syncArrivalWatch() {
+  const want = !!(me && me.role === 'livreur' && navigator.geolocation && document.visibilityState === 'visible' && isReturning(staffRec(me.nom)));
+  if (!want) { if (arriveWatch !== null) { navigator.geolocation.clearWatch(arriveWatch); arriveWatch = null; } return; }
+  if (arriveWatch !== null) return;
+  arriveTargets = null;
+  shopCoords().then(c => { arriveTargets = [JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null'), c].filter(Boolean); })
+    .catch(() => { arriveTargets = [JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null')].filter(Boolean); });
+  arriveWatch = navigator.geolocation.watchPosition(p => {
+    if (!arriveTargets || arriveBusy || !isReturning(staffRec(me.nom))) return;
+    const pos = { lat: p.coords.latitude, lon: p.coords.longitude };
+    if (arriveTargets.some(s => distM(pos, s) <= ARRIVE_M)) {
+      arriveBusy = true;
+      markArrived(true).catch(() => {}).finally(() => { arriveBusy = false; syncArrivalWatch(); });
+    }
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+}
+
 async function readTicket(lid) {
   const p = pending.find(x => x.lid === lid); if (!p) return;
   p.state = 'loading'; p.error = null; render();
@@ -3038,10 +3058,11 @@ function start() {
   loadStats().then(() => requestRender()).catch(() => {});
   if (pushSupported() && localStorage.getItem(PUSH_KEY)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-setInterval(() => { if (me && document.visibilityState === 'visible') { refresh(); checkArrival(false); } }, POLL_MS);
+setInterval(() => { if (me && document.visibilityState === 'visible') { refresh(); checkArrival(false); } syncArrivalWatch(); }, POLL_MS);
 document.addEventListener('visibilitychange', () => {
+  syncArrivalWatch();
   if (document.visibilityState !== 'visible' || !me) return;
-  refresh().then(() => { updateEstimate(false); checkArrival(true); });
+  refresh().then(() => { updateEstimate(false); checkArrival(true); syncArrivalWatch(); });
   const d = ymd(soireeNow());   // nouveau jour de travail sans « C'est fait » -> on redemande
   if (me.role === 'livreur' && localStorage.getItem(KM_KEY) !== d && kmAskedDay !== d && $('kmModal').classList.contains('hidden')) { kmAsked = false; maybeKmReminder(); }
 });
