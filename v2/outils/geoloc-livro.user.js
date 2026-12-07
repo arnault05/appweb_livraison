@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoLoc → Livro
 // @namespace    livro
-// @version      1.1
+// @version      1.2
 // @description  Envoie automatiquement les commandes en attente de GeoLoc vers Livro (lecture seule, rien n'est modifié dans GeoLoc).
 // @match        http://192.168.1.31:8081/*
 // @match        http://*/geoloc.html*
@@ -61,12 +61,13 @@
       if (!code) { show('code d\'équipe manquant (double-clic)', false); return; }
       const r = await fetch('/list_orders.json?_=' + Date.now(), { cache: 'no-store' });
       const data = await r.json();
-      const orders = (data.orders || []).map(toLivro).filter(o => o.id);
+      if (!data || !Array.isArray(data.orders)) throw new Error('lecture GeoLoc impossible');   // jamais de liste vide « par erreur »
+      const orders = data.orders.map(toLivro).filter(o => o.id);
       const sig = JSON.stringify(orders);
       const now = Date.now();
       // on n'envoie que si quelque chose a changé (ou toutes les 5 min par sécurité)
       if (!force && sig === lastSent && now - lastSentAt < 300000) { show('connecté · ' + orders.length + ' en attente · ' + new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })); return; }
-      if (orders.length) {
+      {   // envoyé même vide : les commandes sorties de GeoLoc sont retirées de Livro
         const res = await fetch(SUPABASE + '/rest/v1/rpc/geoloc_sync', {
           method: 'POST',
           headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'Content-Type': 'application/json', 'x-team-code': code },
@@ -74,8 +75,8 @@
         });
         if (!res.ok) { const t = await res.text(); throw new Error(/code equipe/.test(t) ? 'code d\'équipe refusé : double-clic ici pour le corriger' : 'erreur ' + res.status); }
         const out = await res.json();
-        show('connecté · ' + orders.length + ' en attente' + (out.nouvelles ? ' · ' + out.nouvelles + ' nouvelle(s) envoyée(s)' : ''));
-      } else show('connecté · aucune commande');
+        show('connecté · ' + (orders.length ? orders.length + ' en attente' : 'aucune commande') + (out.nouvelles ? ' · ' + out.nouvelles + ' nouvelle(s) envoyée(s)' : '') + ' · ' + new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }));
+      }
       lastSent = sig; lastSentAt = now;
     } catch (e) {
       show('pas envoyé (' + (e.message || e) + ')', false);

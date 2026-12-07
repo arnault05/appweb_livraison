@@ -107,3 +107,6 @@ alter table public.deliveries add column if not exists lot int;
 alter table public.deliveries add column if not exists num_colle text, add column if not exists num_statut text;
 grant select (num_colle, num_statut), insert (num_colle, num_statut), update (num_colle, num_statut) on public.deliveries to anon;
 -- (nouvelle version de public.geoloc_sync appliquée par migration « geoloc_numero_colle »)
+
+-- geoloc_sync retire aussi les commandes « à attribuer » (sans livreur ni tournée prête) qui ne sont plus dans la liste
+-- GeoLoc depuis plus de 5 min (livrées / annulées / gérées en caisse). Migration « geoloc_sync_remove_gone ».
