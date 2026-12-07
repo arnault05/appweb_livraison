@@ -110,3 +110,7 @@ grant select (num_colle, num_statut), insert (num_colle, num_statut), update (nu
 
 -- geoloc_sync retire aussi les commandes « à attribuer » (sans livreur ni tournée prête) qui ne sont plus dans la liste
 -- GeoLoc depuis plus de 5 min (livrées / annulées / gérées en caisse). Migration « geoloc_sync_remove_gone ».
+
+-- La desk peut retirer un livreur du service en cours (il a ouvert l'app mais ne travaille pas) : staff.off_at.
+alter table public.staff add column if not exists off_at timestamptz;
+grant select (off_at), update (off_at) on public.staff to anon;

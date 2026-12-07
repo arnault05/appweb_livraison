@@ -260,6 +260,8 @@
   .dtile.sel { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
   .dtile.sel small { color: #fff; opacity: .9; }
   .dtile.off { background: transparent; border-style: dashed; color: var(--mute); }
+  .dtile.rm { border-color: var(--warn); color: var(--warn); } .dtile.rm small { color: var(--warn); font-weight: 700; }
+  .dtile[disabled] { opacity: .35; }
   .dmore { margin-top: 8px; background: none; color: var(--blue); font-size: 14px; font-weight: 600; padding: 4px 0; min-height: 0; }
   .moveBtn { width: 100%; margin-top: 12px; min-height: 46px; font-weight: 600; color: var(--blue); }
   .dord .orow { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -851,7 +853,7 @@ async function api(path, { method = 'GET', body } = {}) {
 }
 const since = () => new Date(Date.now() - 12 * 3600 * 1000).toISOString();
 
-const STAFF_Q = 'staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at,service_at&order=nom.asc';
+const STAFF_Q = 'staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at,service_at,off_at&order=nom.asc';
 // ---- Qui travaille maintenant ? La liste se vide à 15 h (après le service de midi) et à 23 h (après le service du soir).
 // Un livreur est « en service » dès qu'il ouvre l'app pendant le service en cours.
 const RESET_MIDI = 15, RESET_SOIR = 23;
@@ -866,15 +868,27 @@ const shiftName = () => new Date(shiftStart()).getHours() === RESET_MIDI ? 'soir
 const onShift = rec => !!(rec && rec.service_at && Date.parse(rec.service_at) >= shiftStart());
 try { localStorage.removeItem('v2_off'); } catch (e) {}   // bouton de fin de service retiré : le service se gère tout seul (remise à zéro à 15 h et 23 h)
 const offThisShift = () => false;
+// La desk peut retirer un livreur affiché « en service » qui ne travaille pas (il a juste ouvert l'app) : off_at.
+// Il ne revient pas tout seul en ouvrant l'app pendant ce service ; la desk peut le remettre via « Autres livreurs ».
+const deskOff = rec => !!(rec && rec.off_at && Date.parse(rec.off_at) >= shiftStart());
+const removable = n => { const rec = staffRec(n); return onShift(rec) && !isReturning(rec) && !rows.some(r => r.livreur === n && r.statut === 'attribuee'); };
+let rmMode = false;
+function rmTile(n, html) {   // en mode « Retirer » : les livreurs sans tournée deviennent des boutons Retirer
+  if (!rmMode) return html;
+  return removable(n) ? `<button class="dtile rm" data-a="drvOff" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>Retirer</small></button>`
+    : html.replace('<button ', '<button disabled ');
+}
+const rmBtn = names => names.some(removable) ? `<button class="dmore" data-a="rmMode">${rmMode ? 'Terminé' : 'Quelqu\'un ne travaille pas ? Retirer'}</button>` : '';
 async function setService(nom, on) {
   const f = { service_at: on ? new Date().toISOString() : null };
+  if (on) f.off_at = null;
   await api('staff?nom=eq.' + encodeURIComponent(nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
   Object.assign(staffRec(nom) || {}, f);
 }
 let serviceBusy = false;
 async function markService() {   // le livreur qui ouvre l'app passe « en service » (sauf s'il a dit qu'il avait fini)
   if (serviceBusy || !me || me.role !== 'livreur' || offThisShift()) return;
-  const rec = staffRec(me.nom); if (!rec || onShift(rec)) return;
+  const rec = staffRec(me.nom); if (!rec || onShift(rec) || deskOff(rec)) return;
   serviceBusy = true; try { await setService(me.nom, true); } catch (e) {} serviceBusy = false;
 }
 async function refresh() {
@@ -1473,7 +1487,7 @@ function driverTiles() {
   };
   // disponibles d'abord, puis ceux qui rentrent (le plus proche en premier), puis ceux en route
   const list = L.map(n => ({ n, ...info(n) })).sort((a, b) => a.k - b.k || String(a.t).localeCompare(String(b.t)) || a.n.localeCompare(b.n));
-  return `<div class="dgrid">${list.map(x => `<button class="dtile ${x.c} ${deskDriver === x.n ? 'sel' : ''}" data-a="deskPick" data-v="${esc(x.n)}"><b>${esc(label(x.n))}</b><small>${esc(x.txt)}</small></button>`).join('')}</div>${more}${extra}`;
+  return `<div class="dgrid">${list.map(x => rmTile(x.n, `<button class="dtile ${x.c} ${deskDriver === x.n ? 'sel' : ''}" data-a="deskPick" data-v="${esc(x.n)}"><b>${esc(label(x.n))}</b><small>${esc(x.txt)}</small></button>`)).join('')}</div>${rmBtn(L)}${more}${extra}`;
 }
 const ICON_UP = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', ICON_DN = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // tournées encore ouvertes d'un livreur (pas encore clôturées), où la desk peut rajouter un sac
@@ -1555,8 +1569,8 @@ function renderDeskDriver(pool) {   // étape 2 : choisir le livreur
   };
   let h = `<button class="ghost" style="min-height:40px" data-a="deskBack">‹ Modifier la sélection</button>
     <div class="card tourSum"><div class="muted">Ordre de livraison</div><div class="tourNums">${items.map((r, i) => `<span><i>${i + 1}</i>${esc(numOf(r))}</span>`).join('')}</div></div>
-    <h2>Livreur</h2><div class="dgrid">${on.map(tile).join('') || '<div class="muted">Aucun livreur connecté.</div>'}</div>
-    ${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
+    <h2>Livreur</h2><div class="dgrid">${on.map(n => rmTile(n, tile(n))).join('') || '<div class="muted">Aucun livreur connecté.</div>'}</div>
+    ${rmBtn(on)}${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
     <button class="primary" style="margin-top:22px;min-height:60px" data-a="tourGo" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Départ · ' + esc(dn(deskDriver)) : 'Choisis un livreur'}</button>`;
   $('list').innerHTML = h;
 }
@@ -1664,8 +1678,8 @@ function driverSheet() {   // « Envoyer » → choisir le livreur (ceux qui ont
     <button class="x" data-a="lotPickClose" aria-label="Fermer">✕</button>
     <div class="name" style="font-size:20px">Envoyer la tournée ${l.n}</div>
     <div class="muted" style="margin:4px 0 12px;font:700 17px var(--mono)">${nums.map(r => esc(numOf(r))).join(' → ')}</div>
-    <div class="dgrid">${on.map(tile).join('') || '<div class="muted">Aucun livreur n\'a ouvert l\'app ce service.</div>'}</div>
-    ${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
+    <div class="dgrid">${on.map(n => rmTile(n, tile(n))).join('') || '<div class="muted">Aucun livreur n\'a ouvert l\'app ce service.</div>'}</div>
+    ${rmBtn(on)}${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
     <div class="muted" style="margin-top:12px;font-size:13px">Touche un livreur : la tournée part tout de suite.</div>
   </div></div>`;
 }
@@ -2646,7 +2660,17 @@ document.addEventListener('click', async e => {
         break;
       }
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
-      case 'deskPick': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; render(); break;
+      case 'deskPick': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v;
+        if (deskDriver && deskOff(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});   // remis en service par la desk
+        render(); break;
+      case 'rmMode': rmMode = !rmMode; render(); break;
+      case 'drvOff': {
+        const n = b.dataset.v, f = { service_at: null, off_at: new Date().toISOString() };
+        await api('staff?nom=eq.' + encodeURIComponent(n) + '&role=eq.livreur', { method: 'PATCH', body: f });
+        Object.assign(staffRec(n) || {}, f); if (deskDriver === n) deskDriver = '';
+        if (!staff.some(x => x.role === 'livreur' && removable(x.nom))) rmMode = false;
+        toast(dn(n) + ' retiré de ce service'); render(); break;
+      }
       case 'moveTour': {
         const from = b.dataset.v, tour = +b.dataset.t;
         const L = staff.filter(x => x.role === 'livreur' && x.nom !== from);
@@ -2680,8 +2704,8 @@ document.addEventListener('click', async e => {
         if (!l || !l.items.some(r => r.sac != null)) { toast('Aucune commande numérotée dans cette tournée'); break; }
         lotPick = true; deskDriver = ''; render(); break;
       }
-      case 'lotPickClose': lotPick = false; render(); break;
-      case 'lotSendTo': deskDriver = b.dataset.v; lotPick = false;   // puis envoi direct
+      case 'lotPickClose': lotPick = false; rmMode = false; render(); break;
+      case 'lotSendTo': deskDriver = b.dataset.v; lotPick = false; rmMode = false; if (deskOff(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});   // puis envoi direct
       // falls through
       case 'tourGo': {
         const who = deskDriver; if (!who) { toast("Tu n'as pas sélectionné de livreur"); break; }
