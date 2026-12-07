@@ -1621,11 +1621,7 @@ function renderDesk() {
     }).join('');
   }
   if (detailId) { const r = pool.find(x => x.id === detailId); if (r) h += detailSheet(r); else detailId = null; }
-  h += `<button class="ghost" style="width:100%;margin-top:26px;min-height:46px" data-a="toggleTours">${showTours ? 'Masquer' : 'Voir'} les tournées en cours (${new Set(active.filter(r => r.statut === 'attribuee').map(r => r.livreur)).size})</button>`;
-  if (!showTours) {
-    $('list').innerHTML = h; $('sendHost').innerHTML = driverSheet(); return;
-  }
-  h += `<h2>Tournées en cours</h2>` + teamSummary().h;
+  h += `<h2>Tournées en cours</h2>` + teamSummary().h;   // toujours affiché (plus de bouton Voir / Masquer)
   $('list').innerHTML = h;
   $('sendHost').innerHTML = driverSheet();
 }
