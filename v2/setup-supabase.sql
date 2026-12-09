@@ -114,3 +114,10 @@ grant select (num_colle, num_statut), insert (num_colle, num_statut), update (nu
 -- La desk peut retirer un livreur du service en cours (il a ouvert l'app mais ne travaille pas) : staff.off_at.
 alter table public.staff add column if not exists off_at timestamptz;
 grant select (off_at), update (off_at) on public.staff to anon;
+
+-- Alerte de panne GeoLoc : geoloc_sync note l'heure de chaque envoi du Mac (public.geoloc_status.last_at).
+-- La desk voit une alerte rouge si rien n'est arrivé depuis plus de 7 min pendant le service. Migration « geoloc_heartbeat ».
+create table if not exists public.geoloc_status (id int primary key default 1 check (id = 1), last_at timestamptz, en_attente int);
+alter table public.geoloc_status enable row level security;
+create policy geoloc_status_read on public.geoloc_status for select to anon using (public.team_ok());
+grant select on public.geoloc_status to anon;

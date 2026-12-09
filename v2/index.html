@@ -204,6 +204,9 @@
   .spin { width: 24px; height: 24px; border: 3px solid var(--blue-l); border-top-color: var(--blue); border-radius: 50%; animation: s .7s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
   .err { color: var(--warn); font-weight: 600; }
+  .geoAlert { border: 2px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--card)); color: var(--txt); }
+  .geoAlert b { display: block; color: var(--warn); font-size: 17px; margin-bottom: 4px; }
+  .geoAlert div { font-size: 14px; }
   .autoFix { margin-top: 6px; font-size: 12.5px; color: var(--mute); }
   .doneList .card { opacity: .55; padding: 12px 16px; }
   /* ---- Écran livreur : une commande à la fois ---- */
@@ -897,6 +900,23 @@ async function markService() {   // le livreur qui ouvre l'app passe « en servi
   const rec = staffRec(me.nom); if (!rec || onShift(rec) || deskOff(rec)) return;
   serviceBusy = true; try { await setService(me.nom, true); } catch (e) {} serviceBusy = false;
 }
+// ---- Alerte de panne GeoLoc : le script du Mac envoie au moins toutes les 5 min (geoloc_status.last_at) ----
+const GEO_SILENT_MIN = 7;   // au-delà : la desk voit une alerte rouge
+let geoStatus = null, geoStatusAt = 0;
+async function loadGeoStatus() {
+  if (!me || me.role === 'livreur' || Date.now() - geoStatusAt < 30000) return;
+  geoStatusAt = Date.now();
+  try { const r = await api('geoloc_status?select=last_at,en_attente&id=eq.1'); geoStatus = r && r[0] || null; requestRender(); } catch (e) {}
+}
+const inServiceHours = (h = new Date().getHours()) => (h >= 11 && h < 15) || (h >= 17 && h < 23);
+const geoSilentMin = () => geoStatus && geoStatus.last_at ? Math.floor((Date.now() - Date.parse(geoStatus.last_at)) / 60000) : null;
+function geoAlert() {   // carte rouge en haut de l'écran desk quand GeoLoc n'envoie plus rien pendant le service
+  if (!me || me.role === 'livreur' || !geoStatus || !inServiceHours()) return '';
+  const m = geoSilentMin();
+  if (m !== null && m < GEO_SILENT_MIN) return '';
+  return `<div class="card geoAlert" data-key="geo-alert"><b>GeoLoc ne répond plus${m !== null ? ' depuis ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min') : ''}</b>
+    <div>Les nouvelles commandes n'arrivent plus dans l'app. Vérifie le Mac du shop : allumé, pas en veille, onglet GeoLoc ouvert, badge bleu en bas à gauche.</div></div>`;
+}
 async function refresh() {
   try {
     const [s, d] = await Promise.all([
@@ -904,7 +924,7 @@ async function refresh() {
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged();
+    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); loadGeoStatus();
     banner('');
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -1643,7 +1663,7 @@ function renderDesk() {
   const free = pool.filter(r => r.lot == null), lots = lotsOf(pool);
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
   $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
-  let h = pendingCards();
+  let h = geoAlert() + pendingCards();
   h += free.length
     ? `<div class="ngrid ${deskLot != null ? 'adding' : ''}">${free.map(numTile).join('')}</div>
        ${deskLot != null ? `<div class="dhint"><b class="addHint">Touche un N° pour l'ajouter à la tournée ${deskLot}.</b></div>` : sendBar(pool)}`
@@ -2056,7 +2076,7 @@ function dashDesk() {
   const working = staff.filter(x => x.role === 'livreur' && (onShift(x) || isReturning(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee'))).length;
   const done = serviceRows(), tours = new Set(done.map(r => r.livreur + '|' + r.tournee)).size;
   const next = pool[0], geo = rows.filter(r => r.source === 'geoloc').map(r => r.created_at).sort().pop();
-  let h = `<div class="card now" data-key="now-desk"><span class="eyebrow light">En ce moment · service du ${shiftName()}</span>
+  let h = geoAlert() + `<div class="card now" data-key="now-desk"><span class="eyebrow light">En ce moment · service du ${shiftName()}</span>
     <div class="big">${pool.length ? plural(pool.length, 'commande') + ' à attribuer' : 'Rien à attribuer'}</div>
     <div class="muted" style="margin-top:4px">${late ? `<b style="color:#fff">${late} en retard.</b> ` : ''}${next ? `Prochaine${orderKind(next) === 'differe' ? ' (différée)' : orderKind(next) === 'asap' ? ' (au plus vite)' : ''} : ${next.commande ? 'N° ' + esc(String(next.commande).replace(/^#/, '')) + ' · ' : ''}${next.heure_prevue ? esc(next.heure_prevue) + ' · ' : ''}${esc(shortAddress(next))}` : 'Les commandes de GeoLoc arrivent ici toutes seules.'}</div>
     <button class="primary" data-a="goTab" data-v="work">${pool.length ? 'Attribuer les commandes' : 'Voir les livraisons'}</button></div>`;
@@ -2067,8 +2087,8 @@ function dashDesk() {
     ${tileH('Livrées', done.length, 'ce service · ' + plural(tours, 'tournée'))}
   </div>`;
   h += returnsCard();
-  h += `<div class="card" data-key="dash-geo" style="display:flex;align-items:center;gap:12px"><span class="dot2 ${geo ? 'on' : ''}"></span>
-    <div><b>GeoLoc</b><div class="muted">${geo ? 'Dernière commande reçue à ' + hhmm(geo) : 'Aucune commande reçue de GeoLoc pour l\'instant'}</div></div></div>`;
+  h += `<div class="card" data-key="dash-geo" style="display:flex;align-items:center;gap:12px"><span class="dot2 ${geoSilentMin() !== null && geoSilentMin() < GEO_SILENT_MIN ? 'on' : ''}"></span>
+    <div><b>GeoLoc</b><div class="muted">${geoStatus && geoStatus.last_at ? 'Mac du shop vu ' + agoLabel(geoStatus.last_at) + ' · ' : ''}${geo ? 'dernière commande à ' + hhmm(geo) : 'aucune commande reçue pour l\'instant'}</div></div></div>`;
   return h + weekLine();
 }
 function dashDriver() {
