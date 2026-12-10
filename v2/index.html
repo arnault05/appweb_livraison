@@ -1111,37 +1111,53 @@ async function markArrived(auto) {
   Object.assign(staffRec(me.nom) || {}, clear); render(); window.scrollTo(0, 0);
   toast(auto ? 'Arrivé au shop : la desk est prévenue' : 'Bien arrivé');
 }
+// Livraisons faites d'une tournée entièrement terminée (plus rien « à livrer » dans cette tournée) : effacées dès que
+// le livreur est au shop, même s'il n'a pas touché « Je rentre au shop ». Une tournée à moitié faite n'est jamais touchée.
+function doneToClear() {
+  if (!me || me.role !== 'livreur') return [];
+  const mine = rows.filter(r => r.livreur === me.nom);
+  const fresh = mine.some(r => r.statut === 'livree' && Date.now() - Date.parse(r.livree_at || 0) < 60000);   // 1 min pour « annuler »
+  if (fresh) return [];
+  return mine.filter(r => r.statut === 'livree' && !mine.some(x => x.statut === 'attribuee' && (x.tournee || 0) === (r.tournee || 0)));
+}
+const wantsArrival = () => !!(me && me.role === 'livreur') && (isReturning(staffRec(me.nom)) || doneToClear().length > 0);
+async function arriveNow() {
+  const done = doneToClear();
+  for (const r of done) await patch(r.id, { statut: 'archivee' });
+  if (isReturning(staffRec(me.nom))) await markArrived(true);
+  else if (done.length) { render(); window.scrollTo(0, 0); toast('Arrivé au shop : livraisons faites effacées'); }
+}
 let arriveBusy = false, arriveAt = 0;
 async function checkArrival(force) {
   if (!me || me.role !== 'livreur' || arriveBusy || !navigator.geolocation) return;
-  if (!isReturning(staffRec(me.nom))) return;
+  if (!wantsArrival()) return;
   if (!force && Date.now() - arriveAt < 20000) return;   // au plus toutes les 20 s
   arriveBusy = true; arriveAt = Date.now();
   try {
     const pos = await getPos();
     const here = JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null');
     const near = [here, await shopCoords().catch(() => null)].some(s => s && distM(pos, s) <= ARRIVE_M);
-    if (near && isReturning(staffRec(me.nom))) await markArrived(true);
+    if (near && wantsArrival()) await arriveNow();
   } catch (e) { /* position refusée ou indisponible : le livreur peut toucher « Déjà au shop ? » */ }
   arriveBusy = false;
 }
 
-// Pendant le retour au shop, app ouverte : suivi GPS en continu (watchPosition) -> arrivée détectée dès les 300 m.
+// Pendant le retour au shop (ou tournée finie sans avoir touché « Je rentre »), app ouverte : suivi GPS en continu (watchPosition) -> arrivée détectée dès les 300 m.
 // Coupé dès que le livreur n'est plus en retour ou que l'app passe en arrière-plan. Rien n'est envoyé : tout reste sur le téléphone.
 let arriveWatch = null, arriveTargets = null;
 function syncArrivalWatch() {
-  const want = !!(me && me.role === 'livreur' && navigator.geolocation && document.visibilityState === 'visible' && isReturning(staffRec(me.nom)));
+  const want = !!(navigator.geolocation && document.visibilityState === 'visible' && wantsArrival());
   if (!want) { if (arriveWatch !== null) { navigator.geolocation.clearWatch(arriveWatch); arriveWatch = null; } return; }
   if (arriveWatch !== null) return;
   arriveTargets = null;
   shopCoords().then(c => { arriveTargets = [JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null'), c].filter(Boolean); })
     .catch(() => { arriveTargets = [JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null')].filter(Boolean); });
   arriveWatch = navigator.geolocation.watchPosition(p => {
-    if (!arriveTargets || arriveBusy || !isReturning(staffRec(me.nom))) return;
+    if (!arriveTargets || arriveBusy || !wantsArrival()) return;
     const pos = { lat: p.coords.latitude, lon: p.coords.longitude };
     if (arriveTargets.some(s => distM(pos, s) <= ARRIVE_M)) {
       arriveBusy = true;
-      markArrived(true).catch(() => {}).finally(() => { arriveBusy = false; syncArrivalWatch(); });
+      arriveNow().catch(() => {}).finally(() => { arriveBusy = false; syncArrivalWatch(); });
     }
   }, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
 }
@@ -3078,7 +3094,7 @@ function start() {
   loadStats().then(() => requestRender()).catch(() => {});
   if (pushSupported() && localStorage.getItem(PUSH_KEY)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-setInterval(() => { if (me && document.visibilityState === 'visible') { refresh(); checkArrival(false); } syncArrivalWatch(); }, POLL_MS);
+setInterval(() => { if (me && document.visibilityState === 'visible') refresh().catch(() => {}).then(() => { checkArrival(false); syncArrivalWatch(); }); else syncArrivalWatch(); }, POLL_MS);
 document.addEventListener('visibilitychange', () => {
   syncArrivalWatch();
   if (document.visibilityState !== 'visible' || !me) return;
