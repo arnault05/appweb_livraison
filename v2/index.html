@@ -534,6 +534,7 @@
   .payItem .ic.cash { background: var(--soft); color: var(--txt); }
   .payItem b { display: block; font-size: 17px; }
   .payItem .muted { margin-top: 3px; font-size: 14.5px; }
+  .kmEnd { border: 2px solid var(--blue); }
   .kmIcon { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 20px; background: var(--blue-l); color: var(--blue); display: flex; align-items: center; justify-content: center; }
   .eyebrow { display: inline-block; font: 500 12px var(--mono); color: var(--blue); background: var(--blue-l); padding: 5px 10px; border-radius: 999px; }
   .tipShot { position: relative; margin-top: 14px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
@@ -685,12 +686,12 @@
 <div class="modal hidden" id="kmModal">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kmTitle">
     <div class="kmIcon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/><path d="M3 20h18"/></svg></div>
-    <div class="eyebrow">Début de service</div>
+    <div class="eyebrow" id="kmEyebrow">Début de service</div>
     <div class="name" id="kmTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:8px">As-tu pris la photo de ton compteur ?</div>
-    <div class="muted" style="font-size:15px;margin-top:8px">Avant ta première tournée, photographie le compteur kilométrique de ta voiture et envoie-la dans l'app <b>Sushi Shop KM</b>.</div>
+    <div class="muted" id="kmText" style="font-size:15px;margin-top:8px">Avant ta première tournée, photographie le compteur kilométrique de ta voiture et envoie-la dans l'app <b>Sushi Shop KM</b>.</div>
     <a class="btn ghost hidden" id="kmOpen" style="margin-top:16px;min-height:52px;width:100%" target="_blank" rel="noopener">Ouvrir Sushi Shop KM</a>
     <button class="primary" style="margin-top:12px" data-a="kmDone">C'est fait</button>
-    <button class="ghost" style="width:100%;margin-top:8px;border:0;background:transparent" data-a="kmLater">Plus tard</button>
+    <button class="ghost" style="width:100%;margin-top:8px;border:0;background:transparent" data-a="kmLater" id="kmLaterBtn">Plus tard</button>
   </div>
 </div>
 
@@ -1126,6 +1127,7 @@ async function arriveNow() {
   for (const r of done) await patch(r.id, { statut: 'archivee' });
   if (isReturning(staffRec(me.nom))) await markArrived(true);
   else if (done.length) { render(); window.scrollTo(0, 0); toast('Arrivé au shop : livraisons faites effacées'); }
+  setTimeout(maybeKmEnd, 1500);
 }
 let arriveBusy = false, arriveAt = 0;
 async function checkArrival(force) {
@@ -1424,7 +1426,7 @@ function renderDriver() {
   $('count').textContent = back ? 'Retour au shop' : finished ? `Tournée ${cur} terminée`
     : cur !== null ? `Tournée ${cur} · ${todo.length} à livrer` : 'Pas de tournée en cours';
   const shopBtn = navButtons(SHOP_ADDRESS, ' vers le shop');
-  let h = pushCard() + pendingCards();
+  let h = pushCard() + kmEndCard() + pendingCards();
   if (back) {
     const m = minsLeft(rec.retour_eta);
     h += `<div class="card home">
@@ -1993,10 +1995,35 @@ let kmAsked = false, kmAskedDay = null;   // « Plus tard » : on redemande à l
 function maybeKmReminder() {
   if (!me || me.role !== 'livreur' || kmAsked || !kmEnabled()) return;
   if (localStorage.getItem(KM_KEY) === ymd(soireeNow())) return;
-  kmAsked = true; kmAskedDay = ymd(soireeNow());
+  kmAsked = true; kmAskedDay = ymd(soireeNow()); setKmMode('start');
   if (KM_URL) { $('kmOpen').href = KM_URL; $('kmOpen').classList.remove('hidden'); }
   setTimeout(() => { if (me && me.role === 'livreur') $('kmModal').classList.remove('hidden', 'closing'); }, 900);
 }
+// ---- Rappel de FIN de service : photo du compteur avant de rentrer chez soi ----
+// Carte en haut de l'écran livreur en fin de service (14-16 h, après 21 h) quand il n'a plus rien à livrer,
+// + fenêtre quand l'app détecte qu'il est revenu au shop. « Pas encore » la fait taire 45 min.
+const KM_END_KEY = 'v2_km_end';   // service (jour + m/s) du dernier « C'est fait » de fin
+const kmShift = () => { const h = new Date().getHours(); return ymd(soireeNow()) + (h >= 5 && h < 16 ? 'm' : 's'); };
+const kmEndWindow = (h = new Date().getHours()) => (h >= 14 && h < 16) || h >= 21 || h < 3;
+const kmEndDue = () => !!(me && me.role === 'livreur' && kmEnabled() && kmEndWindow() && localStorage.getItem(KM_END_KEY) !== kmShift()
+  && !rows.some(r => r.livreur === me.nom && r.statut === 'attribuee'));
+let kmMode = 'start', kmEndSnooze = 0;
+function setKmMode(m) {
+  kmMode = m; const end = m === 'end';
+  $('kmEyebrow').textContent = end ? 'Fin de service' : 'Début de service';
+  $('kmTitle').textContent = end ? 'Photo du compteur avant de partir ?' : 'As-tu pris la photo de ton compteur ?';
+  $('kmText').innerHTML = end ? 'Avant de rentrer chez toi, photographie le compteur kilométrique et envoie-la dans l\'app <b>Sushi Shop KM</b>.'
+    : 'Avant ta première tournée, photographie le compteur kilométrique de ta voiture et envoie-la dans l\'app <b>Sushi Shop KM</b>.';
+  $('kmLaterBtn').textContent = end ? 'Pas encore, je continue' : 'Plus tard';
+}
+function maybeKmEnd() {
+  if (!kmEndDue() || Date.now() < kmEndSnooze || !$('kmModal').classList.contains('hidden')) return;
+  setKmMode('end'); if (KM_URL) { $('kmOpen').href = KM_URL; $('kmOpen').classList.remove('hidden'); }
+  $('kmModal').classList.remove('hidden', 'closing');
+}
+const kmEndCard = () => kmEndDue() ? `<div class="card kmEnd" data-key="km-end"><div class="name">Tu as fini ton service ?</div>
+  <div class="muted">Avant de rentrer, prends la photo du compteur pour Sushi Shop KM.</div>
+  <button class="primary" style="margin-top:12px" data-a="kmEndDone">Photo du compteur faite</button></div>` : '';
 function closeKm() {
   const m = $('kmModal'); m.classList.add('closing');
   setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); if (tab === 'work') maybeShowTip(); }, 180);
@@ -2555,8 +2582,11 @@ document.addEventListener('click', async e => {
         const m = $('payModal'); m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
         break;
       }
-      case 'kmDone': localStorage.setItem(KM_KEY, ymd(soireeNow())); closeKm(); toast('Bon service !'); break;
-      case 'kmLater': closeKm(); break;
+      case 'kmDone':
+        if (kmMode === 'end') { localStorage.setItem(KM_END_KEY, kmShift()); closeKm(); render(); toast('Merci, bon retour !'); break; }
+        localStorage.setItem(KM_KEY, ymd(soireeNow())); closeKm(); toast('Bon service !'); break;
+      case 'kmLater': if (kmMode === 'end') kmEndSnooze = Date.now() + 45 * 60000; closeKm(); break;
+      case 'kmEndDone': localStorage.setItem(KM_END_KEY, kmShift()); render(); toast('Merci, bon retour !'); break;
       case 'feedback': openFb(); break;
       case 'fbClose': stopDictation(); closeFb(); break;
       case 'fbMic': toggleDictation(b); break;
@@ -2694,7 +2724,7 @@ document.addEventListener('click', async e => {
         // (seulement à moins de 1,5 km de l'adresse du shop : un appui trop tôt ne doit pas apprendre un mauvais endroit)
         Promise.all([getPos(60000), shopCoords().catch(() => null)])
           .then(([p, s]) => { if (!s || distM(p, s) < 1500) localStorage.setItem(SHOP_HERE_KEY, JSON.stringify(p)); }).catch(() => {});
-        await markArrived(false); break;
+        await markArrived(false); setTimeout(maybeKmEnd, 1500); break;
       }
       case 'goHome': {
         b.disabled = true; b.textContent = 'Calcul en cours…';
@@ -3098,7 +3128,7 @@ setInterval(() => { if (me && document.visibilityState === 'visible') refresh().
 document.addEventListener('visibilitychange', () => {
   syncArrivalWatch();
   if (document.visibilityState !== 'visible' || !me) return;
-  refresh().then(() => { updateEstimate(false); checkArrival(true); syncArrivalWatch(); });
+  refresh().then(() => { updateEstimate(false); checkArrival(true); syncArrivalWatch(); setTimeout(maybeKmEnd, 1200); });
   const d = ymd(soireeNow());   // nouveau jour de travail sans « C'est fait » -> on redemande
   if (me.role === 'livreur' && localStorage.getItem(KM_KEY) !== d && kmAskedDay !== d && $('kmModal').classList.contains('hidden')) { kmAsked = false; maybeKmReminder(); }
 });
