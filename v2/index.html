@@ -1987,7 +1987,7 @@ function resetAnimations() { seen.clear(); }
 
 // ================= Apparence =================
 // ---- Rappel « photo du compteur » : une fois par jour de travail, pour les livreurs ----
-const KM_URL = '';            // adresse de l'app Sushi Shop KM (à remplir pour afficher le bouton « Ouvrir »)
+const KM_URL = 'https://sushishop-essence.lovable.app';            // adresse de l'app Sushi Shop KM (à remplir pour afficher le bouton « Ouvrir »)
 const KM_KEY = 'v2_km_done';  // date du dernier « C'est fait »
 const KM_OFF_KEY = 'v2_km_off';  // '1' = rappel désactivé dans Profil
 const kmEnabled = () => localStorage.getItem(KM_OFF_KEY) !== '1';
@@ -2023,6 +2023,7 @@ function maybeKmEnd() {
 }
 const kmEndCard = () => kmEndDue() ? `<div class="card kmEnd" data-key="km-end"><div class="name">Tu as fini ton service ?</div>
   <div class="muted">Avant de rentrer, prends la photo du compteur pour Sushi Shop KM.</div>
+  ${KM_URL ? `<a class="btn ghost" style="margin-top:12px;min-height:52px;width:100%" href="${KM_URL}" target="_blank" rel="noopener">Ouvrir Sushi Shop KM</a>` : ''}
   <button class="primary" style="margin-top:12px" data-a="kmEndDone">Photo du compteur faite</button></div>` : '';
 function closeKm() {
   const m = $('kmModal'); m.classList.add('closing');
