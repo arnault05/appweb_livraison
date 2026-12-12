@@ -917,7 +917,7 @@ function geoAlert() {   // carte rouge en haut de l'écran desk quand GeoLoc n'e
   const m = geoSilentMin();
   if (m !== null && m < GEO_SILENT_MIN) return '';
   return `<div class="card geoAlert" data-key="geo-alert"><b>GeoLoc ne répond plus${m !== null ? ' depuis ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min') : ''}</b>
-    <div>Les nouvelles commandes n'arrivent plus dans l'app. Vérifie le Mac du shop : allumé, pas en veille, onglet GeoLoc ouvert, badge bleu en bas à gauche.</div></div>`;
+    <div>Les nouvelles commandes n'arrivent plus dans l'app. Vérifie le Mac du shop : allumé, pas en veille, onglet GeoLoc ouvert, badge vert « Sushi Drive » en bas à gauche.</div></div>`;
 }
 async function refresh() {
   try {

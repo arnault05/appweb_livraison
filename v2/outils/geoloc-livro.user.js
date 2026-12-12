@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoLoc → Livro
 // @namespace    livro
-// @version      1.2
+// @version      1.3
 // @description  Envoie automatiquement les commandes en attente de GeoLoc vers Livro (lecture seule, rien n'est modifié dans GeoLoc).
 // @match        http://192.168.1.31:8081/*
 // @match        http://*/geoloc.html*
@@ -22,14 +22,20 @@
   // accepte le code seul OU le lien d'installation entier (on garde ce qui suit « code= »)
   const clean = v => { v = String(v || '').trim().replace(/^["'\s]+|["'\s]+$/g, ''); const m = v.match(/code=([^&#\s]+)/); if (m) v = m[1]; try { v = decodeURIComponent(v); } catch (e) {} return v.trim(); };
   let code = clean(localStorage.getItem(KEY));
-  if (!code) { code = clean(prompt('Livro : colle le code d\'équipe ou le lien d\'installation (une seule fois)')); if (code) localStorage.setItem(KEY, code); }
+  if (!code) { code = clean(prompt('Sushi Drive : colle le code d\'équipe ou le lien d\'installation (une seule fois)')); if (code) localStorage.setItem(KEY, code); }
 
   // petit badge en bas à gauche de GeoLoc
   const badge = document.createElement('div');
-  badge.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;padding:8px 12px;border-radius:12px;font:600 13px -apple-system,Segoe UI,sans-serif;color:#fff;background:#3D4EDF;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer';
+  // aux couleurs de Sushi Drive : vert matcha + le rond du logo
+  badge.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 9px;border-radius:999px;font:600 13px -apple-system,Segoe UI,sans-serif;letter-spacing:-.01em;color:#fff;background:#3d5a45;box-shadow:0 2px 10px rgba(27,31,26,.3);cursor:pointer';
+  const mark = document.createElement('i');
+  mark.style.cssText = 'flex:none;width:18px;height:18px;border-radius:50%;border:4px solid #fff;box-sizing:border-box;background:#a9c79c';
+  const label = document.createElement('span');
+  badge.append(mark, label);
   badge.title = 'Clique pour renvoyer maintenant. Double-clic : changer le code d\'équipe.';
   document.body.appendChild(badge);
-  const show = (txt, ok = true) => { badge.textContent = 'Livro · ' + txt; badge.style.background = ok ? '#3D4EDF' : '#D93036'; };
+  const show = (txt, ok = true) => { label.innerHTML = ''; const b = document.createElement('b'); b.textContent = 'Sushi Drive';
+    label.append(b, ' · ' + txt); badge.style.background = ok ? '#3d5a45' : '#d93b3b'; };
 
   // "30 A Rue de Fontenelle,1325 DION-VALMONT" → n° "30 A", rue "Rue de Fontenelle"
   function splitAddress(o) {
@@ -83,7 +89,7 @@
     } finally { busy = false; }
   }
   badge.onclick = () => tick(true);
-  badge.ondblclick = () => { const c = clean(prompt('Livro : colle le code d\'équipe ou le lien d\'installation')); if (c) { code = c; localStorage.setItem(KEY, c); lastSent = ''; tick(true); } };
+  badge.ondblclick = () => { const c = clean(prompt('Sushi Drive : colle le code d\'équipe ou le lien d\'installation')); if (c) { code = c; localStorage.setItem(KEY, c); lastSent = ''; tick(true); } };
   show('démarrage…');
   tick(true);
   setInterval(tick, EVERY);
