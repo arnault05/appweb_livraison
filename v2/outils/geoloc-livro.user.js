@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoLoc → Livro
 // @namespace    livro
-// @version      1.3
+// @version      1.4
 // @description  Envoie automatiquement les commandes en attente de GeoLoc vers Livro (lecture seule, rien n'est modifié dans GeoLoc).
 // @match        http://192.168.1.31:8081/*
 // @match        http://*/geoloc.html*
@@ -27,15 +27,19 @@
   // petit badge en bas à gauche de GeoLoc
   const badge = document.createElement('div');
   // aux couleurs de Sushi Drive : vert matcha + le rond du logo
-  badge.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 9px;border-radius:999px;font:600 13px -apple-system,Segoe UI,sans-serif;letter-spacing:-.01em;color:#fff;background:#3d5a45;box-shadow:0 2px 10px rgba(27,31,26,.3);cursor:pointer';
+  badge.style.cssText = 'position:fixed;left:10px;bottom:58px;z-index:99999;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:999px;font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:-.01em;color:#fff;background:#3d5a45;box-shadow:0 2px 10px rgba(27,31,26,.3);cursor:pointer';
   const mark = document.createElement('i');
-  mark.style.cssText = 'flex:none;width:18px;height:18px;border-radius:50%;border:4px solid #fff;box-sizing:border-box;background:#a9c79c';
+  mark.style.cssText = 'flex:none;width:14px;height:14px;border-radius:50%;border:3px solid #fff;box-sizing:border-box;background:#a9c79c';
   const label = document.createElement('span');
   badge.append(mark, label);
-  badge.title = 'Clique pour renvoyer maintenant. Double-clic : changer le code d\'équipe.';
   document.body.appendChild(badge);
-  const show = (txt, ok = true) => { label.innerHTML = ''; const b = document.createElement('b'); b.textContent = 'Sushi Drive';
-    label.append(b, ' · ' + txt); badge.style.background = ok ? '#3d5a45' : '#d93b3b'; };
+  // compact quand tout va bien (juste l'heure du dernier envoi, détail au survol), texte complet en rouge en cas de souci
+  const show = (txt, ok = true) => {
+    const t = (txt.match(/(\d{1,2}:\d{2})$/) || [])[1];
+    const n = (txt.match(/(\d+) en attente/) || [])[1];
+    label.textContent = ok ? (t ? (n ? n + ' · ' : '') + t : txt) : 'Sushi Drive · ' + txt;
+    badge.title = 'Sushi Drive · ' + txt + '\nClic : renvoyer maintenant. Double-clic : changer le code d\'équipe.';
+    badge.style.background = ok ? '#3d5a45' : '#d93b3b'; };
 
   // "30 A Rue de Fontenelle,1325 DION-VALMONT" → n° "30 A", rue "Rue de Fontenelle"
   function splitAddress(o) {
