@@ -534,6 +534,7 @@
   .payItem .ic.cash { background: var(--soft); color: var(--txt); }
   .payItem b { display: block; font-size: 17px; }
   .payItem .muted { margin-top: 3px; font-size: 14.5px; }
+  .gpsHome { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .kmEnd { border: 2px solid var(--blue); }
   .kmIcon { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 20px; background: var(--blue-l); color: var(--blue); display: flex; align-items: center; justify-content: center; }
   .eyebrow { display: inline-block; font: 500 12px var(--mono); color: var(--blue); background: var(--blue-l); padding: 5px 10px; border-radius: 999px; }
@@ -1445,12 +1446,11 @@ function renderDriver() {
   if (finished) {
     h += `<div class="card home">
       <div class="name">Tournée ${cur} terminée</div>
-      <div class="muted">Avant de démarrer : l'app calcule ton heure d'arrivée au shop et prévient la desk.</div>
-      <button class="primary" style="margin-top:12px;background:var(--call)" data-a="goHome">Je rentre au shop</button>
+      <div class="muted">Un seul bouton : la desk est prévenue de ton heure d'arrivée et le GPS vers le shop s'ouvre.</div>
+      <button class="primary gpsHome" style="margin-top:12px;background:var(--call)" data-a="goHomeGps"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg><span>Je rentre au shop · GPS</span></button>
       ${homeError ? `<div class="err" style="margin-top:10px">Position ou calcul impossible. Tape les minutes affichées par Waze :</div>
         <input id="mins" type="number" inputmode="numeric" placeholder="min" min="1" max="120">
-        <button class="primary" style="margin-top:8px" data-a="goHomeManual">Prévenir la desk</button>` : ''}
-      ${shopBtn}</div>`;
+        <button class="primary" style="margin-top:8px" data-a="goHomeManual">Prévenir la desk et ouvrir le GPS</button>` : ''}</div>`;
   }
   if (later.length && !back) {
     const nt = Math.min(...later.map(r => r.tournee || 0)), n = later.filter(r => (r.tournee || 0) === nt).length;
@@ -2736,7 +2736,14 @@ document.addEventListener('click', async e => {
       case 'goHomeManual': {
         const v = ($('mins').value || '').trim();
         if (!/^\d{1,3}$/.test(v)) { toast('Tape le nombre de minutes'); $('mins').focus(); break; }
-        await announceReturn(parseInt(v, 10)); break;
+        await announceReturn(parseInt(v, 10)); goGps(SHOP_ADDRESS, 'vers le shop'); break;
+      }
+      case 'goHomeGps': {   // « GPS vers le shop » = « Je rentre au shop » : on prévient la desk puis on ouvre le GPS
+        if (b.disabled) break;
+        b.disabled = true; b.querySelector('span').textContent = 'Calcul en cours…';
+        let min = null;
+        try { min = await computeMinutes(); } catch (err) { homeError = true; render(); break; }
+        await announceReturn(min); goGps(SHOP_ADDRESS, 'vers le shop'); break;
       }
       case 'group': if (!group.ids.includes(id)) group.ids.push(id); saveGroup(); render(); break;
       case 'ungroup': group.ids = group.ids.filter(x => x !== id); saveGroup(); render(); break;
