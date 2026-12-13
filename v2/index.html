@@ -546,6 +546,10 @@
   .mChoice { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
   .mChoice button { flex: 1 1 40%; min-height: 48px; border-radius: 14px; background: var(--card); border: 2px solid var(--warn); color: var(--txt); font-weight: 700; font-size: 16px; }
   .mChoice button.other { flex: 1 1 100%; min-height: 40px; border: 1px solid var(--line); font-weight: 500; font-size: 14px; color: var(--mute); }
+  .fGo { background: var(--blue) !important; color: var(--on-blue) !important; }
+  .step .stepBtn { margin-top: 14px; min-height: 64px; font-size: 20px; }
+  .undoLink { display: block; width: 100%; margin-top: 10px; background: transparent; border: 0; color: var(--mute); font-size: 14px; min-height: 36px; text-decoration: underline; }
+  .card.home .undoLink { color: inherit; opacity: .7; }
   .demiBtn { width: 100%; margin-top: 14px; min-height: 48px; }
   .gpsHome { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .kmEnd { border: 2px solid var(--blue); }
@@ -1378,7 +1382,7 @@ function goGps(address, label) {
 }
 function openGps(address, label) {
   const enc = encodeURIComponent(address);
-  const opt = (href, logo, name) => `<a class="gpsOpt" href="${href}" data-a="gpsClose">${logo}<span>${name}</span><i>›</i></a>`;
+  const opt = (href, logo, name) => `<a class="gpsOpt" href="${href}" data-a="gpsClose" data-app="${{ Waze: 'waze', Plans: 'plans', 'Google Maps': 'gmaps' }[name]}">${logo}<span>${name}</span><i>›</i></a>`;
   $('gpsBody').innerHTML = `<div class="name" style="font-size:20px">Ouvrir avec…</div>
     <div class="muted" style="margin-top:2px">${esc(label || address)}</div>
     <div class="gpsList">
@@ -1387,7 +1391,7 @@ function openGps(address, label) {
       ${opt('https://www.google.com/maps/dir/?api=1&destination=' + enc + '&travelmode=driving', LOGO_GMAPS, 'Google Maps')}
     </div>
     <button class="ghost" style="width:100%;margin-top:10px" data-a="gpsClose">Annuler</button>
-    <div class="muted" style="text-align:center;margin-top:10px;font-size:13px">Toujours la même app ? Choisis-la dans Profil → Préférences.</div>`;
+    <div class="muted" style="text-align:center;margin-top:10px;font-size:13px">L'app retient ton choix : la prochaine fois, elle s'ouvre directement. Pour changer : Profil → Préférences.</div>`;
   $('gpsModal').classList.remove('hidden', 'closing');
 }
 function closeGps() {
@@ -1453,22 +1457,22 @@ function payTag(it) {   // dans la liste « Ensuite » : on ne signale que ce qu
   if (it.paiement === 'cb') return `<span class="cashT">carte</span>`;
   return '';
 }
-function focusCard(it) {   // la commande en cours : tout ce qu'il faut, rien de plus
-  const addr = fullAddress(it), tel = cleanPhone(it.telephone);   // sans numéro : pas de boutons Appeler / SMS
+function focusCard(it, started) {   // la commande en cours : tout ce qu'il faut, rien de plus ; UN gros bouton (DÉMARRER puis LIVRÉ)
+  const tel = cleanPhone(it.telephone);   // sans numéro : pas de boutons Appeler / SMS
   return `<div class="card focus">
     <div class="fLab"><span>En cours · ${esc(ordFem(it.sac ?? 1))} commande${it.heure_prevue ? ' · ' + esc(it.heure_prevue) : ''}</span>
       <button class="fMore" data-a="drvMenu" data-id="${it.id}" aria-label="Plus d'actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
     ${header(it, '')}
     ${mergedNote(it)}
     ${badges(it)}
-    ${navButtons(addr, '')}
     ${tel ? `<div class="grid" style="margin-top:8px">
       ${it.canal === 'takeaway'
         ? `<a class="btn call" style="grid-column:1 / -1" href="tel:${tel}">Appeler Takeaway</a>`
         : `<a class="btn call" href="tel:${tel}">Appeler</a>
            <a class="btn sms" href="sms:${tel}&body=${encodeURIComponent(smsText())}">SMS « là »</a>`}
     </div>` : ''}
-    <button class="primary fDone" data-a="done" data-id="${it.id}">Livré</button>
+    ${started ? `<button class="primary fDone" data-a="done" data-id="${it.id}">Livré</button>`
+      : `<button class="primary fDone fGo" data-a="tourStart" data-id="${it.id}">Démarrer</button>`}
     ${editForm(it)}</div>`;
 }
 function nextRow(it) {
@@ -1486,6 +1490,7 @@ function drvMenuSheet(todo) {   // menu « ··· » : les actions rares, rangé
   return `<div class="modal sheetBottom drvSheet" data-a="drvMenuClose"><div class="sheet" data-a="noop" role="dialog" aria-modal="true" style="text-align:left">
     <div class="muted" style="font-size:15px">${esc(num + shortAddress(it))}</div>
     <div class="opts">
+      ${k === 0 && addr ? o('gpsAgain', 'Relancer le GPS') : ''}
       ${k > 0 ? o('drvMove', 'Livrer celle-ci maintenant', 'data-to="first"') : ''}
       ${k > 0 && tel ? `<a href="tel:${tel}">Appeler le client</a>` : ''}
       ${k > 1 ? o('drvSwap', 'Monter d\'une place', 'data-d="-1"') : ''}
@@ -1493,10 +1498,13 @@ function drvMenuSheet(todo) {   // menu « ··· » : les actions rares, rangé
       ${k === 0 && n > 1 ? o('drvMove', 'Livrer plus tard (à la fin)', 'data-to="last"') : ''}
       ${addr ? o('copy', 'Copier l\'adresse') : ''}
       ${o('edit', 'Modifier (adresse, tél, note)')}
+      ${k === 0 ? o('demiTour', 'Repasser au shop (demi-tour)') : ''}
       ${o('delTour', 'Supprimer de ma tournée', 'class="r"')}
       <button class="c" data-a="drvMenuClose">Fermer</button>
     </div></div></div>`;
 }
+const STARTED_KEY = 'v2_started', JUST_KEY = 'v2_justdone';
+const tourKey = t => me.nom + '|' + t + '|' + tourStartAt(me.nom);   // change si la desk renvoie une nouvelle tournée
 function renderDriver() {
   const cur = currentTour(me.nom);
   const inTour = cur === null ? [] : tourRows(me.nom, cur);
@@ -1506,48 +1514,56 @@ function renderDriver() {
   const rec = staffRec(me.nom), demi = isReturning(rec) && todo.length > 0 && localStorage.getItem(DEMI_KEY) === rec.retour_at;
   const back = isReturning(rec) && (!done.length || demi);
   const finished = cur !== null && !todo.length && done.length;
+  // DÉMARRER : la tournée est « lancée » dès le 1er appui (ou dès qu'une commande est livrée)
+  const started = cur !== null && (done.length > 0 || localStorage.getItem(STARTED_KEY) === tourKey(cur));
+  // après LIVRÉ : on affiche « ✓ livrée » + SUIVANTE (ou RETOUR AU SHOP) au lieu de sauter directement à la suivante
+  const just = done.find(r => r.id === localStorage.getItem(JUST_KEY));
   $('count').textContent = back ? 'Retour au shop' : finished ? `Tournée ${cur} terminée`
     : cur !== null ? `Tournée ${cur} · ${todo.length} à livrer` : 'Pas de tournée en cours';
-  const shopBtn = navButtons(SHOP_ADDRESS, ' vers le shop');
-  let h = geoCard() + pushCard() + kmEndCard() + pendingCards();
+  let h = geoCard() + pushCard() + kmEndCard();
   if (back) {
     const m = minsLeft(rec.retour_eta);
     h += `<div class="card home">
       <div class="name">${demi ? 'Demi-tour : retour au shop' : 'Retour au shop'}</div>
       <div class="eta">Arrivée ${hhmm(rec.retour_eta)}</div>
       <div class="muted">${m > 0 ? 'dans ' + m + ' min · ' : ''}La desk est prévenue. Ton arrivée au shop est détectée toute seule.</div>
-      ${shopBtn}
-      <div class="small" style="grid-template-columns:1fr 1fr">${demi ? '<button data-a="demiCancel">Annuler</button>' : '<button data-a="goHome">Recalculer</button>'}<button data-a="arrived">Déjà au shop ?</button></div></div>`;
+      <div class="small" style="grid-template-columns:${demi ? '1fr 1fr 1fr' : '1fr 1fr'}"><button data-a="gpsShop">Relancer le GPS</button><button data-a="arrived">Déjà au shop ?</button>${demi ? '<button data-a="demiCancel">Annuler</button>' : ''}</div></div>`;
     if (todo.length) h += `<h2>Tournée ${cur} · ${demi ? 'à reprendre après le shop' : 't\'attend au shop'}</h2><div class="card nextList">${todo.map(nextRow).join('')}</div>`;
   }
   if (cur !== null && !back && (todo.length || done.length)) h += tourProgress(cur, inTour, me.nom);   // version compacte (le titre « Tournée N » est déjà en haut)
-  if (todo.length && !back) {
-    h += focusCard(todo[0]);
+  const doneNum = r => r.commande ? String(r.commande).replace(/^#/, '') : ordFem(r.sac);
+  if (!back && just && todo.length) {   // livrée -> SUIVANTE
+    const nx = todo[0];
+    h += `<div class="card home step">
+      <div class="name">${esc(doneNum(just))} livrée ✓</div>
+      <div class="muted">Suivante : <b>${esc(nx.commande ? String(nx.commande).replace(/^#/, '') : ordFem(nx.sac))}</b> · ${esc(shortAddress(nx))}</div>
+      <button class="primary stepBtn" data-a="nextGo">Suivante</button>
+      <button class="undoLink" data-a="undo" data-id="${just.id}">Annuler : pas encore livrée</button></div>`;
+  } else if (todo.length && !back) {
+    h += focusCard(todo[0], started);
     if (todo.length > 1) h += `<h2>Ensuite</h2><div class="card nextList">${todo.slice(1).map(nextRow).join('')}</div>`;
-    h += `<button class="ghost demiBtn" data-a="demiTour">Repasser au shop (demi-tour)</button>`;
   }
-  if (finished) {
-    h += `<div class="card home">
-      <div class="name">Tournée ${cur} terminée</div>
-      <div class="muted">Un seul bouton : la desk est prévenue de ton heure d'arrivée et le GPS vers le shop s'ouvre.</div>
-      <button class="primary gpsHome" style="margin-top:12px;background:var(--call)" data-a="goHomeGps"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg><span>Je rentre au shop · GPS</span></button>
-      ${homeError ? `<div class="err" style="margin-top:10px">Position ou calcul impossible. Tape les minutes affichées par Waze :</div>
+  if (finished && !back) {   // dernière livrée -> RETOUR AU SHOP (prévient la desk + GPS vers le shop)
+    h += `<div class="card home step">
+      <div class="name">Tournée ${cur} terminée ✓</div>
+      <div class="muted">${just ? esc(doneNum(just)) + ' livrée. ' : ''}Touche le bouton quand tu repars : la desk est prévenue de ton heure d'arrivée.</div>
+      <button class="primary stepBtn" data-a="goHomeGps"><span>Retour au shop</span></button>
+      ${just ? `<button class="undoLink" data-a="undo" data-id="${just.id}">Annuler : pas encore livrée</button>` : ''}
+      ${homeError ? `<div class="err" style="margin-top:10px">Position ou calcul impossible. Tape les minutes affichées par ton GPS :</div>
         <input id="mins" type="number" inputmode="numeric" placeholder="min" min="1" max="120">
         <button class="primary" style="margin-top:8px" data-a="goHomeManual">Prévenir la desk et ouvrir le GPS</button>` : ''}</div>`;
   }
   if (later.length && !back) {
     const nt = Math.min(...later.map(r => r.tournee || 0)), n = later.filter(r => (r.tournee || 0) === nt).length;
-    h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera quand tu appuieras sur « Je rentre au shop ».</div></div>`;
+    h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera dès ton retour au shop.</div></div>`;
   }
-  if (cur === null && !back && !pending.length) {
-    h += `<div class="card"><div class="muted">Aucune livraison pour toi. Ta tournée apparaît ici dès que la desk te l'envoie, ou prends toi-même des commandes ci-dessous.</div></div>`;
+  if (cur === null && !back) {
+    h += `<div class="card empty"><div class="name">Pas de tournée</div><div class="muted">La desk t'enverra la prochaine : elle s'affichera ici toute seule.</div></div>`;
   }
-  h += drvPool();
-  if (done.length) {
-    const nums = done.map(r => r.commande ? String(r.commande).replace(/^#/, '') : ordFem(r.sac)).join(', ');
-    h += `<h2>Livrées</h2><button class="dToggle" data-a="drvDoneToggle"><span>${done.length} livrée${done.length > 1 ? 's' : ''} · ${esc(nums)}</span><span>${drvShowDone ? 'Masquer' : 'Voir ›'}</span></button>`;
+  if (done.length && !just) {
+    h += `<h2>Livrées</h2><button class="dToggle" data-a="drvDoneToggle"><span>${done.length} livrée${done.length > 1 ? 's' : ''} · ${esc(done.map(doneNum).join(', '))}</span><span>${drvShowDone ? 'Masquer' : 'Voir ›'}</span></button>`;
   }
-  if (done.length && drvShowDone) {
+  if (done.length && drvShowDone && !just) {
     h += `<div class="doneList">` + done.map(it => `<div class="card"><div class="top">
       <div class="who"><div class="name">${esc(it.nom || 'Client')}</div><div class="muted">${esc(ordFem(it.sac))} commande · ${esc(shortAddress(it))}</div></div>
       <button class="ghost" style="min-height:40px" data-a="undo" data-id="${it.id}">Annuler</button></div></div>`).join('') + `</div>`;
@@ -2508,7 +2524,7 @@ function render() {
 }
 function renderInner() {
   $('sendHost').innerHTML = '';   // la barre d'envoi n'existe que sur l'écran Commandes de la desk
-  $('addBtn').classList.toggle('hidden', !(tab === 'work' && me.role !== 'admin'));   // « + » seulement sur l'onglet Livraisons
+  $('addBtn').classList.toggle('hidden', !(tab === 'work' && me.role === 'desk'));   // seule la desk ajoute / attribue   // « + » seulement sur l'onglet Livraisons
   if (tab === 'home' && !hasHome()) tab = 'work';
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
@@ -2689,7 +2705,7 @@ document.addEventListener('click', async e => {
         $('smsText').blur(); render(); toast('Message SMS enregistré'); break;
       }
       case 'gpsPref': localStorage.setItem(GPS_KEY, b.dataset.v); render(); toast(b.dataset.v ? 'GPS : ' + GPS_APPS[b.dataset.v] + ' s\'ouvrira directement' : 'GPS : choix à chaque fois'); break;
-      case 'gpsClose': closeGps(); break;
+      case 'gpsClose': if (b.dataset.app && me && me.role === 'livreur') localStorage.setItem(GPS_KEY, b.dataset.app); closeGps(); break;
       case 'payOk': {
         localStorage.setItem(b.dataset.k, '1');
         const m = $('payModal'); m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
@@ -2824,9 +2840,24 @@ document.addEventListener('click', async e => {
           Object.assign(staffRec(me.nom) || {}, { retour_eta: null, retour_min: null, retour_at: null });
         }
         { const c = b.closest('.card'); if (c) { c.classList.add('leave'); await new Promise(r => setTimeout(r, 230)); } }
-        await patch(id, { statut: 'livree', livree_at: new Date().toISOString() }); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        await patch(id, { statut: 'livree', livree_at: new Date().toISOString() }); localStorage.setItem(JUST_KEY, id);
+        render(); window.scrollTo({ top: 0, behavior: 'smooth' });
         updateEstimate(true); break;
-      case 'undo': await patch(id, { statut: 'attribuee', livree_at: null }); render(); break;
+      case 'undo': if (localStorage.getItem(JUST_KEY) === id) localStorage.removeItem(JUST_KEY);
+        await patch(id, { statut: 'attribuee', livree_at: null }); render(); break;
+      case 'tourStart': {   // DÉMARRER : la tournée est lancée, GPS vers la 1re
+        const cur = currentTour(me.nom); if (cur !== null) localStorage.setItem(STARTED_KEY, tourKey(cur));
+        const r = rows.find(x => x.id === id); render(); if (r) goGps(fullAddress(r), 'vers la ' + ordFem(r.sac ?? 1) + ' commande');
+        break;
+      }
+      case 'nextGo': {   // SUIVANTE : on passe à la commande suivante et son GPS s'ouvre
+        localStorage.removeItem(JUST_KEY);
+        const cur = currentTour(me.nom), nx = cur === null ? null : tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 99) - (b.sac || 99))[0];
+        render(); window.scrollTo(0, 0); if (nx) goGps(fullAddress(nx), 'vers la commande ' + numOf(nx));
+        break;
+      }
+      case 'gpsAgain': { const r = rows.find(x => x.id === id); if (r) goGps(fullAddress(r), 'commande ' + numOf(r)); break; }
+      case 'gpsShop': goGps(SHOP_ADDRESS, 'vers le shop'); break;
       case 'endTour':
         if (confirm('Terminer ta tournée ? Les livraisons faites disparaissent de ton écran.')) {
           for (const r of rows.filter(r => r.livreur === me.nom && r.statut === 'livree')) await patch(r.id, { statut: 'archivee' });
@@ -2877,7 +2908,7 @@ document.addEventListener('click', async e => {
         b.disabled = true; b.querySelector('span').textContent = 'Calcul en cours…';
         let min = null;
         try { min = await computeMinutes(); } catch (err) { homeError = true; render(); break; }
-        await announceReturn(min); goGps(SHOP_ADDRESS, 'vers le shop'); break;
+        localStorage.removeItem(JUST_KEY); await announceReturn(min); goGps(SHOP_ADDRESS, 'vers le shop'); break;
       }
       case 'group': if (!group.ids.includes(id)) group.ids.push(id); saveGroup(); render(); break;
       case 'ungroup': group.ids = group.ids.filter(x => x !== id); saveGroup(); render(); break;
