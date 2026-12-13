@@ -534,6 +534,9 @@
   .payItem .ic.cash { background: var(--soft); color: var(--txt); }
   .payItem b { display: block; font-size: 17px; }
   .payItem .muted { margin-top: 3px; font-size: 14.5px; }
+  .geoSteps { margin: 10px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.45; }
+  .geoSteps li { margin-top: 4px; }
+  .geoSteps strong { display: inline; font-size: inherit; color: inherit; font-weight: 700; }
   .demiBtn { width: 100%; margin-top: 14px; min-height: 48px; }
   .gpsHome { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .kmEnd { border: 2px solid var(--blue); }
@@ -1022,8 +1025,31 @@ async function shopCoords() {
   const j = await r.json(); if (!j[0]) throw new Error('shop');
   const v = { lat: +j[0].lat, lon: +j[0].lon }; localStorage.setItem('v2_shop', JSON.stringify(v)); return v;
 }
+// ---- Position bloquée ou désactivée : message au livreur ----
+// 'denied' = refusée pour l'app ; 'off' = service de localisation coupé / introuvable. Rien n'est envoyé : c'est juste l'état sur ce téléphone.
+let geoState = null;
+const setGeo = v => { if (geoState !== v) { geoState = v; requestRender(); } };
+const geoOk = () => setGeo('ok');
+const geoFail = e => { if (e && e.code === 1) setGeo('denied'); else if (e && e.code === 2) setGeo('off'); };
+function watchGeoPermission() {
+  if (!navigator.geolocation) { setGeo('off'); return; }
+  try { navigator.permissions.query({ name: 'geolocation' }).then(st => {
+    const upd = () => { if (st.state === 'denied') setGeo('denied'); else if (st.state === 'granted' && geoState === 'denied') setGeo('ok'); };
+    upd(); st.onchange = upd; }).catch(() => {}); } catch (e) {}
+}
+// au démarrage (livreur) : on vérifie tout de suite que la position marche, pour prévenir avant la tournée
+function geoProbe() { if (!me || me.role !== 'livreur') return; watchGeoPermission(); if (navigator.geolocation) getPos(300000).catch(() => {}); }
+function geoCard() {
+  if (!me || me.role !== 'livreur' || (geoState !== 'denied' && geoState !== 'off')) return '';
+  return `<div class="card geoAlert" data-key="geo-off"><b>Ta position est désactivée</b>
+    <div class="muted" style="margin-top:4px">Sans elle, l'app ne peut ni calculer ton heure de retour, ni détecter ton arrivée au shop. Elle reste sur ton téléphone : la desk ne voit que l'heure.</div>
+    <ol class="geoSteps"><li><strong>iPhone</strong> : Réglages → Confidentialité et sécurité → Service de localisation : <strong>activé</strong></li>
+      <li>Plus bas : <strong>Sites web Safari</strong> → <strong>Lorsque l'app est active</strong>, et « Position exacte » activée</li>
+      <li><strong>Android</strong> : dans Chrome, ⋮ → Paramètres → Paramètres des sites → Position → <strong>Autoriser</strong></li></ol>
+    <button class="primary" style="margin-top:12px" data-a="geoRetry">J'ai activé, réessayer</button></div>`;
+}
 async function computeMinutes() {
-  const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }));
+  const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(p => { geoOk(); res(p); }, e => { geoFail(e); rej(e); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }));
   const shop = await shopCoords();
   const u = `https://router.project-osrm.org/route/v1/driving/${pos.coords.longitude},${pos.coords.latitude};${shop.lon},${shop.lat}?overview=false`;
   const j = await (await fetch(u)).json();
@@ -1066,7 +1092,7 @@ async function updateEstimate(force) {
   if (!todo.length || isReturning(staffRec(me.nom))) return;
   estBusy = true; estAt = Date.now();
   try {
-    const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }));
+    const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(p => { geoOk(); res(p); }, e => { geoFail(e); rej(e); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }));
     const stops = [];
     for (const r of todo) { const x = await ensureCoords(r); if (x.lat != null) stops.push(x); }
     const shop = await shopCoords();
@@ -1131,7 +1157,7 @@ const SHOP_HERE_KEY = 'v2_shop_here';   // position du shop apprise quand un liv
 const distM = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
   const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const getPos = (maxAge = 20000) => new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
-  p => res({ lat: p.coords.latitude, lon: p.coords.longitude }), rej, { enableHighAccuracy: true, timeout: 10000, maximumAge: maxAge }));
+  p => { geoOk(); res({ lat: p.coords.latitude, lon: p.coords.longitude }); }, e => { geoFail(e); rej(e); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: maxAge }));
 async function markArrived(auto) {
   const clear = { retour_eta: null, retour_min: null, retour_at: null };
   await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: clear });
@@ -1181,13 +1207,14 @@ function syncArrivalWatch() {
   shopCoords().then(c => { arriveTargets = [JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null'), c].filter(Boolean); })
     .catch(() => { arriveTargets = [JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null')].filter(Boolean); });
   arriveWatch = navigator.geolocation.watchPosition(p => {
+    geoOk();
     if (!arriveTargets || arriveBusy || !wantsArrival()) return;
     const pos = { lat: p.coords.latitude, lon: p.coords.longitude };
     if (arriveTargets.some(s => distM(pos, s) <= ARRIVE_M)) {
       arriveBusy = true;
       arriveNow().catch(() => {}).finally(() => { arriveBusy = false; syncArrivalWatch(); });
     }
-  }, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+  }, e => geoFail(e), { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
 }
 
 async function readTicket(lid) {
@@ -1454,7 +1481,7 @@ function renderDriver() {
   $('count').textContent = back ? 'Retour au shop' : finished ? `Tournée ${cur} terminée`
     : cur !== null ? `Tournée ${cur} · ${todo.length} à livrer` : 'Pas de tournée en cours';
   const shopBtn = navButtons(SHOP_ADDRESS, ' vers le shop');
-  let h = pushCard() + kmEndCard() + pendingCards();
+  let h = geoCard() + pushCard() + kmEndCard() + pendingCards();
   if (back) {
     const m = minsLeft(rec.retour_eta);
     h += `<div class="card home">
@@ -2766,6 +2793,9 @@ document.addEventListener('click', async e => {
         if (!/^\d{1,3}$/.test(v)) { toast('Tape le nombre de minutes'); $('mins').focus(); break; }
         await announceReturn(parseInt(v, 10)); goGps(SHOP_ADDRESS, 'vers le shop'); break;
       }
+      case 'geoRetry':
+        getPos(0).then(() => toast('Position activée, merci !')).catch(e => toast(e && e.code === 1 ? 'Toujours bloquée : vérifie les réglages' : 'Position introuvable : réessaie dehors'));
+        break;
       case 'demiTour': {   // retour au shop en pleine tournée : la desk est prévenue, la tournée n'est pas effacée
         if (!confirm('Repasser au shop maintenant ? La desk est prévenue de ton heure d\'arrivée. Ta tournée reprend après.')) break;
         b.disabled = true; b.textContent = 'Calcul en cours…';
@@ -3155,7 +3185,7 @@ $('loginBtn').onclick = () => {
   me = { nom, role: loginRole }; localStorage.setItem(ME_KEY, JSON.stringify(me));
   tab = 'home'; localStorage.setItem('v2_tab', 'home');
   localStorage.removeItem('v2_off');
-  show('vApp'); render(); refresh(); kmOrTip(); loadStats().then(() => requestRender()).catch(() => {});
+  show('vApp'); render(); refresh(); kmOrTip(); geoProbe(); loadStats().then(() => requestRender()).catch(() => {});
 };
 
 // ================= Démarrage =================
@@ -3167,7 +3197,7 @@ function start() {
   if (!localStorage.getItem(CODE_KEY)) return show('vCode');
   try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { me = null; }
   if (!me) return openLogin();
-  show('vApp'); render(); refresh(); kmOrTip();
+  show('vApp'); render(); refresh(); kmOrTip(); geoProbe();
   loadStats().then(() => requestRender()).catch(() => {});
   if (pushSupported() && localStorage.getItem(PUSH_KEY)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
