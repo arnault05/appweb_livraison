@@ -2118,7 +2118,7 @@ function updateTabbar() {
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const back = desk ? staff.filter(x => x.role === 'livreur' && isReturning(x)).length : 0;
   $('teamBadge').textContent = back; $('teamBadge').classList.toggle('hidden', !back || tab === 'team');
-  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente de livraison' : 'Commandes';
+  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente de livraison' : 'En livraison';
   let n = 0;
   if (me.role === 'livreur') { const c = currentTour(me.nom); n = c === null ? 0 : tourRows(me.nom, c).filter(r => r.statut === 'attribuee').length; }
   if (me.role === 'desk') n = rows.filter(r => r.statut === 'a_attribuer').length;
@@ -2477,7 +2477,7 @@ function renderInner() {
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
   if (tab === 'team') { if (me.role === 'desk') return renderTeam(); tab = 'work'; }
-  $('hello').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente de livraison' : 'Commandes';
+  $('hello').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente de livraison' : 'En livraison';
   me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
 }
 
