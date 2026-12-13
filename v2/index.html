@@ -1244,11 +1244,12 @@ function payBadge(it) {   // pas de montant : le livreur lit le ticket si besoin
   if (it.paiement === 'paye') return '<span class="badge b-paye">Payé en ligne</span>';
   if (it.paiement === 'cb') return '<span class="badge b-cb">Carte (CB)</span>';
   if (it.paiement === 'especes') return '<span class="badge b-especes">Espèces' + (it.monnaie ? ' · ' + esc(it.monnaie) : '') + '</span>';
-  return '<span class="badge b-inconnu">Paiement ?</span>';
+  return '';   // paiement inconnu : on n'affiche rien
 }
 function badges(it) {
   // le livreur voit seulement le paiement, + la note si la desk en a ajouté une
-  return `<div class="badges">${payBadge(it)}</div>
+  const pay = payBadge(it);
+  return `${pay ? `<div class="badges">${pay}</div>` : ''}
     ${it.notes ? `<div class="notes"><b>Commentaire :</b> ${esc(it.notes)}</div>` : ''}`;
 }
 function header(it, label) {
