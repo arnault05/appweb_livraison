@@ -1363,7 +1363,7 @@ const LOGO_WAZE = logo('waze'), LOGO_PLANS = logo('plans'), LOGO_GMAPS = logo('g
 // un seul bouton « GPS » : au toucher, on choisit Waze, Plans ou Google Maps
 function navButtons(address, label) {
   const off = address ? '' : 'disabled';
-  const pref = localStorage.getItem(GPS_KEY), prefName = pref && GPS_APPS[pref] ? ' · ' + GPS_APPS[pref] : '';
+  const pref = localStorage.getItem(gpsKeyFor(address)), prefName = pref && GPS_APPS[pref] ? ' · ' + GPS_APPS[pref] : '';
   return `<div class="grid" style="grid-template-columns:1fr"><button class="btn gpsBtn ${off}" data-a="gps" data-addr="${esc(address)}" data-lbl="${esc(label.trim())}" data-pref="${prefName}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg><span>GPS${label}${prefName}</span></button></div>`;
 }
 // ---- Texte du SMS « je suis là » (personnalisable dans Profil, propre à chaque téléphone) ----
@@ -1378,12 +1378,17 @@ function gpsUrl(app, address) {
     : app === 'plans' ? 'https://maps.apple.com/?daddr=' + enc + '&dirflg=d'
     : 'https://www.google.com/maps/dir/?api=1&destination=' + enc + '&travelmode=driving';
 }
+// 2 préférences séparées : l'app GPS pour aller chez les clients, et celle pour rentrer au shop (ex. Plans / Waze)
+const GPS_SHOP_KEY = 'v2_gps_shop';
+const gpsKeyFor = address => address === SHOP_ADDRESS ? GPS_SHOP_KEY : GPS_KEY;
+let gpsTargetKey = GPS_KEY;   // préférence à retenir quand on choisit dans la feuille « Ouvrir avec… »
 function goGps(address, label) {
-  const pref = localStorage.getItem(GPS_KEY);
+  const pref = localStorage.getItem(gpsKeyFor(address));
   if (pref && GPS_APPS[pref]) { location.href = gpsUrl(pref, address); return; }
   openGps(address, label);
 }
 function openGps(address, label) {
+  gpsTargetKey = gpsKeyFor(address);
   const enc = encodeURIComponent(address);
   const opt = (href, logo, name) => `<a class="gpsOpt" href="${href}" data-a="gpsClose" data-app="${{ Waze: 'waze', Plans: 'plans', 'Google Maps': 'gmaps' }[name]}">${logo}<span>${name}</span><i>›</i></a>`;
   $('gpsBody').innerHTML = `<div class="name" style="font-size:20px">Ouvrir avec…</div>
@@ -2497,15 +2502,16 @@ function renderPrefs() {
         <span class="tx">Rappel photo du compteur<small>${kmOn ? 'Activé : une fois par jour de travail, pour Sushi Shop KM' : 'Désactivé'}</small></span>
         <span class="switch ${kmOn ? 'on' : ''}"><i></i></span>
       </button></div>`;
-    const gp = localStorage.getItem(GPS_KEY) || '';
-    const opt = (v, icon, name, sub) => `<button class="prow gpsPrefRow ${gp === v ? 'sel' : ''}" data-a="gpsPref" data-v="${v}">
-      <span class="ic">${icon}</span><span class="tx">${name}${sub ? `<small>${sub}</small>` : ''}</span><span class="go">${gp === v ? '✓' : ''}</span></button>`;
+    const gpRow = (k, v, icon, name, sub) => { const gp = localStorage.getItem(k === 'shop' ? GPS_SHOP_KEY : GPS_KEY) || '';
+      return `<button class="prow gpsPrefRow ${gp === v ? 'sel' : ''}" data-a="gpsPref" data-k="${k}" data-v="${v}">
+      <span class="ic">${icon}</span><span class="tx">${name}${sub ? `<small>${sub}</small>` : ''}</span><span class="go">${gp === v ? '✓' : ''}</span></button>`; };
     const ask = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>';
-    h += `<h2>GPS</h2><div class="card" data-key="pref-gps" style="padding-top:4px;padding-bottom:4px">
-      ${opt('', ask, 'Demander à chaque fois', 'Le bouton GPS propose Waze, Plans ou Google Maps')}
-      ${opt('waze', LOGO_WAZE, 'Toujours Waze', '')}
-      ${opt('plans', LOGO_PLANS, 'Toujours Plans', '')}
-      ${opt('gmaps', LOGO_GMAPS, 'Toujours Google Maps', '')}</div>`;
+    for (const [k, title] of [['cli', 'GPS vers les clients'], ['shop', 'GPS pour rentrer au shop']])
+      h += `<h2>${title}</h2><div class="card" data-key="pref-gps-${k}" style="padding-top:4px;padding-bottom:4px">
+      ${gpRow(k, '', ask, 'Demander à chaque fois', 'Propose Waze, Plans ou Google Maps')}
+      ${gpRow(k, 'waze', LOGO_WAZE, 'Toujours Waze', '')}
+      ${gpRow(k, 'plans', LOGO_PLANS, 'Toujours Plans', '')}
+      ${gpRow(k, 'gmaps', LOGO_GMAPS, 'Toujours Google Maps', '')}</div>`;
     h += `<h2>SMS « je suis là »</h2><div class="card" data-key="pref-sms">
       <div class="muted" style="font-size:14px">Le message envoyé quand tu touches « SMS « là » » sur une commande.</div>
       <form autocomplete="off" onsubmit="return false" style="margin-top:10px">
@@ -2714,8 +2720,9 @@ document.addEventListener('click', async e => {
         v === SMS_TEXT ? localStorage.removeItem(SMS_KEY) : localStorage.setItem(SMS_KEY, v);
         $('smsText').blur(); render(); toast('Message SMS enregistré'); break;
       }
-      case 'gpsPref': localStorage.setItem(GPS_KEY, b.dataset.v); render(); toast(b.dataset.v ? 'GPS : ' + GPS_APPS[b.dataset.v] + ' s\'ouvrira directement' : 'GPS : choix à chaque fois'); break;
-      case 'gpsClose': if (b.dataset.app && me && me.role === 'livreur') localStorage.setItem(GPS_KEY, b.dataset.app); closeGps(); break;
+      case 'gpsPref': { const k = b.dataset.k === 'shop' ? GPS_SHOP_KEY : GPS_KEY, dest = b.dataset.k === 'shop' ? 'vers le shop' : 'vers les clients';
+        localStorage.setItem(k, b.dataset.v); render(); toast(b.dataset.v ? 'GPS ' + dest + ' : ' + GPS_APPS[b.dataset.v] : 'GPS ' + dest + ' : choix à chaque fois'); break; }
+      case 'gpsClose': if (b.dataset.app && me && me.role === 'livreur') localStorage.setItem(gpsTargetKey, b.dataset.app); closeGps(); break;
       case 'payOk': {
         localStorage.setItem(b.dataset.k, '1');
         const m = $('payModal'); m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
@@ -2868,7 +2875,7 @@ document.addEventListener('click', async e => {
       }
       case 'gpsPick': { const r = rows.find(x => x.id === id); if (r) openGps(fullAddress(r), 'commande ' + numOf(r)); break; }
       case 'gpsAgain': { const r = rows.find(x => x.id === id); if (r) goGps(fullAddress(r), 'commande ' + numOf(r)); break; }
-      case 'gpsShop': goGps(SHOP_ADDRESS, 'vers le shop'); break;
+      case 'gpsShop': openGps(SHOP_ADDRESS, 'vers le shop'); break;   // relancer ou changer d'app
       case 'endTour':
         if (confirm('Terminer ta tournée ? Les livraisons faites disparaissent de ton écran.')) {
           for (const r of rows.filter(r => r.livreur === me.nom && r.statut === 'livree')) await patch(r.id, { statut: 'archivee' });
