@@ -1740,7 +1740,7 @@ function renderDesk() {
   }
   if (deskDriver && !staff.some(x => x.nom === deskDriver)) deskDriver = '';
   if (deskStep === 'driver') return renderDeskDriver(pool);
-  $('hello').textContent = 'Attente de livraison';
+  $('hello').textContent = 'Attente livraison';
   const free = pool.filter(r => r.lot == null), lots = lotsOf(pool);
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
   $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
@@ -2134,7 +2134,7 @@ function updateTabbar() {
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const back = desk ? staff.filter(x => x.role === 'livreur' && isReturning(x)).length : 0;
   $('teamBadge').textContent = back; $('teamBadge').classList.toggle('hidden', !back);
-  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente de livraison' : 'En livraison';
+  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente livraison' : 'En livraison';
   let n = 0;
   if (me.role === 'livreur') { const c = currentTour(me.nom); n = c === null ? 0 : tourRows(me.nom, c).filter(r => r.statut === 'attribuee').length; }
   if (me.role === 'desk') n = rows.filter(r => r.statut === 'a_attribuer').length;
@@ -2493,7 +2493,7 @@ function renderInner() {
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
   if (tab === 'team') { if (me.role === 'desk') return renderTeam(); tab = 'work'; }
-  $('hello').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente de livraison' : 'En livraison';
+  $('hello').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente livraison' : 'En livraison';
   me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
 }
 
