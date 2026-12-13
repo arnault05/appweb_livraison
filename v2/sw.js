@@ -2,6 +2,16 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
+// Sans réseau : on ouvre la dernière version de l'app gardée en mémoire (réseau d'abord, mémoire si échec).
+// Seulement les fichiers de l'app (même site) ; jamais les données des commandes.
+const SHELL = 'sd-shell-v1';
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(SHELL).then(ca => ca.put(e.request, c)); } return r; })
+    .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./', { ignoreSearch: true }))));
+});
+
 self.addEventListener('push', e => {
   let d = { title: 'Sushi Drive', body: 'Nouvelle tournée', url: './' };
   try { d = Object.assign(d, e.data.json()); } catch (err) { /* message texte */ }

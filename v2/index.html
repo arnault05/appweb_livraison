@@ -900,8 +900,48 @@ const cleanPhone = p => String(p || '').replace(/[^\d+]/g, '');
 const euro = n => (n !== null && n !== '' && !isNaN(n)) ? Number(n).toFixed(2).replace('.', ',') + ' €' : '';
 
 // ================= Supabase (API REST) =================
-async function api(path, { method = 'GET', body } = {}) {
-  const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+// ---- Hors ligne (livreur) : ses commandes restent affichées, et ses actions (Livré, retour…) partent au retour du réseau ----
+const CACHE_KEY = 'v2_cache', OUTBOX_KEY = 'v2_outbox';
+const outbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch (e) { return []; } };
+const saveOutbox = q => q.length ? localStorage.setItem(OUTBOX_KEY, JSON.stringify(q)) : localStorage.removeItem(OUTBOX_KEY);
+let offline = false;
+async function flushOutbox() {   // renvoie true si tout est parti
+  let q = outbox();
+  while (q.length) {
+    const it = q[0];
+    try { await apiRaw(it.path, { method: 'PATCH', body: it.body }); }
+    catch (e) { if (e.network) return false; }   // toujours pas de réseau : on garde ; refus serveur : on abandonne celle-là
+    q = outbox().slice(1); saveOutbox(q);
+  }
+  return true;
+}
+function saveCache() {   // seulement les commandes du livreur (pas celles des autres), effacé au bout de 12 h ou à la déconnexion
+  if (!me || me.role !== 'livreur') return;
+  const mine = rows.filter(r => r.livreur === me.nom && (r.statut === 'attribuee' || r.statut === 'livree'));
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), nom: me.nom, rows: mine, staff })); } catch (e) {}
+}
+function loadCache() {
+  try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (!c || !me || c.nom !== me.nom || Date.now() - c.at > 12 * 3600 * 1000) return false;
+    if (!rows.length) rows = c.rows.map(fixMerged); if (!staff.length) staff = c.staff || []; return true; } catch (e) { return false; }
+}
+async function api(path, opts = {}) {
+  try { return await apiRaw(path, opts); }
+  catch (e) {
+    if (e.network && opts.method === 'PATCH' && me && me.role === 'livreur' && !/statut=eq\./.test(path) && !(opts.body && 'est_eta' in opts.body)) {
+      const q = outbox(); q.push({ path, body: opts.body }); saveOutbox(q); offline = true; showOffline(); return null;   // envoyé plus tard
+    }
+    throw e;
+  }
+}
+function showOffline() {
+  if (!offline) return banner('');
+  const n = outbox().length;
+  banner('Pas de réseau : tes commandes restent affichées' + (n ? ' · ' + n + ' action' + (n > 1 ? 's' : '') + ' envoyée' + (n > 1 ? 's' : '') + ' au retour du réseau' : ''));
+}
+async function apiRaw(path, { method = 'GET', body } = {}) {
+  let res;
+  try { res = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
     method,
     headers: {
       apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY,
@@ -909,7 +949,7 @@ async function api(path, { method = 'GET', body } = {}) {
       'Content-Type': 'application/json', Prefer: 'return=representation'
     },
     body: body ? JSON.stringify(body) : undefined
-  });
+  }); } catch (e) { const err = new Error('Pas de réseau'); err.network = true; throw err; }
   if (!res.ok) throw new Error('Serveur : ' + res.status + ' ' + (await res.text()).slice(0, 120));
   const txt = await res.text();
   return txt ? JSON.parse(txt) : null;
@@ -973,23 +1013,30 @@ function geoAlert() {   // carte rouge en haut de l'écran desk quand GeoLoc n'e
 }
 async function refresh() {
   try {
+    if (outbox().length && !(await flushOutbox())) {   // encore hors ligne : on garde l'écran tel quel (ou la tournée gardée en mémoire)
+      offline = true; if (!rows.length && loadCache()) { rowsLoaded = true; requestRender(); } showOffline(); return; }
     const [s, d] = await Promise.all([
       api(STAFF_Q),
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
     staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); loadGeoStatus();
-    banner('');
+    offline = false; banner(''); saveCache();
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
     requestRender();
     if (me && me.role === 'livreur') { updateEstimate(false); markService(); }
-  } catch (e) { banner('Connexion difficile, nouvel essai…'); }
+  } catch (e) {
+    if (me && me.role === 'livreur' && e.network) { offline = true; if (!rows.length && loadCache()) { rowsLoaded = true; requestRender(); } showOffline(); }
+    else banner('Connexion difficile, nouvel essai…');
+  }
 }
 async function patch(id, fields) {
   fields.updated_at = new Date().toISOString();
   const r = await api('deliveries?id=eq.' + id, { method: 'PATCH', body: fields });
-  const i = rows.findIndex(x => x.id === id); if (i >= 0 && r && r[0]) rows[i] = fixMerged(r[0]);
+  const i = rows.findIndex(x => x.id === id);
+  if (i >= 0 && r && r[0]) rows[i] = fixMerged(r[0]);
+  else if (i >= 0 && r === null) { Object.assign(rows[i], fields); saveCache(); }   // hors ligne : appliqué ici, envoyé plus tard
 }
 
 // Ordre des tournées : on applique tout de suite à l'écran, puis on envoie au serveur dans l'ordre (une vague après l'autre).
@@ -3197,7 +3244,7 @@ $('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value =
 $('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('manBtn').onclick = () => { closeAdd(); addManual(); };
 function switchUser() {
-  knownMine = null; statsLoaded = false; localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); localStorage.setItem('v2_tab', 'home'); tab = 'home';
+  knownMine = null; statsLoaded = false; localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); localStorage.setItem('v2_tab', 'home'); tab = 'home';
   me = null; openLogin();
 }
 $('adminLink').onclick = () => {   // ouvre le champ du code admin et le remonte au-dessus du clavier
@@ -3316,6 +3363,7 @@ $('loginBtn').onclick = () => {
   me = { nom, role: loginRole }; localStorage.setItem(ME_KEY, JSON.stringify(me));
   tab = 'home'; localStorage.setItem('v2_tab', 'home');
   localStorage.removeItem('v2_off');
+  if (me.role === 'livreur' && loadCache()) rowsLoaded = true;   // la tournée s'affiche tout de suite, même sans réseau
   show('vApp'); render(); refresh(); kmOrTip(); geoProbe(); loadStats().then(() => requestRender()).catch(() => {});
 };
 
@@ -3330,7 +3378,7 @@ function start() {
   if (!me) return openLogin();
   show('vApp'); render(); refresh(); kmOrTip(); geoProbe();
   loadStats().then(() => requestRender()).catch(() => {});
-  if (pushSupported() && localStorage.getItem(PUSH_KEY)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // aussi pour ouvrir l'app sans réseau
 }
 setInterval(() => { if (me && document.visibilityState === 'visible') refresh().catch(() => {}).then(() => { checkArrival(false); syncArrivalWatch(); refreshReturn(false); }); else syncArrivalWatch(); }, POLL_MS);
 document.addEventListener('visibilitychange', () => {
