@@ -335,6 +335,8 @@
   .lotGo button { min-height: 54px; margin: 0; }
   .lotBar { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
   .lotBar .arrow { font-size: 20px; font-weight: 700; }
+  .dtile.sel { border-color: var(--blue) !important; background: var(--blue) !important; color: var(--on-blue) !important; }
+  .dtile.sel small { color: inherit !important; opacity: .85; }
   .ntile.addTile { border-style: dashed; border-color: var(--blue); color: var(--blue); background: transparent; display: flex; align-items: center; justify-content: center; }
   .ngrid.adding .ntile { border-color: var(--blue); border-style: dashed; }
   .addHint { color: var(--blue); }
@@ -1882,7 +1884,7 @@ function driverSheet() {   // « Envoyer » → choisir le livreur (ceux qui ont
   const tile = n => {
     const rec = staffRec(n), cur = currentTour(n);
     const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur === null ? 'disponible' : 'en tournée';
-    return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''}" data-a="lotSendTo" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
+    return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''} ${deskDriver === n ? 'sel' : ''}" data-a="lotSendTo" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
   };
   return `<div class="modal sheetBottom" data-a="lotPickClose"><div class="sheet" data-a="noop" role="dialog" aria-modal="true" style="text-align:left">
     <button class="x" data-a="lotPickClose" aria-label="Fermer">✕</button>
@@ -1890,7 +1892,7 @@ function driverSheet() {   // « Envoyer » → choisir le livreur (ceux qui ont
     <div class="muted" style="margin:4px 0 12px;font:700 17px var(--mono)">${nums.map(r => esc(numOf(r))).join(' → ')}</div>
     <div class="dgrid">${on.map(n => rmTile(n, tile(n))).join('') || '<div class="muted">Aucun livreur n\'a ouvert l\'app ce service.</div>'}</div>
     ${rmBtn(on)}${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
-    <div class="muted" style="margin-top:12px;font-size:13px">Touche un livreur : la tournée part tout de suite.</div>
+    <button class="primary" style="margin-top:14px" data-a="lotConfirm" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Valider · envoyer à ' + esc(dn(deskDriver)) : 'Choisis un livreur'}</button>
   </div></div>`;
 }
 let detailId = null;
@@ -3044,7 +3046,10 @@ document.addEventListener('click', async e => {
         lotPick = true; deskDriver = ''; render(); break;
       }
       case 'lotPickClose': lotPick = false; rmMode = false; render(); break;
-      case 'lotSendTo': deskDriver = b.dataset.v; lotPick = false; rmMode = false; if (deskOff(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});   // puis envoi direct
+      case 'lotSendTo': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; render(); break;   // on choisit, on n'envoie pas encore
+      case 'lotConfirm':   // « Valider » : là, la tournée part
+        if (!deskDriver) { toast('Choisis d\'abord un livreur'); break; }
+        lotPick = false; rmMode = false; if (deskOff(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});
       // falls through
       case 'tourGo': {
         const who = deskDriver; if (!who) { toast("Tu n'as pas sélectionné de livreur"); break; }

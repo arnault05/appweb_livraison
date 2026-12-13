@@ -322,6 +322,9 @@
   .lotGo button { min-height: 54px; margin: 0; }
   .lotBar { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
   .lotBar .arrow { font-size: 20px; font-weight: 700; }
+  .dtile.sel { border-color: var(--blue) !important; background: var(--blue) !important; color: var(--on-blue) !important; }
+  .dtile.sel small { color: inherit !important; opacity: .85; }
+  .ntile.addTile { border-style: dashed; border-color: var(--blue); color: var(--blue); background: transparent; display: flex; align-items: center; justify-content: center; }
   .ngrid.adding .ntile { border-color: var(--blue); border-style: dashed; }
   .addHint { color: var(--blue); }
   .lotActs button { background: none; padding: 4px 0; min-height: 0; font-size: 13.5px; font-weight: 600; color: var(--mute); }
@@ -1765,6 +1768,8 @@ function renderDeskDriver(pool) {   // étape 2 : choisir le livreur
     <button class="primary" style="margin-top:22px;min-height:60px" data-a="tourGo" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Départ · ' + esc(dn(deskDriver)) : 'Choisis un livreur'}</button>`;
   $('list').innerHTML = h;
 }
+// tuile « + » à la suite des N° : ajouter une commande (photo du ticket ou à la main)
+const ADD_TILE = `<button class="ntile addTile" data-a="addOrder" aria-label="Ajouter une commande"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`;
 function renderDesk() {
   // commandes à attribuer : d'abord par heure prévue (GeoLoc), puis dans l'ordre d'arrivée
   const pool = rows.filter(r => r.statut === 'a_attribuer')
@@ -1782,9 +1787,9 @@ function renderDesk() {
   $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
   let h = geoAlert() + pendingCards();
   h += free.length
-    ? `<div class="ngrid">${free.map(numTile).join('')}</div>
+    ? `<div class="ngrid">${free.map(numTile).join('')}${ADD_TILE}</div>
        ${sendBar(pool)}`
-    : `<div class="card"><div class="muted">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div></div>`;
+    : `<div class="ngrid">${ADD_TILE}</div><div class="muted" style="margin-top:8px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>`;
   if (lots.length) {
     h += `<h2>Tournées en attente</h2>` + lots.map(l => {
       const open = deskLot === l.n;
@@ -1864,7 +1869,7 @@ function driverSheet() {   // « Envoyer » → choisir le livreur (ceux qui ont
   const tile = n => {
     const rec = staffRec(n), cur = currentTour(n);
     const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur === null ? 'disponible' : 'en tournée';
-    return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''}" data-a="lotSendTo" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
+    return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''} ${deskDriver === n ? 'sel' : ''}" data-a="lotSendTo" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
   };
   return `<div class="modal sheetBottom" data-a="lotPickClose"><div class="sheet" data-a="noop" role="dialog" aria-modal="true" style="text-align:left">
     <button class="x" data-a="lotPickClose" aria-label="Fermer">✕</button>
@@ -1872,7 +1877,7 @@ function driverSheet() {   // « Envoyer » → choisir le livreur (ceux qui ont
     <div class="muted" style="margin:4px 0 12px;font:700 17px var(--mono)">${nums.map(r => esc(numOf(r))).join(' → ')}</div>
     <div class="dgrid">${on.map(n => rmTile(n, tile(n))).join('') || '<div class="muted">Aucun livreur n\'a ouvert l\'app ce service.</div>'}</div>
     ${rmBtn(on)}${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
-    <div class="muted" style="margin-top:12px;font-size:13px">Touche un livreur : la tournée part tout de suite.</div>
+    <button class="primary" style="margin-top:14px" data-a="lotConfirm" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Valider · envoyer à ' + esc(dn(deskDriver)) : 'Choisis un livreur'}</button>
   </div></div>`;
 }
 let detailId = null;
@@ -2524,7 +2529,7 @@ function render() {
 }
 function renderInner() {
   $('sendHost').innerHTML = '';   // la barre d'envoi n'existe que sur l'écran Commandes de la desk
-  $('addBtn').classList.toggle('hidden', !(tab === 'work' && me.role === 'desk'));   // seule la desk ajoute / attribue   // « + » seulement sur l'onglet Livraisons
+  $('addBtn').classList.add('hidden');   // le « + » est maintenant une tuile à la suite des N° (desk) : en haut à droite, juste le profil
   if (tab === 'home' && !hasHome()) tab = 'work';
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
@@ -2676,7 +2681,7 @@ function openPicker(anchor, options, selected, onPick) {
 // ---- Appui long sur un N° (desk) : ouvre le détail de la commande ----
 let longPressed = false, lpTimer = null;
 document.addEventListener('pointerdown', e => {
-  const t = e.target.closest('.ntile'); if (!t) return;
+  const t = e.target.closest('.ntile[data-id]'); if (!t) return;   // pas la tuile « + »
   lpTimer = setTimeout(() => { longPressed = true; detailId = t.dataset.id; render(); if (navigator.vibrate) navigator.vibrate(30);
     const c = $('detailCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 480);
 });
@@ -2887,6 +2892,7 @@ document.addEventListener('click', async e => {
         { const x = rows.find(y => y.id === id); if (x) ensureCoords(x); }
         break;
       }
+      case 'addOrder': openAdd(); break;
       case 'geoRetry':
         getPos(0).then(() => toast('Position activée, merci !')).catch(e => toast(e && e.code === 1 ? 'Toujours bloquée : vérifie les réglages' : 'Position introuvable : réessaie dehors'));
         break;
@@ -3025,7 +3031,10 @@ document.addEventListener('click', async e => {
         lotPick = true; deskDriver = ''; render(); break;
       }
       case 'lotPickClose': lotPick = false; rmMode = false; render(); break;
-      case 'lotSendTo': deskDriver = b.dataset.v; lotPick = false; rmMode = false; if (deskOff(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});   // puis envoi direct
+      case 'lotSendTo': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; render(); break;   // on choisit, on n'envoie pas encore
+      case 'lotConfirm':   // « Valider » : là, la tournée part
+        if (!deskDriver) { toast('Choisis d\'abord un livreur'); break; }
+        lotPick = false; rmMode = false; if (deskOff(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});
       // falls through
       case 'tourGo': {
         const who = deskDriver; if (!who) { toast("Tu n'as pas sélectionné de livreur"); break; }
