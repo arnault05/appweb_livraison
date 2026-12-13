@@ -2321,7 +2321,7 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   let h = '';
   if (list.length) h += `<div class="card tlist" data-key="team-list">` + list.map(d => {
     const m = d.returning ? minsLeft(d.rec.retour_eta) : null;
-    const right = d.returning ? `<b class="blue">${hhmm(d.rec.retour_eta)}</b><small>${m > 0 ? m + ' min' : 'arrive'}</small>`
+    const right = d.returning ? `<b class="blue">${hhmm(d.rec.retour_eta)}</b><small>${m > 0 ? m + ' min' : 'retour'}</small>`
       : d.est ? `<b>${TILDE}${hhmm(d.est)}</b>`
       : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
     const dots = d.returning ? '<span class="tback">temps de retour</span>'
