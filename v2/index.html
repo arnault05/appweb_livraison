@@ -1431,7 +1431,6 @@ let drvSheet = null, drvShowDone = false;   // commande dont le menu « ··· �
 function payTag(it) {   // dans la liste « Ensuite » : on ne signale que ce qui demande une action (encaisser)
   if (it.paiement === 'especes') return `<span class="cashT">${it.montant ? esc(String(it.montant).replace('.', ',')) + ' € ' : ''}espèces</span>`;
   if (it.paiement === 'cb') return `<span class="cashT">carte</span>`;
-  if (it.paiement !== 'paye') return `<span class="cashT">paiement ?</span>`;
   return '';
 }
 function focusCard(it) {   // la commande en cours : tout ce qu'il faut, rien de plus
@@ -1603,7 +1602,7 @@ function deskCard(it) {
         <div class="hr"><b>${esc(it.heure_prevue || '--:--')}</b> <span>${d === null ? 'sans heure' : fmtDelay(d)}</span> ${kindTag(it)}</div>
         <div class="l1">${esc(it.nom || 'Client')}</div>
         <div class="l2">${esc(shortAddress(it))}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</div>
-        <div class="l3">${it.montant ? esc(String(it.montant).replace('.', ',')) + ' € · ' : ''}${payLabel(it)}${warn.length ? ' · <span class="w">' + warn.join(' · ') + '</span>' : ''}${it.notes ? ' · ' + esc(it.notes) : ''}</div>
+        <div class="l3">${[it.montant ? esc(String(it.montant).replace('.', ',')) + ' €' : '', payLabel(it), warn.length ? '<span class="w">' + warn.join(' · ') + '</span>' : '', it.notes ? esc(it.notes) : ''].filter(Boolean).join(' · ')}</div>
       </div>
       ${btn}
     </div>
@@ -1614,7 +1613,7 @@ function deskCard(it) {
     ${editForm(it)}</div>`;
 }
 function payLabel(it) {
-  return { paye: 'Payé', cb: 'Carte', especes: 'Espèces' + (it.monnaie ? ' (' + esc(it.monnaie) + ')' : '') }[it.paiement] || '<span class="w">paiement ?</span>';
+  return { paye: 'Payé', cb: 'Carte', especes: 'Espèces' + (it.monnaie ? ' (' + esc(it.monnaie) + ')' : '') }[it.paiement] || '';   // paiement inconnu : rien (pas encore disponible)
 }
 // ---- Attribution en 1 touche : la desk touche le nom du livreur, la commande part ----
 // Elle rejoint la dernière tournée du livreur tant qu'aucun sac n'y est encore livré (il est au shop / pas encore parti),
