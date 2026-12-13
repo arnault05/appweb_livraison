@@ -1711,8 +1711,8 @@ function renderDesk() {
   $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
   let h = geoAlert() + pendingCards();
   h += free.length
-    ? `<div class="ngrid ${deskLot != null ? 'adding' : ''}">${free.map(numTile).join('')}</div>
-       ${deskLot != null ? `<div class="dhint"><b class="addHint">Touche un N° pour l'ajouter à la tournée ${deskLot}.</b></div>` : sendBar(pool)}`
+    ? `<div class="ngrid">${free.map(numTile).join('')}</div>
+       ${sendBar(pool)}`
     : `<div class="card"><div class="muted">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div></div>`;
   if (lots.length) {
     h += `<h2>Tournées en attente</h2>` + lots.map(l => {
@@ -2877,10 +2877,8 @@ document.addEventListener('click', async e => {
       case 'selOrd':
         if (longPressed) { longPressed = false; break; }
         if (!it || it.statut !== 'a_attribuer') break;
-        if (deskLot != null && rows.some(r => r.lot === deskLot && r.statut === 'a_attribuer')) {   // tournée ouverte : on l'ajoute à la fin
-          const sac = Math.max(0, ...rows.filter(r => r.lot === deskLot).map(r => r.sac || 0)) + 1;
-          lotSet([[id, { lot: deskLot, sac }]]); render(); toast(numOf(it) + ' ajoutée en ' + ordFem(sac) + ' position'); break;
-        }
+        // toucher un N° commence toujours une NOUVELLE tournée, même si une tournée prête est ouverte (on ne mélange pas) ;
+        // pour l'ajouter à une tournée existante : bouton « + Ajouter » sur la carte de cette tournée
         group.ids = group.ids.includes(id) ? group.ids.filter(x => x !== id) : [...group.ids, id]; saveGroup(); render(); break;
       case 'tourValidate': {   // la tournée se range en dessous, déjà ouverte ; on peut l'envoyer ou enchaîner la suivante
         const ids = group.ids.filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer'));
