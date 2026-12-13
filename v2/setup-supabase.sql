@@ -121,3 +121,10 @@ create table if not exists public.geoloc_status (id int primary key default 1 ch
 alter table public.geoloc_status enable row level security;
 create policy geoloc_status_read on public.geoloc_status for select to anon using (public.team_ok());
 grant select on public.geoloc_status to anon;
+
+-- N° et boîte collés, format élargi (« 9201-/ Rue … » ET « 1215 / Rue … ») + choix proposés quand on n'est pas sûr.
+-- num_options = les 2 découpages à proposer (« 1/215,12/15 »), rempli par l'app ; la desk ou le livreur touche le bon.
+alter table public.deliveries add column if not exists num_options text;
+grant select (num_options), insert (num_options), update (num_options) on public.deliveries to anon;
+-- (nouvelle version de public.geoloc_sync appliquée par migration « geoloc_numero_colle_slash_options » :
+--  détection sur « numero + rue » avec ^\d{2,}\s*-?\s*/\s*[^\d\s] ; num_options remis à zéro si le brut change)
