@@ -1399,7 +1399,7 @@ function payTag(it) {   // dans la liste « Ensuite » : on ne signale que ce qu
   return '';
 }
 function focusCard(it) {   // la commande en cours : tout ce qu'il faut, rien de plus
-  const addr = fullAddress(it), tel = cleanPhone(it.telephone), noTel = tel ? '' : 'disabled';
+  const addr = fullAddress(it), tel = cleanPhone(it.telephone);   // sans numéro : pas de boutons Appeler / SMS
   return `<div class="card focus">
     <div class="fLab"><span>En cours · ${esc(ordFem(it.sac ?? 1))} commande${it.heure_prevue ? ' · ' + esc(it.heure_prevue) : ''}</span>
       <button class="fMore" data-a="drvMenu" data-id="${it.id}" aria-label="Plus d'actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
@@ -1407,12 +1407,12 @@ function focusCard(it) {   // la commande en cours : tout ce qu'il faut, rien de
     ${mergedNote(it)}
     ${badges(it)}
     ${navButtons(addr, '')}
-    <div class="grid" style="margin-top:8px">
+    ${tel ? `<div class="grid" style="margin-top:8px">
       ${it.canal === 'takeaway'
-        ? `<a class="btn call ${noTel}" style="grid-column:1 / -1" href="tel:${tel}">Appeler Takeaway</a>`
-        : `<a class="btn call ${noTel}" href="tel:${tel}">Appeler</a>
-           <a class="btn sms ${noTel}" href="sms:${tel}&body=${encodeURIComponent(smsText())}">SMS « là »</a>`}
-    </div>
+        ? `<a class="btn call" style="grid-column:1 / -1" href="tel:${tel}">Appeler Takeaway</a>`
+        : `<a class="btn call" href="tel:${tel}">Appeler</a>
+           <a class="btn sms" href="sms:${tel}&body=${encodeURIComponent(smsText())}">SMS « là »</a>`}
+    </div>` : ''}
     <button class="primary fDone" data-a="done" data-id="${it.id}">Livré</button>
     ${editForm(it)}</div>`;
 }
