@@ -800,7 +800,10 @@ let dirty = false;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.toggle('long', msg.length > 34); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), msg.length > 34 ? 1600 + msg.length * 45 : 1600); }
+// Plus de bulles noires pour confirmer (« Tournée envoyée », « Enregistré »…) : l'écran change déjà.
+// On n'affiche que ce qui demande une action : erreurs, champ manquant, autorisation, lien copié.
+const TOAST_KEEP = /impossible|erreur|incorrect|invalide|indisponible|interrompu|existe déjà|vide|choisis|sélectionné|tape le|écris|prénom et nom|aucune|copié|bloquée|introuvable|réessaie|autorise/i;
+function toast(msg) { if (!TOAST_KEEP.test(String(msg || ''))) return; const t = $('toast'); t.textContent = msg; t.classList.toggle('long', msg.length > 34); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), msg.length > 34 ? 1600 + msg.length * 45 : 1600); }
 function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.style.display = msg ? 'block' : 'none'; }
 function show(view) {
   ['vCode', 'vLogin', 'vApp'].forEach(v => $(v).classList.toggle('hidden', v !== view));
