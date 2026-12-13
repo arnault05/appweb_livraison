@@ -1460,6 +1460,11 @@ function payTag(it) {   // dans la liste « Ensuite » : on ne signale que ce qu
   if (it.paiement === 'cb') return `<span class="cashT">carte</span>`;
   return '';
 }
+// une fois parti : bouton GPS toujours là, pour relancer ou CHANGER d'app (ouvre le choix Waze / Plans / Maps)
+function gpsAgainBtn(it) {
+  const pref = localStorage.getItem(GPS_KEY), name = pref && GPS_APPS[pref] ? GPS_APPS[pref] : '';
+  return `<div class="grid" style="grid-template-columns:1fr;margin-top:12px"><button class="btn gpsBtn" data-a="gpsPick" data-id="${it.id}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg><span>GPS${name ? ' · ' + name : ''}</span></button></div>`;
+}
 function focusCard(it, started) {   // la commande en cours : tout ce qu'il faut, rien de plus ; UN gros bouton (DÉMARRER puis LIVRÉ)
   const tel = cleanPhone(it.telephone);   // sans numéro : pas de boutons Appeler / SMS
   return `<div class="card focus">
@@ -1474,7 +1479,7 @@ function focusCard(it, started) {   // la commande en cours : tout ce qu'il faut
         : `<a class="btn call" href="tel:${tel}">Appeler</a>
            <a class="btn sms" href="sms:${tel}&body=${encodeURIComponent(smsText())}">SMS « là »</a>`}
     </div>` : ''}
-    ${started ? `<button class="primary fDone" data-a="done" data-id="${it.id}">Livré</button>`
+    ${started ? gpsAgainBtn(it) + `<button class="primary fDone" data-a="done" data-id="${it.id}">Livré</button>`
       : `<button class="primary fDone fGo" data-a="tourStart" data-id="${it.id}">Démarrer</button>`}
     ${editForm(it)}</div>`;
 }
@@ -2861,6 +2866,7 @@ document.addEventListener('click', async e => {
         render(); window.scrollTo(0, 0); if (nx) goGps(fullAddress(nx), 'vers la commande ' + numOf(nx));
         break;
       }
+      case 'gpsPick': { const r = rows.find(x => x.id === id); if (r) openGps(fullAddress(r), 'commande ' + numOf(r)); break; }
       case 'gpsAgain': { const r = rows.find(x => x.id === id); if (r) goGps(fullAddress(r), 'commande ' + numOf(r)); break; }
       case 'gpsShop': goGps(SHOP_ADDRESS, 'vers le shop'); break;
       case 'endTour':
