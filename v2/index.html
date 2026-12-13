@@ -644,7 +644,7 @@
 <nav class="tabbar hidden" id="tabbar" aria-label="Navigation">
   <button data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Accueil</span></button>
   <button data-tab="work"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span id="workLbl">Livraisons</span><i class="dot hidden" id="workBadge"></i></button>
-  <button data-tab="team" class="hidden"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19.5c.9-3.2 3.3-4.8 6.2-4.8s5.3 1.6 6.2 4.8"/><path d="M15.5 5.4a3.2 3.2 0 0 1 0 6.2M17.6 14.9c1.8.6 3.1 2.1 3.6 4.6"/></svg><span>Livreurs</span><i class="dot hidden" id="teamBadge"></i></button>
+  <button data-tab="team" class="hidden"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19.5c.9-3.2 3.3-4.8 6.2-4.8s5.3 1.6 6.2 4.8"/><path d="M15.5 5.4a3.2 3.2 0 0 1 0 6.2M17.6 14.9c1.8.6 3.1 2.1 3.6 4.6"/></svg><span>En livraison</span><i class="dot hidden" id="teamBadge"></i></button>
   <button data-tab="profile"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Profil</span></button>
 </nav>
 
@@ -1666,7 +1666,7 @@ function groupBox(pool) {
         ${open.map(t => `<button data-a="gTarget" data-v="${t}" class="${target === t ? 'on' : ''}">Ajouter à la tournée ${t}</button>`).join('')}
       </div>` : ''}
     ${busy !== null ? `<div class="muted" style="margin-top:6px">${esc(first)} est encore en tournée ${busy} : il verra celle-ci quand il rentrera au shop.</div>` : ''}
-    ${target !== null ? `<div class="muted" style="margin-top:6px">Les commandes déjà envoyées gardent leur place (1 à ${base}). Tu pourras changer l'ordre ensuite dans « Livreurs ».</div>` : ''}
+    ${target !== null ? `<div class="muted" style="margin-top:6px">Les commandes déjà envoyées gardent leur place (1 à ${base}). Tu pourras changer l'ordre ensuite dans « En livraison ».</div>` : ''}
     ${items.length ? items.map((r, i) => `<div class="line"><div class="who"><b>${ordFem(base + i + 1)}</b> · ${esc(r.nom || 'Client')} · ${esc(shortAddress(r))}</div>${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ""))}</span>` : ''}
         <div class="acts"><button class="mini arrow ${i ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="-1" aria-label="Monter">${ICON_UP}</button><button class="mini arrow ${i < items.length - 1 ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="1" aria-label="Descendre">${ICON_DN}</button></div></div>`).join('')
       : '<div class="muted" style="margin-top:10px">Aucune commande dans la tournée. Touche « Ajouter à la tournée » sur les tickets ci-dessous.</div>'}
@@ -1733,7 +1733,7 @@ function renderDesk() {
   }
   if (deskDriver && !staff.some(x => x.nom === deskDriver)) deskDriver = '';
   if (deskStep === 'driver') return renderDeskDriver(pool);
-  $('hello').textContent = 'Commandes';
+  $('hello').textContent = 'Attente de livraison';
   const free = pool.filter(r => r.lot == null), lots = lotsOf(pool);
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
   $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
@@ -2118,7 +2118,7 @@ function updateTabbar() {
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const back = desk ? staff.filter(x => x.role === 'livreur' && isReturning(x)).length : 0;
   $('teamBadge').textContent = back; $('teamBadge').classList.toggle('hidden', !back || tab === 'team');
-  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : 'Commandes';
+  $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente de livraison' : 'Commandes';
   let n = 0;
   if (me.role === 'livreur') { const c = currentTour(me.nom); n = c === null ? 0 : tourRows(me.nom, c).filter(r => r.statut === 'attribuee').length; }
   if (me.role === 'desk') n = rows.filter(r => r.statut === 'a_attribuer').length;
@@ -2316,7 +2316,7 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   return { h, list, atShop };
 }
 function renderTeam() {   // onglet Livreurs : tout le détail des tournées, dans l'ordre de retour au shop
-  $('hello').textContent = 'Livreurs';
+  $('hello').textContent = 'En livraison';
   const { list, atShop } = teamSummary();
   $('count').textContent = `${list.length} en tournée · ${atShop.length} au shop`;
   let h = tourCards(list.map(d => d.n));
@@ -2477,7 +2477,7 @@ function renderInner() {
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
   if (tab === 'team') { if (me.role === 'desk') return renderTeam(); tab = 'work'; }
-  $('hello').textContent = me.role === 'admin' ? 'Gestion' : 'Commandes';
+  $('hello').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente de livraison' : 'Commandes';
   me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
 }
 
