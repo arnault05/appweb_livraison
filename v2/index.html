@@ -151,6 +151,11 @@
   .home .grid .btn.gpsBtn { background: #fff; color: var(--blue) !important; }
   .addBtn { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--blue); color: var(--on-blue); box-shadow: 0 4px 12px rgba(26,25,24,.18); }
   .addBtn:active { background: var(--blue-d); }
+  .hActs { display: flex; align-items: center; gap: 10px; flex: none; }
+  .meBtn { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--soft); color: var(--txt); border: 1px solid var(--line);
+    font-weight: 700; font-size: 15px; letter-spacing: -.02em; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .meBtn.on { background: var(--txt); color: var(--bg); border-color: var(--txt); }
+  .tabbar.solo { display: none; }
   .modal.sheetBottom { align-items: flex-end; padding: 0; }
   .modal.sheetBottom .sheet { max-width: none; border-radius: 26px 26px 0 0; padding: 22px 18px calc(env(safe-area-inset-bottom) + 18px);
     animation: sheetUp .3s cubic-bezier(.2,.8,.2,1) both; }
@@ -632,7 +637,10 @@
       <h1 id="hello"></h1>
       <div class="muted" id="count"></div>
     </div>
-    <button class="addBtn hidden" id="addBtn" aria-label="Ajouter une commande"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <div class="hActs">
+      <button class="addBtn hidden" id="addBtn" aria-label="Ajouter une commande"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <button class="meBtn" id="meBtn" aria-label="Profil"></button>
+    </div>
   </header>
 
   <input type="file" id="camInput" accept="image/*" capture="environment">
@@ -2098,8 +2106,12 @@ darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ
 applyTheme();
 
 // ================= Onglets =================
-let tab = localStorage.getItem('v2_tab') || 'home';
+let tab = localStorage.getItem('v2_tab') || 'home', lastTab = 'work';
+// Profil : plus un onglet, mais une bulle ronde en haut à droite (initiales) ; retoucher la bulle (×) ramène à la page d'avant
+const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+$('meBtn').onclick = () => setTab(tab === 'profile' ? lastTab : 'profile');
 function setTab(t) {
+  if (t !== 'profile') lastTab = t;
   profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null;
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'home' && me) loadStats().then(() => { if (tab === 'home') render(); }).catch(() => {});
@@ -2114,7 +2126,12 @@ function updateTabbar() {
   document.querySelector('[data-tab=team]').classList.toggle('hidden', !desk);
   document.querySelector('[data-tab=home]').classList.toggle('hidden', !hasHome());
   $('tabbar').classList.toggle('four', false);
-  $('tabbar').classList.toggle('two', me.role === 'livreur');
+  $('tabbar').classList.toggle('two', me.role === 'desk' || me.role === 'admin');
+  $('tabbar').classList.toggle('solo', me.role === 'livreur');   // une seule page : pas de barre du bas
+  document.querySelector('[data-tab=profile]').classList.add('hidden');
+  const mb = $('meBtn'), onP = tab === 'profile';
+  mb.classList.toggle('on', onP); mb.setAttribute('aria-label', onP ? 'Fermer le profil' : 'Profil');
+  mb.innerHTML = onP ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' : esc(initials(me.nom));
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const back = desk ? staff.filter(x => x.role === 'livreur' && isReturning(x)).length : 0;
   $('teamBadge').textContent = back; $('teamBadge').classList.toggle('hidden', !back || tab === 'team');
