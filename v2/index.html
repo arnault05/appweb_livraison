@@ -534,6 +534,7 @@
   .payItem .ic.cash { background: var(--soft); color: var(--txt); }
   .payItem b { display: block; font-size: 17px; }
   .payItem .muted { margin-top: 3px; font-size: 14.5px; }
+  .demiBtn { width: 100%; margin-top: 14px; min-height: 48px; }
   .gpsHome { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .kmEnd { border: 2px solid var(--blue); }
   .kmIcon { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 20px; background: var(--blue-l); color: var(--blue); display: flex; align-items: center; justify-content: center; }
@@ -1089,12 +1090,14 @@ function tourStartAt(nom) {
 const hasEstimate = rec => !!(rec && rec.est_eta && rec.est_at && Date.now() - Date.parse(rec.est_at) < 90 * 60000
   && Date.parse(rec.est_eta) + 5 * 60000 > Date.now() && Date.parse(rec.est_at) >= tourStartAt(rec.nom) - 1000);
 
-async function announceReturn(min) {
+const DEMI_KEY = 'v2_demi';   // retour_at du « demi-tour » en cours (retour au shop en pleine tournée)
+async function announceReturn(min, demi) {
   const now = new Date(), eta = new Date(now.getTime() + min * 60000);
   const f = { retour_eta: eta.toISOString(), retour_min: min, retour_at: now.toISOString() };
   await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
   Object.assign(staffRec(me.nom) || {}, f);
-  for (const r of rows.filter(r => r.livreur === me.nom && r.statut === 'livree')) await patch(r.id, { statut: 'archivee' });
+  if (demi) localStorage.setItem(DEMI_KEY, f.retour_at); else localStorage.removeItem(DEMI_KEY);
+  if (!demi) for (const r of rows.filter(r => r.livreur === me.nom && r.statut === 'livree')) await patch(r.id, { statut: 'archivee' });
   homeError = false; render(); toast('La desk est prévenue : arrivée ' + hhmm(eta));
 }
 let homeError = false;
@@ -1132,7 +1135,7 @@ const getPos = (maxAge = 20000) => new Promise((res, rej) => navigator.geolocati
 async function markArrived(auto) {
   const clear = { retour_eta: null, retour_min: null, retour_at: null };
   await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: clear });
-  Object.assign(staffRec(me.nom) || {}, clear); render(); window.scrollTo(0, 0);
+  Object.assign(staffRec(me.nom) || {}, clear); localStorage.removeItem(DEMI_KEY); render(); window.scrollTo(0, 0);
   toast(auto ? 'Arrivé au shop : la desk est prévenue' : 'Bien arrivé');
 }
 // Livraisons faites d'une tournée entièrement terminée (plus rien « à livrer » dans cette tournée) : effacées dès que
@@ -1444,7 +1447,8 @@ function renderDriver() {
   const todo = inTour.filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 99) - (b.sac || 99));
   const done = inTour.filter(r => r.statut === 'livree');
   const later = rows.filter(r => r.livreur === me.nom && r.statut === 'attribuee' && cur !== null && (r.tournee || 0) > cur);
-  const rec = staffRec(me.nom), back = isReturning(rec) && !done.length;
+  const rec = staffRec(me.nom), demi = isReturning(rec) && todo.length > 0 && localStorage.getItem(DEMI_KEY) === rec.retour_at;
+  const back = isReturning(rec) && (!done.length || demi);
   const finished = cur !== null && !todo.length && done.length;
   $('count').textContent = back ? 'Retour au shop' : finished ? `Tournée ${cur} terminée`
     : cur !== null ? `Tournée ${cur} · ${todo.length} à livrer` : 'Pas de tournée en cours';
@@ -1453,17 +1457,18 @@ function renderDriver() {
   if (back) {
     const m = minsLeft(rec.retour_eta);
     h += `<div class="card home">
-      <div class="name">Retour au shop</div>
+      <div class="name">${demi ? 'Demi-tour : retour au shop' : 'Retour au shop'}</div>
       <div class="eta">Arrivée ${hhmm(rec.retour_eta)}</div>
       <div class="muted">${m > 0 ? 'dans ' + m + ' min · ' : ''}La desk est prévenue. Ton arrivée au shop est détectée toute seule.</div>
       ${shopBtn}
-      <div class="small" style="grid-template-columns:1fr 1fr"><button data-a="goHome">Recalculer</button><button data-a="arrived">Déjà au shop ?</button></div></div>`;
-    if (todo.length) h += `<h2>Tournée ${cur} · t'attend au shop</h2><div class="card nextList">${todo.map(nextRow).join('')}</div>`;
+      <div class="small" style="grid-template-columns:1fr 1fr">${demi ? '<button data-a="demiCancel">Annuler</button>' : '<button data-a="goHome">Recalculer</button>'}<button data-a="arrived">Déjà au shop ?</button></div></div>`;
+    if (todo.length) h += `<h2>Tournée ${cur} · ${demi ? 'à reprendre après le shop' : 't\'attend au shop'}</h2><div class="card nextList">${todo.map(nextRow).join('')}</div>`;
   }
   if (cur !== null && !back && (todo.length || done.length)) h += tourProgress(cur, inTour, me.nom);   // version compacte (le titre « Tournée N » est déjà en haut)
   if (todo.length && !back) {
     h += focusCard(todo[0]);
     if (todo.length > 1) h += `<h2>Ensuite</h2><div class="card nextList">${todo.slice(1).map(nextRow).join('')}</div>`;
+    h += `<button class="ghost demiBtn" data-a="demiTour">Repasser au shop (demi-tour)</button>`;
   }
   if (finished) {
     h += `<div class="card home">
@@ -2759,6 +2764,19 @@ document.addEventListener('click', async e => {
         const v = ($('mins').value || '').trim();
         if (!/^\d{1,3}$/.test(v)) { toast('Tape le nombre de minutes'); $('mins').focus(); break; }
         await announceReturn(parseInt(v, 10)); goGps(SHOP_ADDRESS, 'vers le shop'); break;
+      }
+      case 'demiTour': {   // retour au shop en pleine tournée : la desk est prévenue, la tournée n'est pas effacée
+        if (!confirm('Repasser au shop maintenant ? La desk est prévenue de ton heure d\'arrivée. Ta tournée reprend après.')) break;
+        b.disabled = true; b.textContent = 'Calcul en cours…';
+        let min = null;
+        try { min = await computeMinutes(); }
+        catch (err) { const v = prompt('Position introuvable. Dans combien de minutes es-tu au shop ?'); if (!v || !/^\d{1,3}$/.test(v.trim())) { render(); break; } min = parseInt(v, 10); }
+        await announceReturn(min, true); goGps(SHOP_ADDRESS, 'vers le shop'); break;
+      }
+      case 'demiCancel': {
+        const clear = { retour_eta: null, retour_min: null, retour_at: null };
+        await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: clear });
+        Object.assign(staffRec(me.nom) || {}, clear); localStorage.removeItem(DEMI_KEY); render(); toast('Demi-tour annulé : la desk est prévenue'); updateEstimate(true); break;
       }
       case 'goHomeGps': {   // « GPS vers le shop » = « Je rentre au shop » : on prévient la desk puis on ouvre le GPS
         if (b.disabled) break;
