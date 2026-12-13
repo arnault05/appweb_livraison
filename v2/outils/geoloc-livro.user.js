@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoLoc → Livro
 // @namespace    livro
-// @version      1.4
+// @version      1.5
 // @description  Envoie automatiquement les commandes en attente de GeoLoc vers Livro (lecture seule, rien n'est modifié dans GeoLoc).
 // @match        http://192.168.1.31:8081/*
 // @match        http://*/geoloc.html*
@@ -10,7 +10,8 @@
 // ==/UserScript==
 (function () {
   'use strict';
-  if (!/geoloc\.html/.test(location.pathname)) return;
+  // GeoLoc s'ouvre soit sur …/geoloc.html (Mac), soit directement à la racine du port 8081 (PC du shop)
+  if (!/geoloc\.html/.test(location.pathname) && location.port !== '8081') return;
   if (window.__livroGeoloc) return; window.__livroGeoloc = true;
 
   const SUPABASE = 'https://leqxkzbbnmgbvsehwxax.supabase.co';
