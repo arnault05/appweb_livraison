@@ -1099,6 +1099,28 @@ async function announceReturn(min) {
 }
 let homeError = false;
 
+// Pendant le retour au shop : l'heure d'arrivée est recalculée depuis la position actuelle à chaque réouverture de l'app
+// (et toutes les 2 min tant qu'elle est ouverte). La position sert au calcul sur le téléphone puis est oubliée ;
+// seule la nouvelle heure d'arrivée est envoyée à la desk.
+let retBusy = false, retAt = 0;
+async function refreshReturn(force) {
+  if (!me || me.role !== 'livreur' || retBusy || document.visibilityState !== 'visible' || !navigator.geolocation) return;
+  const rec = staffRec(me.nom); if (!isReturning(rec)) return;
+  if (Date.now() - retAt < (force ? 15000 : 120000)) return;
+  retBusy = true; retAt = Date.now();
+  try {
+    const min = await computeMinutes();
+    if (!isReturning(staffRec(me.nom))) return;
+    const eta = new Date(Date.now() + min * 60000);
+    if (Math.abs(eta - Date.parse(rec.retour_eta)) >= 60000) {   // on n'envoie que si ça change d'au moins 1 min
+      const f = { retour_eta: eta.toISOString(), retour_min: min };
+      await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
+      Object.assign(staffRec(me.nom) || {}, f); requestRender();
+    }
+  } catch (e) { /* pas de position ou pas de réseau : on garde l'heure précédente */ }
+  finally { retBusy = false; }
+}
+
 // ---- Arrivée au shop détectée par la position ----
 // La position est comparée sur le téléphone à celle du shop puis oubliée : rien n'est envoyé ni enregistré sur le serveur.
 const ARRIVE_M = 300;            // à moins de 300 m du shop = arrivé
@@ -3132,11 +3154,11 @@ function start() {
   loadStats().then(() => requestRender()).catch(() => {});
   if (pushSupported() && localStorage.getItem(PUSH_KEY)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-setInterval(() => { if (me && document.visibilityState === 'visible') refresh().catch(() => {}).then(() => { checkArrival(false); syncArrivalWatch(); }); else syncArrivalWatch(); }, POLL_MS);
+setInterval(() => { if (me && document.visibilityState === 'visible') refresh().catch(() => {}).then(() => { checkArrival(false); syncArrivalWatch(); refreshReturn(false); }); else syncArrivalWatch(); }, POLL_MS);
 document.addEventListener('visibilitychange', () => {
   syncArrivalWatch();
   if (document.visibilityState !== 'visible' || !me) return;
-  refresh().then(() => { updateEstimate(false); checkArrival(true); syncArrivalWatch(); setTimeout(maybeKmEnd, 1200); });
+  refresh().then(() => { updateEstimate(false); checkArrival(true).then(() => refreshReturn(true)); syncArrivalWatch(); setTimeout(maybeKmEnd, 1200); });
   const d = ymd(soireeNow());   // nouveau jour de travail sans « C'est fait » -> on redemande
   if (me.role === 'livreur' && localStorage.getItem(KM_KEY) !== d && kmAskedDay !== d && $('kmModal').classList.contains('hidden')) { kmAsked = false; maybeKmReminder(); }
 });
