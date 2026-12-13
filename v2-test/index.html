@@ -79,6 +79,12 @@
     font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
   /* frise de progression */
   .prog { padding-bottom: 14px; }
+  body.drvMode .topbar { position: sticky; top: 0; z-index: 12; background: var(--bg);
+    margin: calc(-1 * (env(safe-area-inset-top) + 30px)) -14px 0; padding: calc(env(safe-area-inset-top) + 30px) 14px 10px; }
+  body.drvMode .topbar header { margin-bottom: 10px; }
+  body.drvMode .topbar .progDesk { margin: 0; }
+  body.drvMode .topbar.shadow { box-shadow: 0 8px 16px -12px rgba(27,31,26,.35); }
+  body.drvMode #list { margin-top: 12px; }
   .tlist { padding: 4px 16px; }
   .trow { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
   .trow:first-child { border-top: 0; }
@@ -655,6 +661,7 @@
 
 <!-- ===== Application ===== -->
 <section id="vApp" class="hidden">
+  <div class="topbar" id="topbar">
   <header>
     <div>
       <h1 id="hello"></h1>
@@ -665,6 +672,8 @@
       <button class="meBtn" id="meBtn" aria-label="Profil"></button>
     </div>
   </header>
+  <div id="topExtra"></div>
+  </div>
 
   <input type="file" id="camInput" accept="image/*" capture="environment">
   <input type="file" id="galInput" accept="image/*" multiple>
@@ -1561,7 +1570,8 @@ function renderDriver() {
       <div class="small" style="grid-template-columns:${demi ? '1fr 1fr 1fr' : '1fr 1fr'}"><button data-a="gpsShop">Relancer le GPS</button><button data-a="arrived">Déjà au shop ?</button>${demi ? '<button data-a="demiCancel">Annuler</button>' : ''}</div></div>`;
     if (todo.length) h += `<h2>Tournée ${cur} · ${demi ? 'à reprendre après le shop' : 't\'attend au shop'}</h2><div class="card nextList">${todo.map(nextRow).join('')}</div>`;
   }
-  if (cur !== null && !back && (todo.length || done.length)) h += tourProgress(cur, inTour, me.nom);   // version compacte (le titre « Tournée N » est déjà en haut)
+  // titre + ligne de la tournée : figés en haut de l'écran (restent visibles quand on fait défiler)
+  $('topExtra').innerHTML = cur !== null && !back && (todo.length || done.length) ? tourProgress(cur, inTour, me.nom) : '';
   const doneNum = r => r.commande ? String(r.commande).replace(/^#/, '') : ordFem(r.sac);
   if (!back && just && todo.length) {   // livrée -> SUIVANTE
     const nx = todo[0];
@@ -2556,7 +2566,9 @@ function render() {
   animateNew();
   animateProgress();
 }
+window.addEventListener('scroll', () => { const t = $('topbar'); if (t) t.classList.toggle('shadow', window.scrollY > 4); }, { passive: true });
 function renderInner() {
+  $('topExtra').innerHTML = ''; document.body.classList.toggle('drvMode', me.role === 'livreur' && tab === 'work');
   $('sendHost').innerHTML = '';   // la barre d'envoi n'existe que sur l'écran Commandes de la desk
   $('addBtn').classList.add('hidden');   // le « + » est maintenant une tuile à la suite des N° (desk) : en haut à droite, juste le profil
   if (tab === 'home' && !hasHome()) tab = 'work';
