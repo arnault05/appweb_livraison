@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoLoc → Livro
 // @namespace    livro
-// @version      1.5
+// @version      1.6
 // @description  Envoie automatiquement les commandes en attente de GeoLoc vers Livro (lecture seule, rien n'est modifié dans GeoLoc).
 // @match        http://192.168.1.31:8081/*
 // @match        http://*/geoloc.html*
@@ -10,8 +10,10 @@
 // ==/UserScript==
 (function () {
   'use strict';
+  const LOG = (...a) => console.log('[Sushi Drive]', ...a);   // visible dans la console (F12) pour dépanner
+  LOG('script 1.6 chargé sur', location.href, window === window.top ? '(page)' : '(cadre)');
   // GeoLoc s'ouvre soit sur …/geoloc.html (Mac), soit directement à la racine du port 8081 (PC du shop)
-  if (!/geoloc\.html/.test(location.pathname) && location.port !== '8081') return;
+  if (!/geoloc\.html/.test(location.pathname) && location.port !== '8081') { LOG('pas une page GeoLoc, arrêt'); return; }
   if (window.__livroGeoloc) return; window.__livroGeoloc = true;
 
   const SUPABASE = 'https://leqxkzbbnmgbvsehwxax.supabase.co';
@@ -33,7 +35,8 @@
   mark.style.cssText = 'flex:none;width:14px;height:14px;border-radius:50%;border:3px solid #fff;box-sizing:border-box;background:#a9c79c';
   const label = document.createElement('span');
   badge.append(mark, label);
-  document.body.appendChild(badge);
+  (document.body && document.body.tagName !== 'FRAMESET' ? document.body : document.documentElement).appendChild(badge);
+  LOG('badge ajouté');
   // compact quand tout va bien (juste l'heure du dernier envoi, détail au survol), texte complet en rouge en cas de souci
   const show = (txt, ok = true) => {
     const t = (txt.match(/(\d{1,2}:\d{2})$/) || [])[1];
@@ -88,8 +91,9 @@
         const out = await res.json();
         show('connecté · ' + (orders.length ? orders.length + ' en attente' : 'aucune commande') + (out.nouvelles ? ' · ' + out.nouvelles + ' nouvelle(s) envoyée(s)' : '') + ' · ' + new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }));
       }
-      lastSent = sig; lastSentAt = now;
+      lastSent = sig; lastSentAt = now; LOG('envoyé :', orders.length, 'commande(s)');
     } catch (e) {
+      console.warn('[Sushi Drive] erreur', e);
       show('pas envoyé (' + (e.message || e) + ')', false);
     } finally { busy = false; }
   }
