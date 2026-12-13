@@ -2134,12 +2134,12 @@ function updateTabbar() {
   mb.innerHTML = onP ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' : esc(initials(me.nom));
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const back = desk ? staff.filter(x => x.role === 'livreur' && isReturning(x)).length : 0;
-  $('teamBadge').textContent = back; $('teamBadge').classList.toggle('hidden', !back || tab === 'team');
+  $('teamBadge').textContent = back; $('teamBadge').classList.toggle('hidden', !back);
   $('workLbl').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente de livraison' : 'En livraison';
   let n = 0;
   if (me.role === 'livreur') { const c = currentTour(me.nom); n = c === null ? 0 : tourRows(me.nom, c).filter(r => r.statut === 'attribuee').length; }
   if (me.role === 'desk') n = rows.filter(r => r.statut === 'a_attribuer').length;
-  $('workBadge').textContent = n; $('workBadge').classList.toggle('hidden', !n || tab === 'work');
+  $('workBadge').textContent = n; $('workBadge').classList.toggle('hidden', !n);   // le nombre reste affiché même sur cette page
 }
 const today = () => new Date().toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
 const roleLabel = r => ({ livreur: 'Livreur', desk: 'Desk', admin: 'Admin' }[r]);
