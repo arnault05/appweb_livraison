@@ -2591,7 +2591,22 @@ function checkNewTour() {
 }
 
 // ================= Notification au livreur (Web Push) =================
+// Nouvelle tournée envoyée par la desk = le livreur est (de retour) au shop : on efface son « retour au shop »
+// et ses livraisons déjà faites, sans qu'il doive toucher « Déjà au shop ? ». Seulement s'il n'a plus rien à livrer d'avant.
+async function driverAtShop(nom, tournee) {
+  const mine = rows.filter(r => r.livreur === nom && (r.tournee || 0) < tournee);
+  if (mine.some(r => r.statut === 'attribuee')) return;   // encore en tournée : on ne touche à rien
+  const rec = staffRec(nom);
+  if (rec && (rec.retour_at || rec.retour_eta)) {
+    const clear = { retour_eta: null, retour_min: null, retour_at: null };
+    await api('staff?nom=eq.' + encodeURIComponent(nom) + '&role=eq.livreur', { method: 'PATCH', body: clear }).catch(() => {});
+    Object.assign(rec, clear);
+  }
+  await Promise.all(mine.filter(r => r.statut === 'livree').map(r => patch(r.id, { statut: 'archivee' }).catch(() => {})));
+  requestRender();
+}
 async function notifyDriver(livreur, tournee, n, ajout) {
+  if (!ajout && me && me.role !== 'livreur') driverAtShop(livreur, tournee).catch(() => {});
   try {
     await fetch(SUPABASE_URL + '/functions/v1/notify', { method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'x-team-code': localStorage.getItem(CODE_KEY) || '', 'Content-Type': 'application/json' },
