@@ -298,6 +298,7 @@
   .ntile small { font: 500 12px var(--mono); color: var(--mute); }
   .ntile.late { border-color: var(--warn); color: var(--warn); } .ntile.soon { border-color: var(--blue); } .ntile.late small { color: var(--warn); font-weight: 700; }
   .ntile.soon small { color: var(--blue); font-weight: 700; }
+  .shopChip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
   .ntile.diff { border-color: #6f9bd8; border-width: 2px; background: color-mix(in srgb, #6f9bd8 7%, var(--card)); }
   .ntile.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); } .ntile.on small { color: var(--on-blue); opacity: .85; }
   .ntile .ord { position: absolute; top: -7px; left: -5px; font: 800 12px var(--mono); background: #fff; color: var(--blue); border: 1.5px solid var(--blue); border-radius: 999px; min-width: 20px; height: 20px; display: grid; place-items: center; }
@@ -2419,6 +2420,8 @@ function driverState(n) {
 const agoLabel = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? "à l'instant" : 'il y a ' + m + ' min'; };
 // « ~ » dessiné (centré quelle que soit la police)
 const TILDE = '<svg class="tilde" viewBox="0 0 12 6" aria-label="environ"><path d="M1 4.2C2.4 1.4 4.2 1.2 6 3s3.6 1.6 5-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+// « Au shop » : appui long sur un prénom -> le retirer du service (il s'est connecté mais ne travaille pas aujourd'hui)
+const shopChips = noms => `<div class="tshop" data-key="team-shop"><span>Au shop</span>${noms.map(n => `<b class="shopChip" data-nom="${esc(n)}">${esc(dn(n))}</b>`).join('')}</div>`;
 function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   const names = [...new Set(rows.filter(r => r.livreur && (r.statut === 'attribuee' || r.statut === 'livree')).map(r => r.livreur)
     .concat(staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)))];
@@ -2432,7 +2435,8 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
     return a.group - b.group || a.sortKey - b.sortKey;
   });
   // au shop : ont ouvert l'app ce service, pas de tournée, ne rentrent pas
-  const atShop = staff.filter(x => x.role === 'livreur' && onShift(x) && !names.includes(x.nom)).map(x => dn(x.nom)).sort();
+  const atShopNoms = staff.filter(x => x.role === 'livreur' && onShift(x) && !names.includes(x.nom)).map(x => x.nom).sort((a, b) => dn(a).localeCompare(dn(b)));
+  const atShop = atShopNoms.map(dn);
   let h = '';
   if (list.length) h += `<div class="card tlist" data-key="team-list">` + list.map(d => {
     const m = d.returning ? minsLeft(d.rec.retour_eta) : null;
@@ -2444,15 +2448,15 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
     return `<div class="trow"><span class="tname">${esc(dn(d.n))}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
   }).join('') + `</div>`;
   else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
-  if (atShop.length) h += `<div class="tshop" data-key="team-shop"><span>Au shop</span>${atShop.map(n => `<b>${esc(n)}</b>`).join('')}</div>`;
-  return { h, list, atShop };
+  if (atShop.length) h += shopChips(atShopNoms);
+  return { h, list, atShop, atShopNoms };
 }
 function renderTeam() {   // onglet Livreurs : tout le détail des tournées, dans l'ordre de retour au shop
   $('hello').textContent = 'En livraison';
-  const { list, atShop } = teamSummary();
+  const { list, atShop, atShopNoms } = teamSummary();
   $('count').textContent = `${list.length} en tournée · ${atShop.length} au shop`;
   let h = tourCards(list.map(d => d.n));
-  if (atShop.length) h += `<div class="tshop" data-key="team-shop"><span>Au shop</span>${atShop.map(n => `<b>${esc(n)}</b>`).join('')}</div>`;
+  if (atShop.length) h += shopChips(atShopNoms);
   $('list').innerHTML = h;
   $('sendHost').innerHTML = '';
 }
@@ -2753,12 +2757,20 @@ function openPicker(anchor, options, selected, onPick) {
 // ---- Appui long sur un N° (desk) : ouvre le détail de la commande ----
 let longPressed = false, lpTimer = null;
 document.addEventListener('pointerdown', e => {
+  const sc = e.target.closest('.shopChip');
+  if (sc && me && me.role === 'desk') { lpTimer = setTimeout(() => { longPressed = true; if (navigator.vibrate) navigator.vibrate(30); askDrvOff(sc.dataset.nom); }, 480); return; }
   const t = e.target.closest('.ntile[data-id]'); if (!t) return;   // pas la tuile « + »
   lpTimer = setTimeout(() => { longPressed = true; detailId = t.dataset.id; render(); if (navigator.vibrate) navigator.vibrate(30);
     const c = $('detailCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 480);
 });
 ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpTimer), true));
-document.addEventListener('contextmenu', e => { if (e.target.closest('.ntile')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (e.target.closest('.ntile, .shopChip')) e.preventDefault(); });
+async function askDrvOff(n) {
+  if (!confirm(dn(n) + ' ne travaille pas aujourd\'hui ?\n\nIl disparaît de « Au shop » et de la liste des livreurs pour ce service. Il revient si tu lui envoies une tournée.')) return;
+  const f = { service_at: null, off_at: new Date().toISOString() };
+  try { await api('staff?nom=eq.' + encodeURIComponent(n) + '&role=eq.livreur', { method: 'PATCH', body: f }); Object.assign(staffRec(n) || {}, f); render(); }
+  catch (e) { toast('Erreur réseau, réessaie'); }
+}
 
 // ================= Actions =================
 document.addEventListener('click', async e => {
