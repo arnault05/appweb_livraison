@@ -1033,10 +1033,37 @@ async function setService(nom, on) {
   Object.assign(staffRec(nom) || {}, f);
 }
 let serviceBusy = false;
-async function markService() {   // le livreur qui ouvre l'app passe « en service » (sauf s'il a dit qu'il avait fini)
+// Livreur « disponible » (Au shop pour la desk) seulement s'il ouvre l'app AU shop : quelqu'un qui regarde l'app de chez lui
+// ne doit pas apparaître. En attendant les horaires Shifter. La position reste sur le téléphone : rien n'est envoyé, sauf « en service ».
+const SERVICE_M = 50;
+let svcCheckAt = 0, svcAway = null;   // svcAway : null (ok / inconnu), 'loin', 'noGeo'
+const setAway = v => { if (svcAway !== v) { svcAway = v; requestRender(); } };
+const posAcc = (maxAge = 15000) => new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
+  p => { geoOk(); res({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0 }); }, e => { geoFail(e); rej(e); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: maxAge }));
+async function atShopNow() {
+  const pos = await posAcc();
+  const here = JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null');
+  const shops = [here, await shopCoords().catch(() => null)].filter(Boolean);
+  if (!shops.length) return true;   // position du shop inconnue (hors ligne) : on ne bloque pas
+  const tol = Math.min(pos.acc, 50);   // GPS imprécis dans un bâtiment : on tient compte de la marge annoncée (max 50 m)
+  return shops.some(sh => distM(pos, sh) - tol <= SERVICE_M);
+}
+async function markService(force) {   // le livreur qui ouvre l'app au shop passe « en service »
   if (serviceBusy || !me || me.role !== 'livreur' || offThisShift()) return;
-  const rec = staffRec(me.nom); if (!rec || onShift(rec) || deskOff(rec)) return;
-  serviceBusy = true; try { await setService(me.nom, true); } catch (e) {} serviceBusy = false;
+  const rec = staffRec(me.nom); if (!rec || onShift(rec) || deskOff(rec)) { setAway(null); return; }
+  const busy = rows.some(r => r.livreur === me.nom && r.statut === 'attribuee');   // déjà en tournée : il travaille
+  serviceBusy = true;
+  try {
+    if (!force && !busy) {
+      if (!navigator.geolocation) { setAway('noGeo'); return; }
+      if (Date.now() - svcCheckAt < 45000) return;   // au plus une vérification toutes les 45 s
+      svcCheckAt = Date.now();
+      let ok = false;
+      try { ok = await atShopNow(); } catch (e) { setAway(e && e.code === 1 ? 'noGeo' : 'loin'); return; }
+      if (!ok) { setAway('loin'); return; }
+    }
+    await setService(me.nom, true); setAway(null); requestRender();
+  } catch (e) {} finally { serviceBusy = false; }
 }
 // ---- Alerte de panne GeoLoc : le script du Mac envoie au moins toutes les 5 min (geoloc_status.last_at) ----
 const GEO_SILENT_MIN = 7;   // au-delà : la desk voit une alerte rouge
@@ -1694,6 +1721,12 @@ function renderDriver() {
   if (later.length && !back) {
     const nt = Math.min(...later.map(r => r.tournee || 0)), n = later.filter(r => (r.tournee || 0) === nt).length;
     h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera dès ton retour au shop.</div></div>`;
+  }
+  if (cur === null && !back && svcAway && !onShift(staffRec(me.nom))) {
+    h += svcAway === 'noGeo'
+      ? `<div class="card geoAlert" data-key="svc-away"><b>Pas encore disponible pour la desk</b><div>Active ta position : c'est elle qui montre que tu es au shop. Rien n'est envoyé à la desk à part « disponible ».</div></div>`
+      : `<div class="card" data-key="svc-away"><div class="name">Pas encore disponible</div><div class="muted">Tu n'as pas l'air d'être au shop. La desk te verra dès que tu ouvres l'app au shop.</div>
+        <button class="ghost" style="margin-top:10px" data-a="svcCheck">Je suis au shop</button></div>`;
   }
   if (cur === null && !back) {
     h += `<div class="card empty"><div class="name">Pas de tournée</div><div class="muted">La desk t'enverra la prochaine, ou prends des commandes juste en dessous.</div></div>`;
@@ -3289,7 +3322,7 @@ document.addEventListener('click', async e => {
           if (r && r[0]) { const k = rows.findIndex(x => x.id === rid); if (k >= 0) rows[k] = fixMerged(r[0]); sac++; }
           else lost.push(numOf(rows.find(x => x.id === rid) || {}));
         }
-        drvPick = []; markService(); render(); updateEstimate(true);
+        drvPick = []; markService(true); render(); updateEstimate(true);
         const ok = ids.length - lost.length;
         toast((ok ? plural(ok, 'commande') + ' ajoutée' + (ok > 1 ? 's' : '') + ' à ta tournée ' + q.tour : 'Rien pris') + (lost.length ? ' · déjà prise : ' + lost.join(', ') : ''));
         refresh(); break;
@@ -3402,6 +3435,7 @@ document.addEventListener('click', async e => {
       case 'serviceOff':
         if (!await ask('Tu as fini ton service ?', 'Tu disparais de la liste de la desk jusqu\'au prochain service.', 'Terminer')) break;
         localStorage.setItem('v2_off', String(shiftStart())); await setService(me.nom, false); render(); toast('Service terminé, bonne fin de journée'); break;
+      case 'svcCheck': { svcCheckAt = 0; await markService(); if (svcAway === 'loin') toast('Tu sembles loin du shop : réessaie une fois à l\'intérieur'); else if (!svcAway) toast('Tu es disponible : la desk te voit'); break; }
       case 'serviceOn':
         localStorage.removeItem('v2_off'); await setService(me.nom, true); render(); toast('Tu es en service : la desk te voit'); break;
       case 'give': {
