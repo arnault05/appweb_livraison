@@ -1052,6 +1052,7 @@ async function refresh() {
     offline = false; banner(''); saveCache();
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
+    checkNewDesk(); syncWake();
     requestRender();
     if (me && me.role === 'livreur') { updateEstimate(false); markService(); }
   } catch (e) {
@@ -2693,6 +2694,20 @@ function renderPrefs() {
       ${gpRow(k, 'gmaps', LOGO_GMAPS, 'Toujours Google Maps', '')}</div>`;
     // (réglage du SMS « je suis là » retiré : la fonction n'est pas encore utilisée)
   }
+  if (me.role === 'desk') {
+    const son = deskSoundOn(), wk = deskWakeOn(), wkOk = 'wakeLock' in navigator;
+    h += `<h2>Desk</h2><div class="card" data-key="pref-desk" style="padding-top:4px;padding-bottom:4px">
+      <button class="prow" data-a="deskSound" role="switch" aria-checked="${son}">
+        ${pIco('<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>')}
+        <span class="tx">Son à chaque nouvelle commande<small>${son ? 'Activé : l\'app doit être ouverte à l\'écran, iPhone pas en silencieux' : 'Désactivé'}</small></span>
+        <span class="switch ${son ? 'on' : ''}"><i></i></span>
+      </button>
+      <button class="prow" data-a="deskWake" role="switch" aria-checked="${wk}">
+        ${pIco('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')}
+        <span class="tx">Écran toujours allumé<small>${!wkOk ? 'Pas disponible sur ce téléphone (mets iOS à jour)' : wk ? 'Activé : le téléphone ne se met pas en veille tant que l\'app est ouverte' : 'Désactivé'}</small></span>
+        <span class="switch ${wk ? 'on' : ''}"><i></i></span>
+      </button></div>`;
+  }
   const th = localStorage.getItem(THEME_KEY) || 'light';
   h += `<h2>Apparence</h2><div class="card" data-key="pref-theme">
     <div class="chips" style="margin-top:0">
@@ -2816,6 +2831,47 @@ function checkNewTour() {
   knownMine = new Set(mine);
 }
 
+// ================= Préférences desk : son à chaque nouvelle commande, écran toujours allumé =================
+const DESK_SOUND_KEY = 'v2_desk_son', DESK_WAKE_KEY = 'v2_desk_ecran';
+const deskSoundOn = () => localStorage.getItem(DESK_SOUND_KEY) === '1';
+const deskWakeOn = () => localStorage.getItem(DESK_WAKE_KEY) === '1';
+let audioCtx = null;
+function unlockAudio() {   // iPhone : le son n'est permis qu'après un premier toucher dans l'app
+  if (!deskSoundOn()) return;
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+}
+document.addEventListener('pointerdown', unlockAudio, { passive: true });
+function ding() {   // deux notes courtes
+  unlockAudio(); if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  [[880, 0], [1320, 0.16]].forEach(([f, dt]) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.35, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.28);
+    o.start(t0 + dt); o.stop(t0 + dt + 0.3);
+  });
+  if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+}
+let knownPool = null;
+function checkNewDesk() {
+  if (!me || me.role !== 'desk') { knownPool = null; return; }
+  const pool = rows.filter(r => r.statut === 'a_attribuer');
+  if (knownPool && deskSoundOn()) {
+    const fresh = pool.filter(r => !knownPool.has(r.id) && r.cree_par !== me.nom);
+    if (fresh.length) { ding(); toast(fresh.length > 1 ? fresh.length + ' nouvelles commandes' : 'Nouvelle commande : N° ' + numOf(fresh[0])); }
+  }
+  knownPool = new Set(pool.map(r => r.id));
+}
+let wakeLock = null;
+async function syncWake() {
+  const want = me && me.role === 'desk' && deskWakeOn() && document.visibilityState === 'visible';
+  try {
+    if (want && !wakeLock && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    else if (!want && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', syncWake);
+
 // ================= Notification au livreur (Web Push) =================
 // Nouvelle tournée envoyée par la desk = le livreur est (de retour) au shop : on efface son « retour au shop »
 // et ses livraisons déjà faites, sans qu'il doive toucher « Déjà au shop ? ». Seulement s'il n'a plus rien à livrer d'avant.
@@ -2910,6 +2966,9 @@ document.addEventListener('click', async e => {
       case 'statsPeriod': statsPeriod = b.dataset.v; render(); break;
       case 'goTab': setTab(b.dataset.v); break;
       case 'gps': goGps(b.dataset.addr, b.dataset.lbl); break;
+      case 'deskSound': { const on = !deskSoundOn(); localStorage.setItem(DESK_SOUND_KEY, on ? '1' : '0'); if (on) { unlockAudio(); ding(); } render(); break; }
+      case 'deskWake': { if (!('wakeLock' in navigator)) { toast('Pas disponible sur ce téléphone'); break; }
+        localStorage.setItem(DESK_WAKE_KEY, deskWakeOn() ? '0' : '1'); await syncWake(); render(); break; }
       case 'kmToggle': {
         const on = !kmEnabled();
         on ? localStorage.removeItem(KM_OFF_KEY) : localStorage.setItem(KM_OFF_KEY, '1');
