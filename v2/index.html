@@ -298,6 +298,7 @@
   .ntile small { font: 500 12px var(--mono); color: var(--mute); }
   .ntile.late { border-color: var(--warn); color: var(--warn); } .ntile.soon { border-color: var(--blue); } .ntile.late small { color: var(--warn); font-weight: 700; }
   .ntile.soon small { color: var(--blue); font-weight: 700; }
+  .ntile.diff { border-color: #6f9bd8; border-width: 2px; background: color-mix(in srgb, #6f9bd8 7%, var(--card)); }
   .ntile.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); } .ntile.on small { color: var(--on-blue); opacity: .85; }
   .ntile .ord { position: absolute; top: -7px; left: -5px; font: 800 12px var(--mono); background: #fff; color: var(--blue); border: 1.5px solid var(--blue); border-radius: 999px; min-width: 20px; height: 20px; display: grid; place-items: center; }
   .ntile .warn { position: absolute; top: -7px; right: -5px; width: 20px; height: 20px; border-radius: 50%; background: var(--warn); color: #fff; font: 800 14px var(--sans); display: grid; place-items: center; }
@@ -1696,7 +1697,8 @@ function kindTag(it) {
 }
 function deskCard(it) {
   const gi = group.ids.indexOf(it.id), d = urgency(it);
-  const cls = d === null ? '' : d < 0 ? 'late' : d <= 20 ? 'soon' : '';
+  // commande différée (programmée pour plus tard) : cadre bleu discret ; le rouge « en retard » reste prioritaire
+  const cls = d !== null && d < 0 ? 'late' : orderKind(it) === 'differe' ? 'diff' : d === null ? '' : d <= 20 ? 'soon' : '';
   const num = it.commande ? String(it.commande).replace(/^#/, '') : '';
   const warn = [];
   if (!it.telephone) warn.push('pas de tél.');
@@ -1813,7 +1815,8 @@ function lotsOf(pool) {   // tournées sauvegardées (pas encore de livreur)
 }
 function numTile(r) {
   const gi = group.ids.indexOf(r.id), d = urgency(r);
-  const cls = d === null ? '' : d < 0 ? 'late' : d <= 20 ? 'soon' : '';
+  // commande différée (programmée pour plus tard) : cadre bleu discret ; le rouge « en retard » reste prioritaire
+  const cls = d !== null && d < 0 ? 'late' : orderKind(r) === 'differe' ? 'diff' : d === null ? '' : d <= 20 ? 'soon' : '';
   return `<button class="ntile ${cls} ${gi >= 0 ? 'on' : ''}" data-a="selOrd" data-id="${r.id}">
     ${gi >= 0 ? `<span class="ord">${gi + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn" title="Problème de lecture de l\'adresse">!</span>' : ''}
     <b>${esc(numOf(r))}</b></button>`;
