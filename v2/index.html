@@ -1157,6 +1157,7 @@ const staffRec = nom => staff.find(x => x.nom === nom && x.role === 'livreur');
 const isReturning = rec => !!(rec && rec.retour_at && rec.retour_eta && Date.now() - Date.parse(rec.retour_at) < 3 * 3600 * 1000 && Date.parse(rec.retour_eta) + 20 * 60000 > Date.now());
 const hhmm = d => new Date(d).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
 const minsLeft = d => Math.round((Date.parse(d) - Date.now()) / 60000);
+const minsTo = t => Math.round((new Date(t).getTime() - Date.now()) / 60000);   // ms ou date texte
 
 // ---- Retour au shop : position -> temps de trajet -> la desk est prévenue ----
 async function shopCoords() {
@@ -1968,7 +1969,7 @@ function tourCards(order) {
       const m = minsLeft(rec.retour_eta);
       status = m > 0 ? `<span class="etaDesk">Rentre · arrivée ${hhmm(rec.retour_eta)} <small>(dans ${m} min)</small></span>`
                      : `<span class="etaDesk">Devrait être au shop (${hhmm(rec.retour_eta)})</span>`;
-    } else { const e = estFor(n), eh = e ? ` · <span class="etaDesk" style="font-size:16px">retour estimé ~${hhmm(e)}</span>` : '';
+    } else { const e = estFor(n), me2 = e ? minsTo(e) : 0, eh = e ? ` · <span class="etaDesk" style="font-size:16px">retour estimé ~${hhmm(e)}${me2 > 0 ? ` <small>(dans ${me2} min)</small>` : ''}</span>` : '';
       status = left ? `Tournée ${cur} · ${left} à livrer` + eh : `Tournée ${cur ?? maxTour(n)} · tout livré` + (e ? eh : ', pas encore reparti'); }
     const tourNow = cur === null ? [] : tourRows(n, cur);
     const prog = !ret && tourNow.length ? tourProgress(cur, tourNow, n) : '';
@@ -2568,7 +2569,7 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   if (list.length) h += `<div class="card tlist" data-key="team-list">` + list.map(d => {
     const m = d.returning ? minsLeft(d.rec.retour_eta) : null;
     const right = d.returning ? `<b class="blue">${hhmm(d.rec.retour_eta)}</b><small>${m > 0 ? m + ' min' : 'retour'}</small>`
-      : d.est ? `<b>${TILDE}${hhmm(d.est)}</b>${!d.left ? '<small>retour</small>' : ''}`
+      : d.est ? (me2 => `<b>${TILDE}${hhmm(d.est)}</b><small>${me2 > 0 ? me2 + ' min' : 'retour'}</small>`)(minsTo(d.est))
       : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
     const dots = d.returning ? '<span class="tback">temps de retour</span>'
       : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
