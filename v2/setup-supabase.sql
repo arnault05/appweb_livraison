@@ -104,6 +104,8 @@ alter table public.deliveries add column if not exists lot int;
 -- Adresses « 9201-/ Rue … » (bug Sushi Shop : bâtiment + appartement collés).
 -- geoloc_sync met le nombre brut dans num_colle, retire le faux n° et la position GeoLoc (fausse) ;
 -- l'app cherche le bon découpage sur la carte et remplit numero / appartement / num_statut ('ok', 'doute' ou 'main').
+-- Aussi « 42002 b » (sans « / ») : num_colle « 42002b » -> propositions « 42B appt 002 », « 420B appt 02 ».
+-- num_statut 'main' = adresse corrigée à la main par la desk : geoloc_sync ne l'écrase plus (seule l'heure suit).
 alter table public.deliveries add column if not exists num_colle text, add column if not exists num_statut text;
 grant select (num_colle, num_statut), insert (num_colle, num_statut), update (num_colle, num_statut) on public.deliveries to anon;
 -- (nouvelle version de public.geoloc_sync appliquée par migration « geoloc_numero_colle »)
