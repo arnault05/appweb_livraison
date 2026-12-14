@@ -440,6 +440,9 @@
   .stIco.ok { background: var(--blue-l); color: var(--blue); } .stIco.ko { background: var(--warn); color: #fff; }
   .stLbl { font: 500 12px var(--mono); color: var(--mute); }
   .st-late { background: var(--warn); color: #fff; }
+  /* iPhone : les champs heure ont une largeur minimale à eux et débordent de la grille -> on les force à la largeur de la colonne */
+  .tset { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .tset input[type=time] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: center; }
   .adm .line { flex-wrap: nowrap; } .adm .line .who { flex: 1; min-width: 0; } .adm .line .mini { flex: none; }
   .who .badge { font-size: 12px; padding: 3px 9px; vertical-align: 2px; margin-left: 4px; white-space: nowrap; display: inline-block; }
   .tabbar .ad { display: none; }
@@ -2382,8 +2385,8 @@ function renderAdminSettings() {
       <button class="prow" data-a="setAlertOn" role="switch" aria-checked="${s.alertes_on}">${pIco(I_BELL)}
         <span class="tx">Surveillance de GeoLoc<small>${s.alertes_on ? 'Activée : notification aux admins en cas de panne' : 'Coupée : aucune notification'}</small></span>
         <span class="switch ${s.alertes_on ? 'on' : ''}"><i></i></span></button>
-      <label style="margin-top:12px">Service du midi</label><div class="two" style="grid-template-columns:1fr 1fr">${tIn('sMidiA', s.midi_debut)}${tIn('sMidiB', s.midi_fin)}</div>
-      <label>Service du soir</label><div class="two" style="grid-template-columns:1fr 1fr">${tIn('sSoirA', s.soir_debut)}${tIn('sSoirB', s.soir_fin)}</div>
+      <label style="margin-top:12px">Service du midi</label><div class="tset">${tIn('sMidiA', s.midi_debut)}${tIn('sMidiB', s.midi_fin)}</div>
+      <label>Service du soir</label><div class="tset">${tIn('sSoirA', s.soir_debut)}${tIn('sSoirB', s.soir_fin)}</div>
       <label>Alerte après combien de minutes sans envoi du Mac</label><input id="sSilence" type="number" inputmode="numeric" min="3" max="60" value="${s.geoloc_silence_min}">
       <div class="muted" style="margin-top:6px;font-size:13px">En dehors de ces plages, aucune alerte : le Mac peut être éteint.</div></div>
     <h2>Livreurs</h2><div class="card" data-key="set-drv">
