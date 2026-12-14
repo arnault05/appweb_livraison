@@ -2500,7 +2500,7 @@ function renderProfile() {
   h += `</div><div class="card" data-key="prof-acc" style="padding-top:4px;padding-bottom:4px">`;
   if (canInstall()) h += pRow('install', '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 8v7M9 12l3 3 3-3"/>', 'Installer Sushi Drive', 'Ajouter l\'icône sur l\'écran d\'accueil');
   if (me.role !== 'admin') h += pRow('shareLink', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'Copier le lien d\'installation', 'Pour un collègue qui rejoint l\'équipe');
-  if (canSwap) h += pRow('swapRole', '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 'Passer en ' + roleLabel(other), 'Même nom, autre rôle');
+  if (false && canSwap) h += pRow('swapRole', '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 'Passer en ' + roleLabel(other), 'Même nom, autre rôle');
   h += pRow('switchUser', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>', me.role === 'admin' ? 'Quitter le mode admin' : 'Se déconnecter', 'Revenir à l\'écran de choix du nom', 'danger');
   h += `</div><div class="muted" style="text-align:center;margin-top:16px">Sushi Drive · données clients effacées chaque nuit</div>`;
   $('list').innerHTML = h;
