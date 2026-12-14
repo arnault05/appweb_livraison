@@ -1924,8 +1924,8 @@ function tourCards(order) {
       const m = minsLeft(rec.retour_eta);
       status = m > 0 ? `<span class="etaDesk">Rentre · arrivée ${hhmm(rec.retour_eta)} <small>(dans ${m} min)</small></span>`
                      : `<span class="etaDesk">Devrait être au shop (${hhmm(rec.retour_eta)})</span>`;
-    } else if (left) status = `Tournée ${cur} · ${left} à livrer` + (hasEstimate(rec) ? ` · <span class="etaDesk" style="font-size:16px">retour estimé ~${hhmm(rec.est_eta)}</span>` : '');
-    else status = `Tournée ${cur ?? maxTour(n)} · tout livré, pas encore reparti`;
+    } else { const e = estFor(n), eh = e ? ` · <span class="etaDesk" style="font-size:16px">retour estimé ~${hhmm(e)}</span>` : '';
+      status = left ? `Tournée ${cur} · ${left} à livrer` + eh : `Tournée ${cur ?? maxTour(n)} · tout livré` + (e ? eh : ', pas encore reparti'); }
     const tourNow = cur === null ? [] : tourRows(n, cur);
     const prog = !ret && tourNow.length ? tourProgress(cur, tourNow, n) : '';
     return `<div class="card"><div class="name">${esc(n)}</div><div style="margin-top:2px">${status}</div>
@@ -2322,7 +2322,7 @@ function returnsCard() {   // prochains livreurs de retour au shop (heure annonc
   const L = staff.filter(x => x.role === 'livreur').map(x => {
     const rec = x, ret = isReturning(rec), cur = currentTour(x.nom);
     const left = cur === null ? 0 : tourRows(x.nom, cur).filter(r => r.statut === 'attribuee').length;
-    const t = ret ? Date.parse(rec.retour_eta) : (left && hasEstimate(rec) ? Date.parse(rec.est_eta) : null);
+    const t = ret ? Date.parse(rec.retour_eta) : (left ? estFor(x.nom) : null);
     return t ? { n: x.nom, t, ret, left } : null;
   }).filter(Boolean).sort((a, b) => a.t - b.t).slice(0, 4);
   if (!L.length) return '';
@@ -2427,6 +2427,34 @@ function renderHistory() {
 }
 
 // ================= Desk : récap des livreurs, triés par retour au shop =================
+// ---- Estimation calculée par la desk (sans la position du livreur) ----
+// Sur iPhone, l'app du livreur est en pause dès qu'il est dans Waze : son estimation n'est plus mise à jour.
+// La desk calcule donc elle-même : depuis la dernière commande livrée (son adresse + l'heure de « Livré »),
+// ou depuis le shop au départ de la tournée, -> commandes restantes -> shop. Itinéraire OSRM, mis en cache.
+const fbEta = {};   // clé (livreur + étape) -> { eta, t0 } | { busy } | { fail: date }
+function deskFallback(n, inTour) {
+  if (!me || me.role === 'livreur' || !inTour.length) return null;
+  const done = inTour.filter(r => r.statut === 'livree' && r.livree_at).sort((a, b) => Date.parse(a.livree_at) - Date.parse(b.livree_at));
+  const last = done[done.length - 1], todo = inTour.filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 99) - (b.sac || 99));
+  const t0 = last ? Date.parse(last.livree_at) : tourStartAt(n);
+  const key = n + '|' + (last ? last.id : 'shop') + '|' + todo.map(r => r.id).join(',');
+  const c = fbEta[key];
+  if (c && c.eta) return c;
+  if (c && (c.busy || Date.now() - c.fail < 120000)) return null;
+  fbEta[key] = { busy: true };
+  (async () => {
+    const shop = await shopCoords();
+    const from = last && last.lat != null ? [last.lon, last.lat] : [shop.lon, shop.lat];
+    const stops = todo.filter(r => r.lat != null).map(r => [r.lon, r.lat]);
+    const pts = [from, ...stops, [shop.lon, shop.lat]];
+    const j = await (await fetch('https://router.project-osrm.org/route/v1/driving/' + pts.map(p => p.join(',')).join(';') + '?overview=false')).json();
+    if (!j.routes || !j.routes[0]) throw new Error('route');
+    const min = Math.round(j.routes[0].duration * 1.2 / 60) + todo.length * STOP_MIN + 1;   // mêmes règles que l'estimation du livreur
+    fbEta[key] = { eta: t0 + min * 60000, t0 }; requestRender();
+  })().catch(() => { fbEta[key] = { fail: Date.now() }; });
+  return null;
+}
+const estFor = n => (driverState(n) || {}).est || null;
 function driverState(n) {
   const rec = staffRec(n), cur = currentTour(n);
   const inTour = cur === null ? [] : tourRows(n, cur);
@@ -2439,7 +2467,10 @@ function driverState(n) {
   else if (total && done) { group = 2; sortKey = left * 100 - done / total; label = `En tournée · ${left} commande${left > 1 ? 's' : ''} restante${left > 1 ? 's' : ''}`; }
   else if (total) { group = 3; sortKey = total; label = `Première commande en cours · ${total} commande${total > 1 ? 's' : ''}`; }
   else return null;
-  const est = !returning && hasEstimate(rec) ? Date.parse(rec.est_eta) : null;
+  // estimation du livreur si elle est plus récente que la dernière livraison, sinon celle calculée par la desk
+  const fb = returning ? null : deskFallback(n, inTour);
+  const mine = !returning && hasEstimate(rec) && !(fb && Date.parse(rec.est_at) < fb.t0) ? Date.parse(rec.est_eta) : null;
+  const est = mine || (fb && fb.eta + 15 * 60000 > Date.now() ? fb.eta : null);
   if (est && group > 0) sortKey = est;   // estimation dispo : c'est elle qui décide de l'ordre
   return { n, rec, cur, inTour, total, done, left, returning, queued, group, sortKey, label, est };
 }
@@ -2467,7 +2498,7 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   if (list.length) h += `<div class="card tlist" data-key="team-list">` + list.map(d => {
     const m = d.returning ? minsLeft(d.rec.retour_eta) : null;
     const right = d.returning ? `<b class="blue">${hhmm(d.rec.retour_eta)}</b><small>${m > 0 ? m + ' min' : 'retour'}</small>`
-      : d.est ? `<b>${TILDE}${hhmm(d.est)}</b>`
+      : d.est ? `<b>${TILDE}${hhmm(d.est)}</b>${!d.left ? '<small>retour</small>' : ''}`
       : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
     const dots = d.returning ? '<span class="tback">temps de retour</span>'
       : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
