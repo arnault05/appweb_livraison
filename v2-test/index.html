@@ -2215,7 +2215,10 @@ function resetAnimations() { seen.clear(); }
 const KM_URL = '';            // adresse de l'app Sushi Shop KM (à remplir pour afficher le bouton « Ouvrir »)
 const KM_KEY = 'v2_km_done';  // date du dernier « C'est fait »
 const KM_OFF_KEY = 'v2_km_off';  // '1' = rappel désactivé dans Profil
-const kmEnabled = () => localStorage.getItem(KM_OFF_KEY) !== '1';
+// Rappels du compteur (début et fin de service) coupés pour tout le monde : les km seront intégrés dans l'app plus tard.
+// Pour les remettre : KM_ACTIVE = true.
+const KM_ACTIVE = false;
+const kmEnabled = () => KM_ACTIVE && localStorage.getItem(KM_OFF_KEY) !== '1';
 let kmAsked = false, kmAskedDay = null;   // « Plus tard » : on redemande à la prochaine ouverture de l'app, ou le lendemain
 function maybeKmReminder() {
   if (!me || me.role !== 'livreur' || kmAsked || !kmEnabled()) return;
@@ -2663,7 +2666,7 @@ function renderPrefs() {
       ? pRow(pushOn ? 'pushInfo' : 'pushOn', I_BELL, 'Notifications de tournée', pushOn ? 'Activées sur ce téléphone' : 'Désactivées : touche pour activer')
       : pRow('pushHelp', I_BELL, 'Notifications de tournée', 'Ajoute Sushi Drive à l\'écran d\'accueil pour les activer')) + `</div>`;
     const kmOn = kmEnabled();
-    h += `<h2>Rappels</h2><div class="card" data-key="pref-km" style="padding-top:4px;padding-bottom:4px">
+    if (KM_ACTIVE) h += `<h2>Rappels</h2><div class="card" data-key="pref-km" style="padding-top:4px;padding-bottom:4px">
       <button class="prow" data-a="kmToggle" role="switch" aria-checked="${kmOn}">
         ${pIco('<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><path d="M3 20h18"/>')}
         <span class="tx">Rappel photo du compteur<small>${kmOn ? 'Activé : une fois par jour de travail, pour Sushi Shop KM' : 'Désactivé'}</small></span>
@@ -3459,7 +3462,10 @@ function kmOrTip() {
   const needKm = me && me.role === 'livreur' && kmEnabled() && !kmAsked && localStorage.getItem(KM_KEY) !== ymd(soireeNow());
   if (needKm) maybeKmReminder(); else if (tab === 'work') maybeShowTip();
 }
+// L'astuce ne s'ouvre plus toute seule à l'ouverture (l'app est assez simple) ; elle reste dans Profil → « Revoir l'astuce ».
+const TIP_AUTO = false;
 function maybeShowTip() {
+  if (!TIP_AUTO) return;
   const t = me && TIPS[me.role];
   if (!t || localStorage.getItem(t.key)) return;
   const role = me.role;
