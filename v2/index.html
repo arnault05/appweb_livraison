@@ -2005,7 +2005,7 @@ function detailSheet(r) {   // détail d'une commande (appui long sur son N°)
   return `<div class="card detail" id="detailCard">
     <div class="lotTop"><b>N° ${esc(numOf(r))}</b><button class="mini" data-a="detailClose">Fermer</button></div>
     ${r._merged || r._auto ? mergedNote(r) : addrIssue(r) ? '<div class="err" style="margin-top:6px">Attention : problème de lecture de l\'adresse. Vérifie-la ou touche « Modifier ».</div>' : ''}
-    ${r.geoloc_gone_at ? `<div class="muted" style="margin-top:6px">Plus dans la liste d'attente de GeoLoc depuis ${hhmm(r.geoloc_gone_at)} (mise en départ sur le PC, livrée ou annulée). Attribue-la à un livreur, ou supprime-la si elle est annulée.</div>` : ''}
+    ${r.geoloc_gone_at ? `<div class="muted" style="margin-top:6px">Plus dans la liste d'attente de GeoLoc depuis ${hhmm(r.geoloc_gone_at)} (mise en départ sur le PC, livrée ou annulée). Elle disparaît d'ici 1 minute, sauf si elle est dans une tournée.</div>` : ''}
     ${header(r, '')}
     ${r.heure_prevue ? `<div class="muted" style="margin-top:6px">${orderKind(r) === 'differe' ? 'Différée · pour ' : 'Prévue à '}${esc(r.heure_prevue)}</div>` : ''}
     ${badges(r)}
