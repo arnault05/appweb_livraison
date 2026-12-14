@@ -23,7 +23,7 @@
       </g>
     </g>
     <rect x="26" y="168" width="120" height="58" rx="29" fill="#fff" stroke="#e1e4d6" stroke-width="2"/>
-    <text x="86" y="203" font-size="16" fill="#1b1f1a" text-anchor="middle">Tout défaire</text>
+    <text x="86" y="203" font-size="16" fill="#1b1f1a" text-anchor="middle">Annuler</text>
     <rect x="160" y="168" width="206" height="58" rx="29" fill="#3d5a45"/>
     <text x="263" y="204" font-size="18" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="2">ENVOYER</text>
   </g>
