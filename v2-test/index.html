@@ -1614,11 +1614,15 @@ function renderDriver() {
   let h = geoCard() + pushCard() + kmEndCard();
   if (back) {
     const m = minsLeft(rec.retour_eta);
-    h += `<div class="card home">
+    h += `<div class="card home step">
       <div class="name">${demi ? 'Demi-tour : retour au shop' : 'Retour au shop'}</div>
       <div class="eta">Arrivée ${hhmm(rec.retour_eta)}</div>
       <div class="muted">${m > 0 ? 'dans ' + m + ' min · ' : ''}La desk est prévenue. Ton arrivée au shop est détectée toute seule.</div>
-      <div class="small" style="grid-template-columns:${demi ? '1fr 1fr 1fr' : '1fr 1fr'}"><button data-a="gpsShop">Relancer le GPS</button><button data-a="arrived">Déjà au shop ?</button>${demi ? '<button data-a="demiCancel">Annuler</button>' : ''}</div></div>`;
+      ${todo.length && !demi
+        // une tournée l'attend : UN gros bouton, sans devoir d'abord dire « je suis au shop »
+        ? `<button class="primary stepBtn" data-a="backStart">Je suis au shop · démarrer la tournée ${cur}</button>`
+        : `<button class="primary stepBtn" data-a="arrived">Je suis au shop</button>`}
+      <div class="small" style="grid-template-columns:${demi ? '1fr 1fr' : '1fr'}"><button data-a="gpsShop">Relancer le GPS</button>${demi ? '<button data-a="demiCancel">Annuler</button>' : ''}</div></div>`;
     if (todo.length) h += `<h2>Tournée ${cur} · ${demi ? 'à reprendre après le shop' : 't\'attend au shop'}</h2><div class="card nextList">${todo.map(nextRow).join('')}</div>`;
   }
   // titre + ligne de la tournée : figés en haut de l'écran (restent visibles quand on fait défiler)
@@ -2997,6 +3001,13 @@ document.addEventListener('click', async e => {
       case 'geoRetry':
         getPos(0).then(() => toast('Position activée, merci !')).catch(e => toast(e && e.code === 1 ? 'Toujours bloquée : vérifie les réglages' : 'Position introuvable : réessaie dehors'));
         break;
+      case 'backStart': {   // revenu au shop + nouvelle tournée : on le compte arrivé et on lance la 1re commande
+        await markArrived(false);
+        const cur = currentTour(me.nom); if (cur !== null) localStorage.setItem(STARTED_KEY, tourKey(cur));
+        const first = cur === null ? null : tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 99) - (b.sac || 99))[0];
+        render(); window.scrollTo(0, 0); if (first) goGps(fullAddress(first), 'vers la 1re commande');
+        break;
+      }
       case 'demiTour': {   // retour au shop en pleine tournée : la desk est prévenue, la tournée n'est pas effacée
         if (!confirm('Repasser au shop maintenant ? La desk est prévenue de ton heure d\'arrivée. Ta tournée reprend après.')) break;
         b.disabled = true; b.textContent = 'Calcul en cours…';
