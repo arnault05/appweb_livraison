@@ -141,3 +141,10 @@ grant select (num_options), insert (num_options), update (num_options) on public
 -- La desk l'attribue ou la supprime. Migration « geoloc_keep_gone_orders ».
 alter table public.deliveries add column if not exists geoloc_gone_at timestamptz;
 grant select (geoloc_gone_at), update (geoloc_gone_at) on public.deliveries to anon;
+
+-- ---- Retour au shop automatique (les livreurs oublient « Je suis au shop ») ----
+-- Toutes les 2 min (pg_cron « auto_retour_shop ») :
+--  1. retour annoncé dont l'heure d'arrivée est passée de 5 min -> arrivé (retour effacé) ;
+--  2. tournée entièrement livrée sans retour annoncé -> livraisons archivées (gardées dans les stats) quand le livreur
+--     devrait être rentré : le plus tard entre dernière livraison + 25 min et son estimation + 5 min (au plus 90 min).
+-- Voir la migration « auto_retour_shop » (fonction public.auto_retour_shop, non appelable depuis l'app).
