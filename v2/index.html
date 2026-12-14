@@ -1298,16 +1298,21 @@ async function checkArrival(force) {
 // Pendant le retour au shop (ou tournée finie sans avoir touché « Je rentre »), app ouverte : suivi GPS en continu (watchPosition) -> arrivée détectée dès les 300 m.
 // Coupé dès que le livreur n'est plus en retour ou que l'app passe en arrière-plan. Rien n'est envoyé : tout reste sur le téléphone.
 let arriveWatch = null, arriveTargets = null;
+let targetsAt = 0;
+function loadArriveTargets() {
+  if (Date.now() - targetsAt < 30000) return; targetsAt = Date.now();
+  const here = JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null');
+  shopCoords().then(c => { arriveTargets = [here, c].filter(Boolean); }).catch(() => { arriveTargets = [here].filter(Boolean); });
+}
 function syncArrivalWatch() {
   const want = !!(navigator.geolocation && document.visibilityState === 'visible' && wantsArrival());
   if (!want) { if (arriveWatch !== null) { navigator.geolocation.clearWatch(arriveWatch); arriveWatch = null; } return; }
   if (arriveWatch !== null) return;
-  arriveTargets = null;
-  shopCoords().then(c => { arriveTargets = [JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null'), c].filter(Boolean); })
-    .catch(() => { arriveTargets = [JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null')].filter(Boolean); });
+  arriveTargets = null; loadArriveTargets();
   arriveWatch = navigator.geolocation.watchPosition(p => {
     geoOk();
-    if (!arriveTargets || arriveBusy || !wantsArrival()) return;
+    if (arriveTargets && !arriveTargets.length) loadArriveTargets();   // position du shop pas encore trouvée : on réessaie (max 1 fois / 30 s)
+    if (!arriveTargets || !arriveTargets.length || arriveBusy || !wantsArrival()) return;
     const pos = { lat: p.coords.latitude, lon: p.coords.longitude };
     if (arriveTargets.some(s => distM(pos, s) <= ARRIVE_M)) {
       arriveBusy = true;
