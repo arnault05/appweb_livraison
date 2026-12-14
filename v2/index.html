@@ -1928,7 +1928,7 @@ function tourCards(order) {
       status = left ? `Tournée ${cur} · ${left} à livrer` + eh : `Tournée ${cur ?? maxTour(n)} · tout livré` + (e ? eh : ', pas encore reparti'); }
     const tourNow = cur === null ? [] : tourRows(n, cur);
     const prog = !ret && tourNow.length ? tourProgress(cur, tourNow, n) : '';
-    return `<div class="card"><div class="name">${esc(n)}</div><div style="margin-top:2px">${status}</div>
+    return `<div class="card"><div class="name">${esc(dn(n))}</div><div style="margin-top:2px">${status}</div>
       ${prog}
       ${list.map(r => `<div class="line">
         <div class="who"><b>T${esc(r.tournee ?? '?')} · ${esc(ordFem(r.sac))}</b> · ${esc(shortAddress(r))}</div>
