@@ -133,3 +133,9 @@ grant select (num_options), insert (num_options), update (num_options) on public
 -- (position arrondie ~1 km), l'heure prévue, différée ou non, l'ordre dans la tournée, l'heure d'envoi et de livraison,
 -- le nb de commandes en attente et de livreurs au shop à ce moment-là. AUCUNE donnée client (ni nom, ni rue, ni numéro, ni tél.).
 -- Pas d'accès depuis l'app (RLS sans politique) ; effacé après 180 jours. Migration « tour_log_regroupements ».
+
+-- Commandes qui quittent la liste « en attente » de GeoLoc (mises en départ sur le PC avant d'être attribuées dans l'app) :
+-- elles ne sont PLUS supprimées ; geoloc_sync remplit deliveries.geoloc_gone_at et l'app affiche « hors GeoLoc ».
+-- La desk l'attribue ou la supprime. Migration « geoloc_keep_gone_orders ».
+alter table public.deliveries add column if not exists geoloc_gone_at timestamptz;
+grant select (geoloc_gone_at), update (geoloc_gone_at) on public.deliveries to anon;

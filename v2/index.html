@@ -298,6 +298,7 @@
   .ntile small { font: 500 12px var(--mono); color: var(--mute); }
   .ntile.late { border-color: var(--warn); color: var(--warn); } .ntile.soon { border-color: var(--blue); } .ntile.late small { color: var(--warn); font-weight: 700; }
   .ntile.soon small { color: var(--blue); font-weight: 700; }
+  .ntile small.gone { display: block; font-size: 10px; font-weight: 600; color: var(--mute); margin-top: -2px; letter-spacing: 0; }
   .shopChip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
   .ntile.diff { border-color: #6f9bd8; border-width: 2px; background: color-mix(in srgb, #6f9bd8 7%, var(--card)); }
   .ntile.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); } .ntile.on small { color: var(--on-blue); opacity: .85; }
@@ -1185,7 +1186,7 @@ let estAt = 0, estBusy = false;
 async function updateEstimate(force) {
   if (!me || me.role !== 'livreur' || estBusy) return;
   const rec0 = staffRec(me.nom), stale = !(rec0 && rec0.est_at && Date.parse(rec0.est_at) >= tourStartAt(me.nom) - 1000);
-  if (!force && Date.now() - estAt < (stale ? 20000 : 120000)) return;   // au plus toutes les 2 min ; nouvelle tournée : dans les 20 s
+  if (Date.now() - estAt < (force ? 10000 : stale ? 20000 : 45000)) return;   // toutes les 45 s app ouverte ; à chaque ouverture / livraison (10 s mini)
   const cur = currentTour(me.nom); if (cur === null) return;
   const todo = tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 0) - (b.sac || 0));
   if (!todo.length || isReturning(staffRec(me.nom))) return;
@@ -1200,6 +1201,8 @@ async function updateEstimate(force) {
     if (!j.routes || !j.routes[0]) throw new Error('route');
     const min = Math.round(j.routes[0].duration * 1.2 / 60) + todo.length * STOP_MIN + 1;   // +20 % de marge, + 3 min par sac
     const f = { est_eta: new Date(Date.now() + min * 60000).toISOString(), est_at: new Date().toISOString() };
+    const old = staffRec(me.nom);   // on n'envoie que si l'heure bouge d'au moins 1 min (ou si l'ancienne estimation n'est plus valable)
+    if (old && hasEstimate(old) && Math.abs(Date.parse(f.est_eta) - Date.parse(old.est_eta)) < 60000 && Date.now() - Date.parse(old.est_at) < 20 * 60000) { estBusy = false; return; }
     await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
     Object.assign(staffRec(me.nom) || {}, f);
   } catch (e) { /* position refusée ou pas de réseau : on garde l'estimation précédente */ }
@@ -1234,7 +1237,7 @@ let retBusy = false, retAt = 0;
 async function refreshReturn(force) {
   if (!me || me.role !== 'livreur' || retBusy || document.visibilityState !== 'visible' || !navigator.geolocation) return;
   const rec = staffRec(me.nom); if (!isReturning(rec)) return;
-  if (Date.now() - retAt < (force ? 15000 : 120000)) return;
+  if (Date.now() - retAt < (force ? 10000 : 45000)) return;
   retBusy = true; retAt = Date.now();
   try {
     const min = await computeMinutes();
@@ -1831,7 +1834,7 @@ function numTile(r) {
   const cls = d !== null && d < 0 ? 'late' : orderKind(r) === 'differe' ? 'diff' : d === null ? '' : d <= 20 ? 'soon' : '';
   return `<button class="ntile ${cls} ${gi >= 0 ? 'on' : ''}" data-a="selOrd" data-id="${r.id}">
     ${gi >= 0 ? `<span class="ord">${gi + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn" title="Problème de lecture de l\'adresse">!</span>' : ''}
-    <b>${esc(numOf(r))}</b></button>`;
+    <b>${esc(numOf(r))}</b>${r.geoloc_gone_at ? '<small class="gone">hors GeoLoc</small>' : ''}</button>`;
 }
 function renderDeskDriver(pool) {   // étape 2 : choisir le livreur
   const items = deskLot != null ? (lotsOf(pool).find(l => l.n === deskLot) || { items: [] }).items : group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
@@ -1970,6 +1973,7 @@ function detailSheet(r) {   // détail d'une commande (appui long sur son N°)
   return `<div class="card detail" id="detailCard">
     <div class="lotTop"><b>N° ${esc(numOf(r))}</b><button class="mini" data-a="detailClose">Fermer</button></div>
     ${r._merged || r._auto ? mergedNote(r) : addrIssue(r) ? '<div class="err" style="margin-top:6px">Attention : problème de lecture de l\'adresse. Vérifie-la ou touche « Modifier ».</div>' : ''}
+    ${r.geoloc_gone_at ? `<div class="muted" style="margin-top:6px">Plus dans la liste d'attente de GeoLoc depuis ${hhmm(r.geoloc_gone_at)} (mise en départ sur le PC, livrée ou annulée). Attribue-la à un livreur, ou supprime-la si elle est annulée.</div>` : ''}
     ${header(r, '')}
     ${r.heure_prevue ? `<div class="muted" style="margin-top:6px">${orderKind(r) === 'differe' ? 'Différée · pour ' : 'Prévue à '}${esc(r.heure_prevue)}</div>` : ''}
     ${badges(r)}
@@ -3411,7 +3415,7 @@ setInterval(() => { if (me && document.visibilityState === 'visible') refresh().
 document.addEventListener('visibilitychange', () => {
   syncArrivalWatch();
   if (document.visibilityState !== 'visible' || !me) return;
-  refresh().then(() => { updateEstimate(false); checkArrival(true).then(() => refreshReturn(true)); syncArrivalWatch(); setTimeout(maybeKmEnd, 1200); });
+  refresh().then(() => { updateEstimate(true); checkArrival(true).then(() => refreshReturn(true)); syncArrivalWatch(); setTimeout(maybeKmEnd, 1200); });
   const d = ymd(soireeNow());   // nouveau jour de travail sans « C'est fait » -> on redemande
   if (me.role === 'livreur' && localStorage.getItem(KM_KEY) !== d && kmAskedDay !== d && $('kmModal').classList.contains('hidden')) { kmAsked = false; maybeKmReminder(); }
 });
