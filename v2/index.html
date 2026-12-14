@@ -1224,10 +1224,17 @@ const hasEstimate = rec => !!(rec && rec.est_eta && rec.est_at && Date.now() - D
   && Date.parse(rec.est_eta) + 5 * 60000 > Date.now() && Date.parse(rec.est_at) >= tourStartAt(rec.nom) - 1000);
 
 const DEMI_KEY = 'v2_demi';   // retour_at du « demi-tour » en cours (retour au shop en pleine tournée)
+const RET_PENDING_KEY = 'v2_ret_pending';   // « Je rentre au shop » touché mais la desk pas encore prévenue (app coupée entre-temps)
+async function retryPendingReturn() {
+  const t = +localStorage.getItem(RET_PENDING_KEY); if (!t || !me || me.role !== 'livreur') return;
+  if (Date.now() - t > 2 * 3600 * 1000 || isReturning(staffRec(me.nom))) { localStorage.removeItem(RET_PENDING_KEY); return; }
+  try { await announceReturn(await computeMinutes()); } catch (e) { /* on réessaiera */ }
+}
 async function announceReturn(min, demi) {
   const now = new Date(), eta = new Date(now.getTime() + min * 60000);
   const f = { retour_eta: eta.toISOString(), retour_min: min, retour_at: now.toISOString() };
   await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
+  localStorage.removeItem(RET_PENDING_KEY);
   Object.assign(staffRec(me.nom) || {}, f);
   if (demi) localStorage.setItem(DEMI_KEY, f.retour_at); else localStorage.removeItem(DEMI_KEY);
   if (!demi) for (const r of rows.filter(r => r.livreur === me.nom && r.statut === 'livree')) await patch(r.id, { statut: 'archivee' });
@@ -1266,6 +1273,7 @@ const distM = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a
 const getPos = (maxAge = 20000) => new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
   p => { geoOk(); res({ lat: p.coords.latitude, lon: p.coords.longitude }); }, e => { geoFail(e); rej(e); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: maxAge }));
 async function markArrived(auto) {
+  localStorage.removeItem(RET_PENDING_KEY);
   const clear = { retour_eta: null, retour_min: null, retour_at: null };
   await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: clear });
   Object.assign(staffRec(me.nom) || {}, clear); localStorage.removeItem(DEMI_KEY); render(); window.scrollTo(0, 0);
@@ -2988,7 +2996,7 @@ document.addEventListener('click', async e => {
       case 'goHomeManual': {
         const v = ($('mins').value || '').trim();
         if (!/^\d{1,3}$/.test(v)) { toast('Tape le nombre de minutes'); $('mins').focus(); break; }
-        await announceReturn(parseInt(v, 10)); goGps(SHOP_ADDRESS, 'vers le shop'); break;
+        goGps(SHOP_ADDRESS, 'vers le shop'); await announceReturn(parseInt(v, 10)); break;
       }
       case 'pickMerged': {   // choix d'un des 2 découpages proposés : enregistré pour tout le monde
         const f = { numero: b.dataset.n, appartement: b.dataset.ap || null, num_statut: 'main', num_options: null, lat: null, lon: null };
@@ -3001,19 +3009,20 @@ document.addEventListener('click', async e => {
         getPos(0).then(() => toast('Position activée, merci !')).catch(e => toast(e && e.code === 1 ? 'Toujours bloquée : vérifie les réglages' : 'Position introuvable : réessaie dehors'));
         break;
       case 'backStart': {   // revenu au shop + nouvelle tournée : on le compte arrivé et on lance la 1re commande
-        await markArrived(false);
         const cur = currentTour(me.nom); if (cur !== null) localStorage.setItem(STARTED_KEY, tourKey(cur));
         const first = cur === null ? null : tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 99) - (b.sac || 99))[0];
-        render(); window.scrollTo(0, 0); if (first) goGps(fullAddress(first), 'vers la 1re commande');
+        if (first) goGps(fullAddress(first), 'vers la 1re commande');   // GPS d'abord, dans l'appui (voir gpsNow)
+        await markArrived(false); render(); window.scrollTo(0, 0);
         break;
       }
       case 'demiTour': {   // retour au shop en pleine tournée : la desk est prévenue, la tournée n'est pas effacée
         if (!confirm('Repasser au shop maintenant ? La desk est prévenue de ton heure d\'arrivée. Ta tournée reprend après.')) break;
-        b.disabled = true; b.textContent = 'Calcul en cours…';
+        b.disabled = true;
+        const job = computeMinutes(); goGps(SHOP_ADDRESS, 'vers le shop');   // GPS ouvert tout de suite, calcul en arrière-plan
         let min = null;
-        try { min = await computeMinutes(); }
+        try { min = await job; }
         catch (err) { const v = prompt('Position introuvable. Dans combien de minutes es-tu au shop ?'); if (!v || !/^\d{1,3}$/.test(v.trim())) { render(); break; } min = parseInt(v, 10); }
-        await announceReturn(min, true); goGps(SHOP_ADDRESS, 'vers le shop'); break;
+        await announceReturn(min, true); break;
       }
       case 'demiCancel': {
         const clear = { retour_eta: null, retour_min: null, retour_at: null };
@@ -3022,10 +3031,16 @@ document.addEventListener('click', async e => {
       }
       case 'goHomeGps': {   // « GPS vers le shop » = « Je rentre au shop » : on prévient la desk puis on ouvre le GPS
         if (b.disabled) break;
-        b.disabled = true; b.querySelector('span').textContent = 'Calcul en cours…';
+        b.disabled = true; b.querySelector('span').textContent = 'Retour au shop…';
+        localStorage.removeItem(JUST_KEY);
+        // L'iPhone n'ouvre Waze (et pas la page waze.com) que si le lien part DANS l'appui : avant, on attendait
+        // le calcul du trajet (position + route, parfois plusieurs secondes) et l'appui était « oublié ».
+        // Donc : position demandée, GPS ouvert tout de suite, la desk est prévenue en arrière-plan.
+        const job = computeMinutes(); goGps(SHOP_ADDRESS, 'vers le shop');
+        localStorage.setItem(RET_PENDING_KEY, String(Date.now()));
         let min = null;
-        try { min = await computeMinutes(); } catch (err) { homeError = true; render(); break; }
-        localStorage.removeItem(JUST_KEY); await announceReturn(min); goGps(SHOP_ADDRESS, 'vers le shop'); break;
+        try { min = await job; } catch (err) { localStorage.removeItem(RET_PENDING_KEY); homeError = true; render(); break; }
+        await announceReturn(min); break;
       }
       case 'group': if (!group.ids.includes(id)) group.ids.push(id); saveGroup(); render(); break;
       case 'ungroup': group.ids = group.ids.filter(x => x !== id); saveGroup(); render(); break;
@@ -3412,7 +3427,7 @@ function start() {
   if (!localStorage.getItem(CODE_KEY)) return show('vCode');
   try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { me = null; }
   if (!me) return openLogin();
-  show('vApp'); render(); refresh(); kmOrTip(); geoProbe();
+  show('vApp'); render(); refresh().then(() => { if (localStorage.getItem(RET_PENDING_KEY)) checkArrival(true).then(retryPendingReturn); }).catch(() => {}); kmOrTip(); geoProbe();
   loadStats().then(() => requestRender()).catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // aussi pour ouvrir l'app sans réseau
 }
@@ -3420,7 +3435,7 @@ setInterval(() => { if (me && document.visibilityState === 'visible') refresh().
 document.addEventListener('visibilitychange', () => {
   syncArrivalWatch();
   if (document.visibilityState !== 'visible' || !me) return;
-  refresh().then(() => { updateEstimate(true); checkArrival(true).then(() => refreshReturn(true)); syncArrivalWatch(); setTimeout(maybeKmEnd, 1200); });
+  refresh().then(() => { updateEstimate(true); checkArrival(true).then(retryPendingReturn).then(() => refreshReturn(true)); syncArrivalWatch(); setTimeout(maybeKmEnd, 1200); });
   const d = ymd(soireeNow());   // nouveau jour de travail sans « C'est fait » -> on redemande
   if (me.role === 'livreur' && localStorage.getItem(KM_KEY) !== d && kmAskedDay !== d && $('kmModal').classList.contains('hidden')) { kmAsked = false; maybeKmReminder(); }
 });
