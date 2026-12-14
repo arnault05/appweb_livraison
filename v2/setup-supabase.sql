@@ -105,6 +105,8 @@ alter table public.deliveries add column if not exists lot int;
 -- geoloc_sync met le nombre brut dans num_colle, retire le faux n° et la position GeoLoc (fausse) ;
 -- l'app cherche le bon découpage sur la carte et remplit numero / appartement / num_statut ('ok', 'doute' ou 'main').
 -- Aussi « 42002 b » (sans « / ») : num_colle « 42002b » -> propositions « 42B appt 002 », « 420B appt 02 ».
+-- Seuil : seulement 1000 et plus. « 123 / Chaussée … » (moins de 1000) = vrai n° : on enlève juste le « / »
+-- (migration « geoloc_slash_moins_de_1000_vrai_numero »). L'app teste aussi le n° entier sur la carte en premier.
 -- num_statut 'main' = adresse corrigée à la main par la desk : geoloc_sync ne l'écrase plus (seule l'heure suit).
 alter table public.deliveries add column if not exists num_colle text, add column if not exists num_statut text;
 grant select (num_colle, num_statut), insert (num_colle, num_statut), update (num_colle, num_statut) on public.deliveries to anon;

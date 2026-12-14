@@ -846,15 +846,19 @@ function show(view) {
 // et enregistre la bonne adresse : num_statut 'ok' (trouvé) ou 'doute' (proposition à vérifier).
 // Formats vus : « 9201-/ Rue … », « 9201 -/ Rue … », « 1215 / Chaussée … » (chiffres collés puis « / » puis le nom de rue)
 // et « 42002 b Chaussée … » (n° 42 b + boîte 002 collés, sans « / ») : num_colle « 42002b »
-const MERGED_RE = /^(\d{2,})\s*-?\s*\/\s*(?=[^\d\s])/;
+const MERGED_RE = /^(\d{4,})\s*-?\s*\/\s*(?=[^\d\s])/;   // 1000 et plus seulement : en dessous, c'est un vrai n° de maison
+const SHORT_SLASH_RE = /^(\d{1,3})\s*-?\s*\/\s*(?=[^\d\s])/;   // « 123 / Chaussée … » -> n° 123, on enlève juste le « / »
 function fixMerged(r) {
   if (!r) return r;
   r._merged = null; r._auto = null;
+  // anciennes lignes : « 123 » marqué collé alors qu'un n° sous 1000 est un vrai n°
+  if (r.num_colle && /^\d{1,3}$/.test(r.num_colle) && r.num_statut !== 'ok' && r.num_statut !== 'main') { if (!r.numero) r.numero = r.num_colle; r.num_colle = null; r.num_statut = null; r.num_options = null; }
   if (r.num_colle) { if (r.num_statut === 'ok') r._auto = r.num_colle; else if (r.num_statut !== 'main') r._merged = r.num_colle; return r; }
   const all = [r.numero, r.rue].map(x => String(x || '').trim()).filter(Boolean).join(' ');   // anciennes commandes / autre source
   if (r.source === 'geoloc' && r.num_statut !== 'main' && /^\d{4,}\s?[a-z]?$/i.test(String(r.numero || '').trim())) { r._merged = String(r.numero).replace(/\s/g, '').toLowerCase(); r.numero = null; return r; }
   const m = all.match(MERGED_RE);
   if (m) { r._merged = m[1]; r.numero = null; r.rue = all.replace(MERGED_RE, '').trim() || null; }
+  else { const k = all.match(SHORT_SLASH_RE); if (k) { r.numero = k[1]; r.rue = all.replace(SHORT_SLASH_RE, '').trim() || null; } }
   return r;
 }
 // Les 2 découpages proposés quand on n'est pas sûr : ceux trouvés sur la carte (num_options), sinon les 2 plus probables
@@ -904,9 +908,9 @@ async function resolveMerged() {
   mergedBusy = true; mergedTried[r.id] = Date.now() + 120000;   // en cas d'échec réseau : nouvel essai dans 2 min
   try {
     const raw = r._merged, rue = r.rue, cands = mergedCands(raw), found = [];
-    // sans « / » (« 42002b ») : le n° entier peut aussi être un vrai n° (ex. 1215) -> vérifié sur la carte, proposé seulement s'il existe
-    const full = /^\d{4}[a-z]?$/i.test(raw) ? [{ n: raw.toUpperCase(), a: '' }] : [];
-    for (const c of [...cands.slice(0, 4), ...full]) {
+    // le n° entier peut aussi être un vrai n° (ex. 1215) -> vérifié sur la carte en premier, gardé tel quel s'il est le seul à exister
+    const full = /^\d{4,}[a-z]?$/i.test(raw) ? [{ n: raw.toUpperCase(), a: '' }] : [];
+    for (const c of [...full, ...cands.slice(0, 4)]) {
       const j = await nomiSearch({ street: c.n + ' ' + rue, postalcode: r.code_postal, city: r.ville });
       const want = c.n.toLowerCase(), base = want.replace(/[a-z]$/, '');
       const hit = (j || []).find(x => x.address && String(x.address.house_number || '').toLowerCase().split(/[,;]\s*/).some(h => h === want || h.replace(/\s/g, '') === want || h === base));
