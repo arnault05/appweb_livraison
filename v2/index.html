@@ -2559,7 +2559,7 @@ function renderProfile() {
   $('hello').textContent = 'Profil'; $('count').textContent = 'Sushi Drive · Sushi Shop Wavre';
   const initials = me.role === 'admin' ? 'A' : me.nom.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
   const other = me.role === 'livreur' ? 'desk' : me.role === 'desk' ? 'livreur' : null;
-  const canSwap = me.role === 'livreur' && other && staff.some(x => x.nom === me.nom && x.role === other);   // une desk ne passe pas en livreur
+  const canSwap = other && staff.some(x => x.nom === me.nom && x.role === other);   // même nom dans les 2 rôles : bascule en 1 appui
   let h = `<div class="card" data-key="prof-id" style="display:flex;gap:14px;align-items:center">
     <div class="avatar">${esc(initials)}</div>
     <div><div class="name" style="font-size:20px">${esc(me.role === 'admin' ? 'Administrateur' : me.nom)}</div><span class="pill">${roleLabel(me.role)}</span></div></div>`;
@@ -2574,7 +2574,7 @@ function renderProfile() {
   h += `</div><div class="card" data-key="prof-acc" style="padding-top:4px;padding-bottom:4px">`;
   if (canInstall()) h += pRow('install', '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 8v7M9 12l3 3 3-3"/>', 'Installer Sushi Drive', 'Ajouter l\'icône sur l\'écran d\'accueil');
   if (me.role !== 'admin') h += pRow('shareLink', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'Copier le lien d\'installation', 'Pour un collègue qui rejoint l\'équipe');
-  if (false && canSwap) h += pRow('swapRole', '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 'Passer en ' + roleLabel(other), 'Même nom, autre rôle');
+  if (canSwap) h += pRow('swapRole', '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 'Passer en mode ' + roleLabel(other).toLowerCase(), other === 'livreur' ? 'Partir en livraison avec le même nom' : 'Revenir à la desk avec le même nom');
   h += pRow('switchUser', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>', me.role === 'admin' ? 'Quitter le mode admin' : 'Se déconnecter', 'Revenir à l\'écran de choix du nom', 'danger');
   h += `</div><div class="muted" style="text-align:center;margin-top:16px">Sushi Drive · données clients effacées chaque nuit</div>`;
   $('list').innerHTML = h;
@@ -2918,7 +2918,10 @@ document.addEventListener('click', async e => {
       case 'swapRole': {
         const other = me.role === 'livreur' ? 'desk' : 'livreur';
         me = { nom: me.nom, role: other }; localStorage.setItem(ME_KEY, JSON.stringify(me)); knownMine = null; statsLoaded = false;
-        toast('Tu es maintenant ' + roleLabel(other)); setTab(hasHome() ? 'home' : 'work'); break;
+        localStorage.removeItem('v2_off'); if (other === 'desk') localStorage.removeItem(CACHE_KEY);
+        setTab('work');
+        if (other === 'livreur') { setService(me.nom, true).catch(() => {}); geoProbe(); }   // tout de suite « Au shop » pour la desk
+        refresh(); break;
       }
       case 'pushInfo': toast('Notifications déjà activées'); break;
       case 'pushHelp': doInstall(); break;
