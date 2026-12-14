@@ -2032,7 +2032,8 @@ let adminEdit = null;      // 'nom|role' du profil en cours de modification
 function adminRow(x) {
   const key = x.nom + '|' + x.role;
   if (adminEdit === key) return `<div class="line" style="display:block">
-      <label>Nom complet</label><input id="aeName" value="${esc(x.nom)}">
+      <div class="two" style="grid-template-columns:1fr 1fr"><div><label>Prénom</label><input id="aeFirst" value="${esc(x.nom.split(' ')[0])}" autocapitalize="words" autocorrect="off"></div>
+        <div><label>Nom</label><input id="aeLast" value="${esc(x.nom.split(' ').slice(1).join(' '))}" autocapitalize="words" autocorrect="off"></div></div>
       <label>Rôle</label>
       <div class="chips"><button data-a="aeRole" data-v="livreur" class="${x.role === 'livreur' ? 'on' : ''}">Livreur</button>
         <button data-a="aeRole" data-v="desk" class="${x.role === 'desk' ? 'on' : ''}">Desk</button></div>
@@ -2931,8 +2932,9 @@ document.addEventListener('click', async e => {
       case 'aeRole': b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
       case 'aeSave': {
         const [nom, role] = b.dataset.k.split('|');
-        const nn = capName($('aeName').value), nr = b.closest('.line').querySelector('[data-a=aeRole].on').dataset.v;
-        if (!nn) return toast('Nom vide');
+        const f = capName($('aeFirst').value), l = capName($('aeLast').value), nr = b.closest('.line').querySelector('[data-a=aeRole].on').dataset.v;
+        if (!f || !l) return toast('Prénom et nom');
+        const nn = f + ' ' + l;
         await rpc('admin_update_staff', { p_nom: nom, p_role: role, p_new_nom: nn, p_new_role: nr });
         adminEdit = null; await reloadStaff(); render(); toast('Profil modifié'); break;
       }
