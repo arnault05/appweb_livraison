@@ -421,6 +421,30 @@
   .tile.wide { grid-column: 1 / -1; }
   .tiles .tile:first-child { background: var(--blue-l); border-color: transparent; color: var(--blue); }
   .tiles .tile:first-child small { color: var(--blue); opacity: .85; }
+  .bars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; align-items: end; height: 160px; border-bottom: 1px solid var(--line); padding-top: 18px; }
+  .bar { all: unset; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; cursor: pointer; position: relative; }
+  .bar i { display: block; width: min(72%, 26px); background: var(--blue); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .bar:active i, .bar:focus-visible i { background: var(--blue-d); }
+  .bar .bv { font: 500 11px var(--mono); color: var(--txt); margin-bottom: 3px; white-space: nowrap; }
+  .bar small { position: absolute; bottom: -20px; font: 500 10px var(--mono); color: var(--mute); white-space: nowrap; }
+  .barTip { margin-top: 28px; font-size: 13px; min-height: 18px; }
+  .hbar { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; gap: 10px; align-items: center; padding: 7px 0; }
+  .hbar .hl { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hbar .ht { height: 12px; }
+  .hbar .ht i { display: block; height: 100%; background: var(--blue); border-radius: 0 4px 4px 0; }
+  .hbar b { font: 500 14px var(--mono); font-variant-numeric: tabular-nums; }
+  .stRow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .stRow:first-child { border-top: 0; }
+  .stRow .tx { flex: 1; min-width: 0; } .stRow .tx small { display: block; color: var(--mute); font-size: 13px; margin-top: 2px; }
+  .stIco { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--soft); color: var(--mute); }
+  .stIco.ok { background: var(--blue-l); color: var(--blue); } .stIco.ko { background: var(--warn); color: #fff; }
+  .stLbl { font: 500 12px var(--mono); color: var(--mute); }
+  .st-late { background: var(--warn); color: #fff; }
+  .adm .line { flex-wrap: nowrap; } .adm .line .who { flex: 1; min-width: 0; } .adm .line .mini { flex: none; }
+  .who .badge { font-size: 12px; padding: 3px 9px; vertical-align: 2px; margin-left: 4px; white-space: nowrap; display: inline-block; }
+  .tabbar .ad { display: none; }
+  .tabbar.admin .ad { display: flex; }
+  .tabbar.admin button:not(.ad) { display: none; }
   .tbl { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
   .tbl th { text-align: left; color: var(--mute); font: 500 11px var(--mono); padding: 6px 4px; }
   .tbl td { padding: 11px 4px; border-top: 1px solid var(--line); }
@@ -684,6 +708,10 @@
   <button data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Accueil</span></button>
   <button data-tab="work"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span id="workLbl">Livraisons</span><i class="dot hidden" id="workBadge"></i></button>
   <button data-tab="team" class="hidden"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19.5c.9-3.2 3.3-4.8 6.2-4.8s5.3 1.6 6.2 4.8"/><path d="M15.5 5.4a3.2 3.2 0 0 1 0 6.2M17.6 14.9c1.8.6 3.1 2.1 3.6 4.6"/></svg><span>En livraison</span><i class="dot hidden" id="teamBadge"></i></button>
+  <button data-tab="stats" class="ad"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Stats</span></button>
+  <button data-tab="staff" class="ad"><svg width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19.5c.9-3.2 3.3-4.8 6.2-4.8s5.3 1.6 6.2 4.8"/><path d="M15.5 5.4a3.2 3.2 0 0 1 0 6.2M17.6 14.9c1.8.6 3.1 2.1 3.6 4.6"/></g></svg><span>Personnel</span></button>
+  <button data-tab="alerts" class="ad"><svg width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></g></svg><span>Alertes</span><i class="dot hidden" id="alertBadge">!</i></button>
+  <button data-tab="settings" class="ad"><svg width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></g></svg><span>Réglages</span></button>
   <button data-tab="profile"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Profil</span></button>
 </nav>
 
@@ -813,7 +841,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Math.random().toString(36).slice(2, 10);
 // Plus de bulles noires pour confirmer (« Tournée envoyée », « Enregistré »…) : l'écran change déjà.
 // On n'affiche que ce qui demande une action : erreurs, champ manquant, autorisation, lien copié.
-const TOAST_KEEP = /impossible|erreur|incorrect|invalide|indisponible|interrompu|existe déjà|vide|choisis|sélectionné|tape le|écris|prénom et nom|aucune|copié|bloquée|introuvable|réessaie|autorise/i;
+const TOAST_KEEP = /impossible|erreur|incorrect|invalide|indisponible|interrompu|existe déjà|vide|choisis|sélectionné|tape le|écris|prénom et nom|aucune|copié|bloquée|introuvable|réessaie|autorise|réglages enregistrés|alertes activées|test envoyé|aucun téléphone/i;
 function toast(msg) { if (!TOAST_KEEP.test(String(msg || ''))) return; const t = $('toast'); t.textContent = msg; t.classList.toggle('long', msg.length > 34); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), msg.length > 34 ? 1600 + msg.length * 45 : 1600); }
 function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.style.display = msg ? 'block' : 'none'; }
 function show(view) {
@@ -1035,7 +1063,7 @@ async function setService(nom, on) {
 let serviceBusy = false;
 // Livreur « disponible » (Au shop pour la desk) seulement s'il ouvre l'app AU shop : quelqu'un qui regarde l'app de chez lui
 // ne doit pas apparaître. En attendant les horaires Shifter. La position reste sur le téléphone : rien n'est envoyé, sauf « en service ».
-const SERVICE_M = 50;
+let SERVICE_M = 50;   // remplacé par le réglage admin (app_settings)
 let svcCheckAt = 0, svcAway = null;   // svcAway : null (ok / inconnu), 'loin', 'noGeo'
 const setAway = v => { if (svcAway !== v) { svcAway = v; requestRender(); } };
 const posAcc = (maxAge = 15000) => new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
@@ -1066,7 +1094,7 @@ async function markService(force) {   // le livreur qui ouvre l'app au shop pass
   } catch (e) {} finally { serviceBusy = false; }
 }
 // ---- Alerte de panne GeoLoc : le script du Mac envoie au moins toutes les 5 min (geoloc_status.last_at) ----
-const GEO_SILENT_MIN = 7;   // au-delà : la desk voit une alerte rouge
+let GEO_SILENT_MIN = 7;   // (réglage admin) au-delà : la desk voit une alerte rouge
 let geoStatus = null, geoStatusAt = 0;
 async function loadGeoStatus() {
   if (!me || me.role === 'livreur' || Date.now() - geoStatusAt < 30000) return;
@@ -1076,7 +1104,7 @@ async function loadGeoStatus() {
 const inServiceHours = (h = new Date().getHours()) => (h >= 11 && h < 15) || (h >= 17 && h < 23);
 const geoSilentMin = () => geoStatus && geoStatus.last_at ? Math.floor((Date.now() - Date.parse(geoStatus.last_at)) / 60000) : null;
 function geoAlert() {   // carte rouge en haut de l'écran desk quand GeoLoc n'envoie plus rien pendant le service
-  if (!me || me.role === 'livreur' || !geoStatus || !inServiceHours()) return '';
+  if (!me || me.role === 'livreur' || !geoStatus || !inAlertWindow()) return '';
   const m = geoSilentMin();
   if (m !== null && m < GEO_SILENT_MIN) return '';
   return `<div class="card geoAlert" data-key="geo-alert"><b>GeoLoc ne répond plus${m !== null ? ' depuis ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min') : ''}</b>
@@ -1091,7 +1119,7 @@ async function refresh() {
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus();
+    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings();
     offline = false; banner(''); saveCache();
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -2125,6 +2153,248 @@ function renderAdmin() {
       <div class="small" style="grid-template-columns:1fr"><button style="color:var(--warn)" data-a="aReset">Effacer toutes les livraisons</button></div></div>`;
 }
 let adminNewRole = 'livreur';
+// ================= Admin : 4 onglets (Stats, Personnel, Alertes, Réglages) =================
+// Réglages partagés (table app_settings) : plages de service pour les alertes, délai GeoLoc, distance « au shop »
+let appSettings = null, appSettingsAt = 0;
+async function loadAppSettings(force) {
+  if (!me || (!force && Date.now() - appSettingsAt < 300000)) return;
+  appSettingsAt = Date.now();
+  try { const r = await api('app_settings?select=*&id=eq.1'); if (r && r[0]) { appSettings = r[0]; GEO_SILENT_MIN = appSettings.geoloc_silence_min || 7; SERVICE_M = appSettings.shop_radius_m || 50; requestRender(); } } catch (e) {}
+}
+const hm2min = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return h * 60 + m; };
+function inAlertWindow(d = new Date()) {   // même règle que le serveur (check_alerts)
+  if (!appSettings) return inServiceHours(d.getHours());
+  const t = d.getHours() * 60 + d.getMinutes(), s = appSettings, g = s.geoloc_silence_min || 7;
+  return (t >= hm2min(s.midi_debut) + g && t <= hm2min(s.midi_fin)) || (t >= hm2min(s.soir_debut) + g && t <= hm2min(s.soir_fin));
+}
+const geoDown = () => !!geoStatus && inAlertWindow() && (geoSilentMin() === null || geoSilentMin() >= GEO_SILENT_MIN);
+const fmtDur = m => m == null || !isFinite(m) ? '–' : m < 60 ? Math.round(m) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0');
+const pct = (a, b) => b ? Math.round(a / b * 100) + ' %' : '–';
+const ADMIN_TABS = ['stats', 'staff', 'alerts', 'settings'];
+
+// ---- Stats ----
+let aStatsDays = 30, aLog = null, aTours = null, aStatsAt = 0, aStatsBusy = false;
+async function loadAdminStats(force) {
+  if (aStatsBusy || (!force && Date.now() - aStatsAt < 120000)) return;
+  aStatsBusy = true;
+  const d = new Date(); d.setDate(d.getDate() - 92);
+  try {
+    const [log, tours] = await Promise.all([
+      api('stats_log?select=soiree,livreur,tournee,livree_at,ville,paiement,montant&order=livree_at.asc&limit=20000&soiree=gte.' + ymd(d)),
+      rpc('admin_tour_log', { p_from: ymd(d) }).catch(() => []),
+      loadStats()]);
+    aLog = log || []; aTours = tours || []; aStatsAt = Date.now();
+  } catch (e) { if (!aLog) { aLog = []; aTours = []; } }
+  aStatsBusy = false; requestRender();
+}
+function barChart(items, unit) {   // une seule série : couleur de l'app, valeur au toucher (et sur la plus haute barre)
+  if (!items.length) return '<div class="muted">Pas encore de données sur cette période.</div>';
+  const max = Math.max(1, ...items.map(i => i.v)), top = items.findIndex(i => i.v === max);
+  const step = Math.ceil(items.length / 10);   // axe lisible : une étiquette sur deux ou trois quand il y a beaucoup de barres
+  return `<div class="bars" style="--n:${items.length}">${items.map((it, i) => {
+    const tip = it.tip || `${it.label} : ${fmt1(it.v)} ${unit}`;
+    return `<button class="bar" data-a="barTip" data-v="${esc(tip)}" aria-label="${esc(tip)}"><span class="bv">${i === top || items.length <= 8 ? fmt1(it.v) : ''}</span><i style="height:${Math.max(2, Math.round(it.v / max * 100))}%"></i><small>${i % step === 0 ? esc(it.label) : ''}</small></button>`;
+  }).join('')}</div><div class="barTip muted">Touche une barre pour le détail.</div>`;
+}
+function hBars(items, unit) {
+  if (!items.length) return '<div class="muted">Pas encore de données sur cette période.</div>';
+  const max = Math.max(1, ...items.map(i => i.v));
+  return items.map(it => `<div class="hbar"><span class="hl">${esc(it.label)}</span><span class="ht"><i style="width:${Math.max(2, Math.round(it.v / max * 100))}%"></i></span><b>${it.v}</b></div>`).join('') + (unit ? `<div class="muted" style="margin-top:6px;font-size:13px">${unit}</div>` : '');
+}
+const dueAt = t => t.heure_prevue && /^\d{1,2}:\d{2}$/.test(t.heure_prevue) ? new Date(t.soiree + 'T' + t.heure_prevue.padStart(5, '0') + ':00').getTime() : null;
+const LATE_MIN = 10;   // « à l'heure » = livrée au plus 10 min après l'heure prévue
+function tourMetrics(list) {
+  let n = 0, ok = 0, lateSum = 0, late = 0, waitSum = 0, waitN = 0, rideSum = 0, rideN = 0;
+  list.forEach(t => {
+    const due = dueAt(t), done = t.livree_at ? Date.parse(t.livree_at) : null;
+    if (due && done) { n++; const d = (done - due) / 60000; if (d <= LATE_MIN) ok++; else { late++; lateSum += d; } }
+    if (t.arrivee_at && t.attribuee_at) { const w = (Date.parse(t.attribuee_at) - Date.parse(t.arrivee_at)) / 60000; if (w >= 0 && w < 240) { waitSum += w; waitN++; } }
+    if (t.attribuee_at && done) { const r = (done - Date.parse(t.attribuee_at)) / 60000; if (r >= 0 && r < 240) { rideSum += r; rideN++; } }
+  });
+  return { n, ok, late, lateAvg: late ? lateSum / late : null, wait: waitN ? waitSum / waitN : null, ride: rideN ? rideSum / rideN : null };
+}
+function renderAdminStats() {
+  $('hello').textContent = 'Stats'; $('count').textContent = 'Livraisons du shop · ' + aStatsDays + ' derniers jours';
+  let h = `<div class="chips">${[7, 30, 90].map(n => `<button data-a="aDays" data-v="${n}" class="${aStatsDays === n ? 'on' : ''}">${n} jours</button>`).join('')}</div>`;
+  if (aLog === null) { $('list').innerHTML = h + '<div class="card" data-key="as-load"><div class="loading"><div class="spin"></div><div>Chargement des stats…</div></div></div>'; loadAdminStats(); return; }
+  const now = new Date(), from = new Date(now); from.setDate(from.getDate() - aStatsDays + 1);
+  const pfrom = new Date(from); pfrom.setDate(pfrom.getDate() - aStatsDays);
+  const F = ymd(from), PF = ymd(pfrom);
+  const S = statsData.filter(r => r.soiree >= F), P = statsData.filter(r => r.soiree >= PF && r.soiree < F);
+  const a = agg(S), p = agg(P), L = aLog.filter(r => r.soiree >= F), T = (aTours || []).filter(t => t.soiree >= F);
+  const tm = tourMetrics(T);
+  const delta = (c, o) => o ? `${c >= o ? '+' : ''}${Math.round((c - o) / o * 100)} % vs ${aStatsDays} j avant` : 'pas de comparaison';
+  const perSoir = a.nbSoirees ? a.livraisons / a.nbSoirees : 0, pPerSoir = p.nbSoirees ? p.livraisons / p.nbSoirees : 0;
+  const ca = L.reduce((s, r) => s + (+r.montant || 0), 0);
+  h += `<div class="tiles">
+    ${tileH('Livraisons', a.livraisons, delta(a.livraisons, p.livraisons))}
+    ${tileH('Par soirée', a.nbSoirees ? fmt1(perSoir) : '–', delta(perSoir, pPerSoir))}
+    ${tileH('Par tournée', a.tournees ? fmt1(a.livraisons / a.tournees) : '–', 'commandes en moyenne')}
+    ${tileH('À l\'heure', pct(tm.ok, tm.n), tm.n ? `livrées ≤ ${LATE_MIN} min après l'heure prévue` : 'données depuis le 14 déc.')}
+  </div>`;
+  h += `<h2>Rythme</h2><div class="tiles">
+    ${tileH('Attente au shop', fmtDur(tm.wait), 'de l\'arrivée de la commande au départ')}
+    ${tileH('Trajet', fmtDur(tm.ride), 'du départ à la remise au client')}
+    ${tileH('Retard moyen', tm.late ? fmtDur(tm.lateAvg) : '–', tm.late ? plural(tm.late, 'commande') + ' en retard' : 'aucun retard')}
+    ${tileH('Soirées', a.nbSoirees, plural(a.tournees, 'tournée'))}
+  </div>`;
+  // livraisons par soirée (7/30 j) ou par semaine (90 j)
+  const byDay = {}; S.forEach(r => byDay[r.soiree] = (byDay[r.soiree] || 0) + r.livraisons);
+  let series;
+  if (aStatsDays <= 30) series = Object.keys(byDay).sort().map(d => ({ label: new Date(d + 'T12:00').toLocaleDateString('fr-BE', aStatsDays <= 7 ? { weekday: 'short' } : { day: 'numeric' }), v: byDay[d], tip: dayLabel(d) + ' : ' + plural(byDay[d], 'livraison') }));
+  else { const wk = {}; Object.keys(byDay).forEach(d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); const k = ymd(x); wk[k] = (wk[k] || 0) + byDay[d]; });
+    series = Object.keys(wk).sort().map(k => ({ label: new Date(k + 'T12:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'numeric' }), v: wk[k], tip: 'Semaine du ' + dayLabel(k) + ' : ' + plural(wk[k], 'livraison') })); }
+  h += `<h2>${aStatsDays <= 30 ? 'Livraisons par soirée' : 'Livraisons par semaine'}</h2><div class="card" data-key="as-days">${barChart(series, 'livraisons')}</div>`;
+  // jour de la semaine : moyenne par soirée
+  const wd = [0, 0, 0, 0, 0, 0, 0], wn = [0, 0, 0, 0, 0, 0, 0];
+  Object.keys(byDay).forEach(d => { const i = (new Date(d + 'T12:00').getDay() + 6) % 7; wd[i] += byDay[d]; wn[i]++; });
+  const WD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  h += `<h2>Jours les plus chargés</h2><div class="card" data-key="as-wd">${barChart(WD.map((l, i) => ({ label: l, v: wn[i] ? wd[i] / wn[i] : 0, tip: `${l} : ${wn[i] ? fmt1(wd[i] / wn[i]) : 0} livraisons en moyenne (${plural(wn[i], 'soirée')})` })).filter((x, i) => wn[i]), 'livraisons en moyenne')}</div>`;
+  // heures de pointe
+  const hr = {}; L.forEach(r => { if (r.livree_at) { const k = new Date(r.livree_at).getHours(); hr[k] = (hr[k] || 0) + 1; } });
+  const hk = Object.keys(hr).map(Number).sort((x, y) => x - y), hs = [];
+  if (hk.length) for (let k = hk[0]; k <= hk[hk.length - 1]; k++) hs.push({ label: k + 'h', v: hr[k] || 0, tip: `${k} h – ${k + 1} h : ${plural(hr[k] || 0, 'livraison')}` });
+  h += `<h2>Heures de pointe</h2><div class="card" data-key="as-hours">${barChart(hs, 'livraisons')}</div>`;
+  // par livreur
+  const by = {}; S.forEach(r => (by[r.livreur] = by[r.livreur] || []).push(r));
+  const tBy = {}; T.forEach(t => (tBy[t.livreur] = tBy[t.livreur] || []).push(t));
+  const rk = Object.entries(by).map(([n, l]) => [n, agg(l), tourMetrics(tBy[n] || [])]).sort((x, y) => y[1].livraisons - x[1].livraisons);
+  h += `<h2>Par livreur</h2><div class="card" data-key="as-drv" style="overflow-x:auto"><table class="tbl"><tr><th>Livreur</th><th class="r">Livr.</th><th class="r">/soir</th><th class="r">/tourn.</th><th class="r">À l'h.</th></tr>
+    ${rk.map(([n, x, m]) => `<tr><td>${esc(dn(n))}</td><td class="r"><b>${x.livraisons}</b></td><td class="r">${x.nbSoirees ? fmt1(x.livraisons / x.nbSoirees) : '–'}</td><td class="r">${x.tournees ? fmt1(x.livraisons / x.tournees) : '–'}</td><td class="r">${pct(m.ok, m.n)}</td></tr>`).join('')
+      || '<tr><td colspan="5" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>`;
+  // communes
+  const vc = {}; L.forEach(r => { const v = (r.ville || 'Inconnue').trim().toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()); vc[v] = (vc[v] || 0) + 1; });
+  h += `<h2>Communes</h2><div class="card" data-key="as-ville">${hBars(Object.entries(vc).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([l, v]) => ({ label: l, v })), L.length ? 'Livraisons par commune, les 8 premières' : '')}</div>`;
+  // paiements
+  const pay = { paye: 0, cb: 0, especes: 0 }; L.forEach(r => { if (pay[r.paiement] !== undefined) pay[r.paiement]++; });
+  h += `<h2>Paiements</h2><div class="tiles">
+    ${tileH('Espèces', a.especes ? Math.round(a.especes) + ' €' : '0 €', plural(pay.especes, 'commande'))}
+    ${tileH('Carte', a.cb ? Math.round(a.cb) + ' €' : '0 €', plural(pay.cb, 'commande'))}
+    ${tileH('Payé en ligne', pay.paye, 'commandes')}
+    ${tileH('Montant livré', ca ? Math.round(ca) + ' €' : '–', 'total des commandes livrées')}
+  </div>
+  <div class="muted" style="margin-top:12px">Aucune donnée client dans ces stats : seulement qui a livré, quand, la commune et le paiement. Ponctualité et attente : journal des tournées, gardé 6 mois.</div>`;
+  $('list').innerHTML = h;
+}
+
+// ---- Personnel ----
+function staffStatus(x) {
+  if (x.role !== 'livreur') return '';
+  if (rows.some(r => r.livreur === x.nom && r.statut === 'attribuee')) return '<span class="badge b-cb">En tournée</span>';
+  if (isReturning(x)) return '<span class="badge b-cb">Rentre</span>';
+  if (onShift(x)) return '<span class="badge b-paye">Au shop</span>';
+  return '';
+}
+function renderAdminStaff() {
+  if (Date.now() - adminFbAt > 60000) { adminFbAt = Date.now(); loadAdminFb(); }
+  const L = staff.filter(x => x.role === 'livreur').sort((a, b) => a.nom.localeCompare(b.nom)), D = staff.filter(x => x.role === 'desk').sort((a, b) => a.nom.localeCompare(b.nom));
+  $('hello').textContent = 'Personnel';
+  $('count').textContent = `${L.length} livreur${L.length > 1 ? 's' : ''} · ${D.length} desk${D.length > 1 ? 's' : ''} · ${L.filter(x => onShift(x) || isReturning(x)).length} en service`;
+  const d30 = new Date(); d30.setDate(d30.getDate() - 29); const F = ymd(d30), n30 = {};
+  statsData.filter(r => r.soiree >= F).forEach(r => n30[r.livreur] = (n30[r.livreur] || 0) + r.livraisons);
+  const both = new Set(L.map(x => x.nom).filter(n => D.some(y => y.nom === n)));
+  const row = x => adminRow(x).replace('<div class="who" style="font-size:17px">' + esc(x.nom) + '</div>',
+    `<div class="who" style="font-size:17px">${esc(x.nom)} ${staffStatus(x)}<small class="muted" style="display:block;font-size:13px">${x.role === 'livreur' ? plural(n30[x.nom] || 0, 'livraison') + ' (30 j)' : 'Desk'}${both.has(x.nom) ? ' · aussi ' + (x.role === 'livreur' ? 'desk' : 'livreur') : ''}</small></div>`);
+  $('list').innerHTML = `
+    <h2>Livreurs (${L.length})</h2><div class="card adm">${L.map(row).join('') || '<div class="muted">Aucun livreur.</div>'}</div>
+    <h2>Desks (${D.length})</h2><div class="card adm">${D.map(row).join('') || '<div class="muted">Aucune desk.</div>'}</div>
+    <h2>Ajouter une personne</h2><div class="card">
+      <div class="two" style="grid-template-columns:1fr 1fr">
+        <div><label>Prénom</label><input id="anFirst" autocapitalize="words" placeholder="Jean"></div>
+        <div><label>Nom</label><input id="anLast" autocapitalize="words" placeholder="Dupont"></div></div>
+      <div class="chips"><button data-a="anRole" data-v="livreur" class="${adminNewRole === 'livreur' ? 'on' : ''}">Livreur</button>
+        <button data-a="anRole" data-v="desk" class="${adminNewRole === 'desk' ? 'on' : ''}">Desk</button></div>
+      <button class="primary" style="margin-top:10px;min-height:52px" data-a="anAdd">Ajouter</button>
+      <div class="muted" style="margin-top:8px;font-size:13px">Pour qu'une personne soit livreur et desk, ajoute-la deux fois avec le même nom : elle pourra passer de l'un à l'autre depuis son profil.</div></div>
+    <h2>Idées & retours de l'équipe${adminFb ? ' (' + adminFb.length + ')' : ''}</h2><div class="card" data-key="adm-fb">${fbListHTML()}</div>`;
+}
+
+// ---- Alertes ----
+const ADMIN_PUSH_KEY = 'v2_admin_push';
+let adminAlerts = null, adminAlertsAt = 0, adminPushN = null;
+async function loadAdminAlerts(force) {
+  if (!force && Date.now() - adminAlertsAt < 60000) return;
+  adminAlertsAt = Date.now();
+  try { adminAlerts = await rpc('admin_alerts', {}) || []; } catch (e) { adminAlerts = adminAlerts || []; }
+  requestRender();
+}
+async function enableAdminPush() {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('refus');
+  const reg = await navigator.serviceWorker.register('sw.js');
+  await navigator.serviceWorker.ready;
+  const key = await api('rpc/get_vapid_public', { method: 'POST', body: {} });
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+  const j = sub.toJSON();
+  adminPushN = await rpc('admin_push_sub', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+  localStorage.setItem(ADMIN_PUSH_KEY, '1');
+  await rpc('admin_push_test', {});
+}
+const stRow = (ok, title, sub) => `<div class="stRow"><span class="stIco ${ok === true ? 'ok' : ok === false ? 'ko' : ''}">${ok === true ? '✓' : ok === false ? '!' : '·'}</span><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="stLbl">${ok === true ? 'OK' : ok === false ? 'À vérifier' : 'Info'}</span></div>`;
+function renderAdminAlerts() {
+  loadGeoStatus(); loadAdminAlerts();
+  $('hello').textContent = 'Alertes'; $('count').textContent = 'GeoLoc, Mac du shop et soirée en cours';
+  const m = geoSilentMin(), win = inAlertWindow(), down = geoDown();
+  const s = appSettings || { midi_debut: '11:30', midi_fin: '14:30', soir_debut: '17:30', soir_fin: '22:30', alertes_on: true };
+  let h = `<div class="card ${down ? 'geoAlert' : ''}" data-key="al-geo">
+    <div style="display:flex;align-items:center;gap:12px"><span class="dot2 ${!down && m !== null && m < GEO_SILENT_MIN ? 'on' : ''}"></span>
+    <div><div class="name" style="font-size:20px">${down ? 'GeoLoc ne répond plus' : m !== null && m < GEO_SILENT_MIN ? 'GeoLoc connecté' : win ? 'GeoLoc silencieux' : 'Hors service'}</div>
+    <div class="muted">${geoStatus && geoStatus.last_at ? 'Dernier envoi du Mac : ' + hhmm(geoStatus.last_at) + (m !== null ? ' (il y a ' + fmtDur(m) + ')' : '') : 'Aucun envoi reçu'}${geoStatus && geoStatus.en_attente != null ? ' · ' + plural(geoStatus.en_attente, 'commande') + ' dans GeoLoc' : ''}</div></div></div>
+    ${down ? `<div style="margin-top:10px">Vérifie le Mac du shop : allumé, pas en veille, onglet GeoLoc ouvert, badge vert « Sushi Drive » en bas à gauche.</div>` : ''}
+    <div class="muted" style="margin-top:10px;font-size:13px">Surveillance ${s.alertes_on ? 'active' : 'coupée'} · ${s.midi_debut}–${s.midi_fin} et ${s.soir_debut}–${s.soir_fin} · alerte après ${GEO_SILENT_MIN} min sans envoi. ${win ? 'Plage en cours.' : 'Hors plage de service.'}</div></div>`;
+  // notifications
+  const on = localStorage.getItem(ADMIN_PUSH_KEY) === '1';
+  h += `<h2>Notifications</h2><div class="card" data-key="al-push">` + (!pushSupported()
+    ? `<div class="name">Recevoir les alertes sur ce téléphone</div><div class="muted" style="margin-top:4px">Installe d'abord Sushi Drive sur l'écran d'accueil, puis ouvre-le depuis l'icône.</div>
+       <button class="primary" style="margin-top:12px;min-height:52px" data-a="install">Installer Sushi Drive</button>`
+    : on ? `<div class="name">Alertes activées sur ce téléphone</div><div class="muted" style="margin-top:4px">Une notification arrive dès que GeoLoc ne répond plus pendant le service, puis quand il revient.${adminPushN != null ? ' ' + plural(adminPushN, 'téléphone admin') + ' reçoi' + (adminPushN > 1 ? 'vent' : 't') + ' les alertes.' : ''}</div>
+       <div class="small" style="grid-template-columns:1fr 1fr;margin-top:10px"><button data-a="aPushTest">Envoyer un test</button><button data-a="aPushOn">Réactiver</button></div>`
+    : `<div class="name">Recevoir les alertes sur ce téléphone</div><div class="muted" style="margin-top:4px">Ton téléphone sonne dès que GeoLoc ne répond plus pendant le service, même app fermée.</div>
+       <button class="primary" style="margin-top:12px;min-height:52px" data-a="aPushOn">Activer les alertes</button>`) + `</div>`;
+  // contrôles en direct
+  const pool = rows.filter(r => r.statut === 'a_attribuer');
+  const bad = pool.filter(r => addrIssue(r)), lateP = pool.filter(r => { const d = urgency(r); return d !== null && d < 0; });
+  const lateBack = staff.filter(x => x.role === 'livreur' && isReturning(x) && minsLeft(x.retour_eta) < -10);
+  h += `<h2>Soirée en cours</h2><div class="card" data-key="al-live" style="padding-top:4px;padding-bottom:4px">
+    ${stRow(bad.length ? false : true, bad.length ? plural(bad.length, 'adresse') + ' à vérifier' : 'Adresses', bad.length ? 'N° ' + bad.map(numOf).join(', ') + ' : à corriger par la desk' : 'Toutes les commandes en attente sont placées sur la carte')}
+    ${stRow(lateP.length ? false : true, lateP.length ? plural(lateP.length, 'commande') + ' en retard' : 'Commandes en attente', lateP.length ? 'N° ' + lateP.map(numOf).join(', ') + ' : heure prévue dépassée, pas encore partie' : plural(pool.length, 'commande') + ' à attribuer, aucune en retard')}
+    ${stRow(lateBack.length ? false : true, lateBack.length ? plural(lateBack.length, 'retour') + ' en retard' : 'Retours au shop', lateBack.length ? lateBack.map(x => dn(x.nom)).join(', ') + ' : plus de 10 min après l\'heure annoncée' : 'Aucun livreur en retard sur son heure de retour')}
+  </div>`;
+  // historique
+  h += `<h2>Historique des pannes</h2><div class="card" data-key="al-hist">` + (adminAlerts === null ? '<div class="loading"><div class="spin"></div><div>Chargement…</div></div>'
+    : !adminAlerts.length ? '<div class="muted">Aucune panne enregistrée.</div>'
+    : adminAlerts.slice(0, 15).map(x => `<div class="line"><div class="who"><b>${new Date(x.started_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' })} · ${hhmm(x.started_at)}</b>
+        <small class="muted" style="display:block;font-size:13px">${esc(x.info || 'GeoLoc')}</small></div>
+        <span class="st ${x.ended_at ? 'st-attribuee' : 'st-late'}">${x.ended_at ? fmtDur((Date.parse(x.ended_at) - Date.parse(x.started_at)) / 60000) : 'en cours'}</span></div>`).join('')) + `</div>`;
+  $('list').innerHTML = h;
+}
+
+// ---- Réglages ----
+function renderAdminSettings() {
+  loadAppSettings();
+  $('hello').textContent = 'Réglages'; $('count').textContent = 'Pour toute l\'équipe';
+  const s = appSettings;
+  if (!s) { $('list').innerHTML = '<div class="card" data-key="set-load"><div class="loading"><div class="spin"></div><div>Chargement…</div></div></div>'; loadAppSettings(true); return; }
+  const tIn = (id, v) => `<input id="${id}" type="time" value="${esc(v)}" style="min-height:48px">`;
+  $('list').innerHTML = `
+    <h2>Alertes GeoLoc</h2><div class="card" data-key="set-alert" style="padding-top:4px">
+      <button class="prow" data-a="setAlertOn" role="switch" aria-checked="${s.alertes_on}">${pIco(I_BELL)}
+        <span class="tx">Surveillance de GeoLoc<small>${s.alertes_on ? 'Activée : notification aux admins en cas de panne' : 'Coupée : aucune notification'}</small></span>
+        <span class="switch ${s.alertes_on ? 'on' : ''}"><i></i></span></button>
+      <label style="margin-top:12px">Service du midi</label><div class="two" style="grid-template-columns:1fr 1fr">${tIn('sMidiA', s.midi_debut)}${tIn('sMidiB', s.midi_fin)}</div>
+      <label>Service du soir</label><div class="two" style="grid-template-columns:1fr 1fr">${tIn('sSoirA', s.soir_debut)}${tIn('sSoirB', s.soir_fin)}</div>
+      <label>Alerte après combien de minutes sans envoi du Mac</label><input id="sSilence" type="number" inputmode="numeric" min="3" max="60" value="${s.geoloc_silence_min}">
+      <div class="muted" style="margin-top:6px;font-size:13px">En dehors de ces plages, aucune alerte : le Mac peut être éteint.</div></div>
+    <h2>Livreurs</h2><div class="card" data-key="set-drv">
+      <label style="margin-top:0">Distance « au shop » (mètres)</label><input id="sRadius" type="number" inputmode="numeric" min="20" max="500" value="${s.shop_radius_m}">
+      <div class="muted" style="margin-top:6px;font-size:13px">Un livreur devient disponible pour la desk seulement s'il ouvre l'app à cette distance du shop. Le service se remet à zéro à 15 h et à 23 h.</div></div>
+    <button class="primary" style="margin-top:14px;min-height:52px" data-a="setSave">Enregistrer les réglages</button>
+    <h2>Données</h2><div class="card" data-key="set-data">
+      <div class="muted">Efface toutes les livraisons et les heures de retour (par exemple après des tests). Les profils et les stats sont gardés.</div>
+      <div class="small" style="grid-template-columns:1fr"><button style="color:var(--warn)" data-a="aReset">Effacer toutes les livraisons</button></div></div>
+    <div class="muted" style="text-align:center;margin-top:16px">Réglages enregistrés sur le serveur : ils valent pour tous les téléphones.</div>`;
+}
 // ---- Idées & retours ----
 let adminFb = null, fbType = 'idee', adminFbAt = 0;
 const fbLabel = t => ({ idee: 'Idée', probleme: 'Problème', autre: 'Autre' }[t] || t);
@@ -2338,6 +2608,8 @@ function setTab(t) {
   if (t !== 'profile') lastTab = t;
   profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null;
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
+  if (t === 'stats' && me) loadAdminStats(true);
+  if (t === 'alerts' && me) { loadAdminAlerts(true); geoStatusAt = 0; loadGeoStatus(); }
   if (t === 'home' && me) loadStats().then(() => { if (tab === 'home') render(); }).catch(() => {});
   render(); window.scrollTo(0, 0);
   if (t === 'work') maybeShowTip();   // astuce : une seule fois, au premier passage dans Livraisons
@@ -2371,8 +2643,10 @@ function updateTabbar() {
   const desk = me.role === 'desk';
   document.querySelector('[data-tab=team]').classList.toggle('hidden', !desk);
   document.querySelector('[data-tab=home]').classList.toggle('hidden', !hasHome());
-  $('tabbar').classList.toggle('four', false);
-  $('tabbar').classList.toggle('two', me.role === 'desk' || me.role === 'admin');
+  $('tabbar').classList.toggle('four', me.role === 'admin');
+  $('tabbar').classList.toggle('admin', me.role === 'admin');
+  { const ab = $('alertBadge'); if (ab) ab.classList.toggle('hidden', !(me.role === 'admin' && (geoDown() || (adminAlerts || []).some(x => !x.ended_at)))); }
+  $('tabbar').classList.toggle('two', me.role === 'desk');
   $('tabbar').classList.toggle('solo', me.role === 'livreur');   // une seule page : pas de barre du bas
   document.querySelector('[data-tab=profile]').classList.add('hidden');
   const mb = $('meBtn'), onP = tab === 'profile';
@@ -2781,6 +3055,12 @@ function renderInner() {
   $('topExtra').innerHTML = ''; document.body.classList.toggle('drvMode', me.role === 'livreur' && tab === 'work');
   $('sendHost').innerHTML = '';   // la barre d'envoi n'existe que sur l'écran Commandes de la desk
   $('addBtn').classList.add('hidden');   // le « + » est maintenant une tuile à la suite des N° (desk) : en haut à droite, juste le profil
+  if (me.role === 'admin') {   // admin : 4 onglets à lui
+    if (!ADMIN_TABS.includes(tab)) tab = { work: 'staff', team: 'alerts' }[tab] || (tab === 'profile' ? 'profile' : 'stats');
+    if (tab === 'profile') return renderProfile();
+    loadAppSettings();
+    return tab === 'stats' ? renderAdminStats() : tab === 'staff' ? renderAdminStaff() : tab === 'alerts' ? renderAdminAlerts() : renderAdminSettings();
+  }
   if (tab === 'home' && !hasHome()) tab = 'work';
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
@@ -3093,6 +3373,23 @@ document.addEventListener('click', async e => {
         try { await enablePush(); render(); toast('Notifications activées'); }
         catch (err) { render(); toast(err.message === 'refus' ? 'Autorise les notifications dans Réglages → Notifications → Sushi Drive' : 'Activation impossible, réessaie'); }
         break;
+      case 'aDays': aStatsDays = +b.dataset.v; render(); break;
+      case 'barTip': { const c = b.closest('.card'), t = c && c.querySelector('.barTip'); if (t) t.textContent = b.dataset.v; break; }
+      case 'aPushOn':
+        b.disabled = true; b.textContent = 'Activation…';
+        try { await enableAdminPush(); render(); toast('Alertes activées : une notification de test arrive'); }
+        catch (err) { render(); toast(err.message === 'refus' ? 'Autorise les notifications dans Réglages → Notifications → Sushi Drive' : 'Activation impossible, réessaie'); }
+        break;
+      case 'aPushTest': try { adminPushN = await rpc('admin_push_test', {}); render(); toast(adminPushN ? 'Test envoyé à ' + plural(adminPushN, 'téléphone') : 'Aucun téléphone admin inscrit : touche « Réactiver »'); } catch (err) { toast('Envoi impossible, réessaie'); } break;
+      case 'setAlertOn': try { appSettings = await rpc('admin_settings_set', { p: { alertes_on: !appSettings.alertes_on } }); render(); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
+      case 'setSave': {
+        const v = id => ($(id) || {}).value;
+        const p = { midi_debut: v('sMidiA'), midi_fin: v('sMidiB'), soir_debut: v('sSoirA'), soir_fin: v('sSoirB'), geoloc_silence_min: +v('sSilence') || 7, shop_radius_m: +v('sRadius') || 50 };
+        if ([p.midi_debut, p.midi_fin, p.soir_debut, p.soir_fin].some(x => !/^\d{2}:\d{2}$/.test(x || ''))) { toast('Heure invalide : choisis une heure'); break; }
+        try { appSettings = await rpc('admin_settings_set', { p }); GEO_SILENT_MIN = appSettings.geoloc_silence_min; SERVICE_M = appSettings.shop_radius_m; render(); toast('Réglages enregistrés'); }
+        catch (err) { toast('Enregistrement impossible, réessaie'); }
+        break;
+      }
       case 'aeOpen': adminEdit = b.dataset.k; render(); break;
       case 'aeCancel': adminEdit = null; render(); break;
       case 'aeRole': b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;

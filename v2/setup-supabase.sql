@@ -152,3 +152,10 @@ grant select (geoloc_gone_at), update (geoloc_gone_at) on public.deliveries to a
 --  2. tournée entièrement livrée sans retour annoncé -> livraisons archivées (gardées dans les stats) quand le livreur
 --     devrait être rentré : le plus tard entre dernière livraison + 25 min et son estimation + 5 min (au plus 90 min).
 -- Voir la migration « auto_retour_shop » (fonction public.auto_retour_shop, non appelable depuis l'app).
+
+-- Profil admin en 4 onglets (Stats, Personnel, Alertes, Réglages). Migration « admin_reglages_alertes » :
+-- public.app_settings (1 ligne, lecture équipe) : plages de service pour les alertes, délai GeoLoc, distance « au shop » ;
+-- public.alert_log (pannes GeoLoc, gardées 90 jours, lecture via admin_alerts) ; cron « check_alerts » toutes les 2 min :
+-- GeoLoc muet pendant une plage -> notification push à tous les téléphones admin (push_subs.livreur = '@admin'), puis « rétabli ».
+-- La base appelle la fonction notify avec un secret (private.config alert_secret) ; RPC admin : admin_settings_set, admin_alerts,
+-- admin_push_sub, admin_push_test, admin_tour_log (journal des tournées sans nom ni adresse, pour la ponctualité).
