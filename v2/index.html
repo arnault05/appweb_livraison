@@ -1674,7 +1674,7 @@ function renderDriver() {
     h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera dès ton retour au shop.</div></div>`;
   }
   if (cur === null && !back) {
-    h += `<div class="card empty"><div class="name">Pas de tournée</div><div class="muted">La desk t'enverra la prochaine : elle s'affichera ici toute seule.</div></div>`;
+    h += `<div class="card empty"><div class="name">Pas de tournée</div><div class="muted">La desk t'enverra la prochaine, ou prends des commandes juste en dessous.</div></div>`;
   }
   if (done.length && !just) {
     h += `<h2>Livrées</h2><button class="dToggle" data-a="drvDoneToggle"><span>${done.length} livrée${done.length > 1 ? 's' : ''} · ${esc(done.map(doneNum).join(', '))}</span><span>${drvShowDone ? 'Masquer' : 'Voir ›'}</span></button>`;
@@ -1684,6 +1684,7 @@ function renderDriver() {
       <div class="who"><div class="name">${esc(it.nom || 'Client')}</div><div class="muted">${esc(ordFem(it.sac))} commande · ${esc(shortAddress(it))}</div></div>
       <button class="ghost" style="min-height:40px" data-a="undo" data-id="${it.id}">Annuler</button></div></div>`).join('') + `</div>`;
   }
+  h += drvPool();   // commandes en attente : le livreur peut les voir, les prendre et en ajouter (sous sa tournée)
   $('list').innerHTML = h;
   if (drvSheet) $('sendHost').innerHTML = drvMenuSheet(todo);   // hors de la liste : sinon le menu se cache sous la barre d'onglets
 }
@@ -1695,12 +1696,12 @@ function drvPool() {
   const pool = rows.filter(r => r.statut === 'a_attribuer' && r.lot == null)
     .sort((a, b) => (a.heure_prevue || '99:99').localeCompare(b.heure_prevue || '99:99') || String(a.created_at).localeCompare(String(b.created_at)));
   drvPick = drvPick.filter(id => pool.some(r => r.id === id));
-  if (!pool.length) return '';
+  if (!pool.length) return `<h2>À attribuer</h2><div class="ngrid">${ADD_TILE}</div><div class="muted" style="margin-top:8px;font-size:13px">Rien à attribuer. Touche + pour ajouter une commande.</div>`;
   const sel = drvPick.map(id => pool.find(r => r.id === id));
   const q = quickTarget(me.nom);
   return `<h2>À attribuer · ${pool.length}</h2>
     <div class="ngrid">${pool.map(r => { const i = drvPick.indexOf(r.id); return `<button class="ntile ${i >= 0 ? 'on' : ''}" data-a="drvSel" data-id="${r.id}">
-      ${i >= 0 ? `<span class="ord">${i + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn">!</span>' : ''}<b>${esc(numOf(r))}</b>${r.heure_prevue ? `<small>${esc(r.heure_prevue)}</small>` : ''}</button>`; }).join('')}</div>
+      ${i >= 0 ? `<span class="ord">${i + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn">!</span>' : ''}<b>${esc(numOf(r))}</b>${r.heure_prevue ? `<small>${esc(r.heure_prevue)}</small>` : ''}</button>`; }).join('')}${ADD_TILE}</div>
     ${sel.length ? `<div class="card" style="margin-top:10px">${sel.map((r, i) => `<div class="muted" style="margin-top:${i ? 4 : 0}px"><b>${i + 1}. ${esc(numOf(r))}</b> · ${esc(shortAddress(r))}</div>`).join('')}
       <button class="primary" style="margin-top:12px" data-a="drvTake">Prendre ${sel.length > 1 ? 'ces ' + sel.length + ' commandes' : 'cette commande'} · ${q.ajout ? 'tournée ' + q.tour : 'nouvelle tournée ' + q.tour}</button></div>`
       : `<div class="muted" style="margin-top:8px;font-size:13px">Touche les N° dans l'ordre de livraison pour les prendre.</div>`}`;
