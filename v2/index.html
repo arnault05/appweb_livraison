@@ -588,7 +588,9 @@
   }
   /* ---- Couche « esprit Sushi Shop » ---- */
   h1 { font-weight: 500; letter-spacing: -.01em; }
-  #count { margin-top: 7px; }   /* le « j » de « Bonjour » touchait la ligne du dessous */
+  #count { margin-top: 7px; }
+  .swL { animation: swL .22s ease-out; } .swR { animation: swR .22s ease-out; }
+  @keyframes swL { from { opacity: .4; transform: translateX(28px); } } @keyframes swR { from { opacity: .4; transform: translateX(-28px); } }   /* le « j » de « Bonjour » touchait la ligne du dessous */
   .name, b, strong { letter-spacing: 0; }
   h2 { font: 500 13px/1.2 var(--sans); text-transform: uppercase; letter-spacing: .09em; color: var(--txt); }
   h2::before { content: none; }
@@ -2263,6 +2265,28 @@ function setTab(t) {
   if (t === 'work') maybeShowTip();   // astuce : une seule fois, au premier passage dans Livraisons
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+// Glisser le doigt à gauche / à droite = page suivante / précédente (« Attente livraison » <-> « En livraison »).
+// Seulement un geste net et horizontal ; pas dans un champ, une liste qui défile de côté, une fenêtre ouverte, ni depuis le bord de l'écran.
+let swX = null, swY = 0, swT = 0;
+document.addEventListener('touchstart', e => {
+  swX = null;
+  if (e.touches.length !== 1 || $('vApp').classList.contains('hidden')) return;
+  const t = e.touches[0], el = e.target;
+  if (t.clientX < 24 || t.clientX > innerWidth - 24) return;
+  if (el.closest('input, textarea, select, .pscroll, .modal, .drvSheet, #tabbar')) return;
+  swX = t.clientX; swY = t.clientY; swT = Date.now();
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (swX === null) return;
+  const t = e.changedTouches[0], dx = t.clientX - swX, dy = t.clientY - swY; swX = null;
+  if (Date.now() - swT > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+  if (document.querySelector('.modal:not(.hidden), .drvSheet')) return;
+  const tabs = [...document.querySelectorAll('#tabbar [data-tab]')].filter(b => !b.classList.contains('hidden')).map(b => b.dataset.tab);
+  const i = tabs.indexOf(tab), j = i + (dx < 0 ? 1 : -1);
+  if (i < 0 || j < 0 || j >= tabs.length) return;
+  setTab(tabs[j]);
+  const L = $('list'); L.classList.remove('swL', 'swR'); void L.offsetWidth; L.classList.add(dx < 0 ? 'swL' : 'swR');
+}, { passive: true });
 // Livreurs et desk : pas de page Accueil, l'app s'ouvre directement sur Commandes (les stats restent dans Profil)
 const hasHome = () => !!me && me.role === 'admin';
 function updateTabbar() {
