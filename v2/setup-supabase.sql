@@ -128,3 +128,8 @@ alter table public.deliveries add column if not exists num_options text;
 grant select (num_options), insert (num_options), update (num_options) on public.deliveries to anon;
 -- (nouvelle version de public.geoloc_sync appliquée par migration « geoloc_numero_colle_slash_options » :
 --  détection sur « numero + rue » avec ^\d{2,}\s*-?\s*/\s*[^\d\s] ; num_options remis à zéro si le brut change)
+
+-- Journal des regroupements (public.tour_log) : à chaque envoi d'une commande à un livreur, on note la commune, la zone
+-- (position arrondie ~1 km), l'heure prévue, différée ou non, l'ordre dans la tournée, l'heure d'envoi et de livraison,
+-- le nb de commandes en attente et de livreurs au shop à ce moment-là. AUCUNE donnée client (ni nom, ni rue, ni numéro, ni tél.).
+-- Pas d'accès depuis l'app (RLS sans politique) ; effacé après 180 jours. Migration « tour_log_regroupements ».
