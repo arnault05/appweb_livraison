@@ -1064,37 +1064,12 @@ async function setService(nom, on) {
   Object.assign(staffRec(nom) || {}, f);
 }
 let serviceBusy = false;
-// Livreur « disponible » (Au shop pour la desk) seulement s'il ouvre l'app AU shop : quelqu'un qui regarde l'app de chez lui
-// ne doit pas apparaître. En attendant les horaires Shifter. La position reste sur le téléphone : rien n'est envoyé, sauf « en service ».
-let SERVICE_M = 50;   // remplacé par le réglage admin (app_settings)
-let svcCheckAt = 0, svcAway = null;   // svcAway : null (ok / inconnu), 'loin', 'noGeo'
-const setAway = v => { if (svcAway !== v) { svcAway = v; requestRender(); } };
-const posAcc = (maxAge = 15000) => new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
-  p => { geoOk(); res({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0 }); }, e => { geoFail(e); rej(e); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: maxAge }));
-async function atShopNow() {
-  const pos = await posAcc();
-  const here = JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null');
-  const shops = [here, await shopCoords().catch(() => null)].filter(Boolean);
-  if (!shops.length) return true;   // position du shop inconnue (hors ligne) : on ne bloque pas
-  const tol = Math.min(pos.acc, 50);   // GPS imprécis dans un bâtiment : on tient compte de la marge annoncée (max 50 m)
-  return shops.some(sh => distM(pos, sh) - tol <= SERVICE_M);
-}
-async function markService(force) {   // le livreur qui ouvre l'app au shop passe « en service »
+// Livreur « disponible » dès qu'il ouvre l'app (plus de vérification de position au shop).
+async function markService() {
   if (serviceBusy || !me || me.role !== 'livreur' || offThisShift()) return;
-  const rec = staffRec(me.nom); if (!rec || onShift(rec) || deskOff(rec)) { setAway(null); return; }
-  const busy = rows.some(r => r.livreur === me.nom && r.statut === 'attribuee');   // déjà en tournée : il travaille
+  const rec = staffRec(me.nom); if (!rec || onShift(rec) || deskOff(rec)) return;
   serviceBusy = true;
-  try {
-    if (!force && !busy) {
-      if (!navigator.geolocation) { setAway('noGeo'); return; }
-      if (Date.now() - svcCheckAt < 45000) return;   // au plus une vérification toutes les 45 s
-      svcCheckAt = Date.now();
-      let ok = false;
-      try { ok = await atShopNow(); } catch (e) { setAway(e && e.code === 1 ? 'noGeo' : 'loin'); return; }
-      if (!ok) { setAway('loin'); return; }
-    }
-    await setService(me.nom, true); setAway(null); requestRender();
-  } catch (e) {} finally { serviceBusy = false; }
+  try { await setService(me.nom, true); requestRender(); } catch (e) {} finally { serviceBusy = false; }
 }
 // ---- Alerte de panne GeoLoc : le script du Mac envoie au moins toutes les 5 min (geoloc_status.last_at) ----
 let GEO_SILENT_MIN = 7;   // (réglage admin) au-delà : la desk voit une alerte rouge
@@ -1753,12 +1728,6 @@ function renderDriver() {
     const nt = Math.min(...later.map(r => r.tournee || 0)), n = later.filter(r => (r.tournee || 0) === nt).length;
     h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera dès ton retour au shop.</div></div>`;
   }
-  if (cur === null && !back && svcAway && !onShift(staffRec(me.nom))) {
-    h += svcAway === 'noGeo'
-      ? `<div class="card geoAlert" data-key="svc-away"><b>Pas encore disponible pour la desk</b><div>Active ta position : c'est elle qui montre que tu es au shop. Rien n'est envoyé à la desk à part « disponible ».</div></div>`
-      : `<div class="card" data-key="svc-away"><div class="name">Pas encore disponible</div><div class="muted">Tu n'as pas l'air d'être au shop. La desk te verra dès que tu ouvres l'app au shop.</div>
-        <button class="ghost" style="margin-top:10px" data-a="svcCheck">Je suis au shop</button></div>`;
-  }
   if (cur === null && !back) {
     h += `<div class="card empty"><div class="name">Pas de tournée</div><div class="muted">La desk t'enverra la prochaine, ou prends des commandes juste en dessous.</div></div>`;
   }
@@ -2162,7 +2131,7 @@ let appSettings = null, appSettingsAt = 0;
 async function loadAppSettings(force) {
   if (!me || (!force && Date.now() - appSettingsAt < 300000)) return;
   appSettingsAt = Date.now();
-  try { const r = await api('app_settings?select=*&id=eq.1'); if (r && r[0]) { appSettings = r[0]; GEO_SILENT_MIN = appSettings.geoloc_silence_min || 7; SERVICE_M = appSettings.shop_radius_m || 50; requestRender(); } } catch (e) {}
+  try { const r = await api('app_settings?select=*&id=eq.1'); if (r && r[0]) { appSettings = r[0]; GEO_SILENT_MIN = appSettings.geoloc_silence_min || 7; requestRender(); } } catch (e) {}
 }
 const hm2min = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return h * 60 + m; };
 function inAlertWindow(d = new Date()) {   // même règle que le serveur (check_alerts)
@@ -2389,9 +2358,6 @@ function renderAdminSettings() {
       <label>Service du soir</label><div class="tset">${tIn('sSoirA', s.soir_debut)}${tIn('sSoirB', s.soir_fin)}</div>
       <label>Alerte après combien de minutes sans envoi du Mac</label><input id="sSilence" type="number" inputmode="numeric" min="3" max="60" value="${s.geoloc_silence_min}">
       <div class="muted" style="margin-top:6px;font-size:13px">En dehors de ces plages, aucune alerte : le Mac peut être éteint.</div></div>
-    <h2>Livreurs</h2><div class="card" data-key="set-drv">
-      <label style="margin-top:0">Distance « au shop » (mètres)</label><input id="sRadius" type="number" inputmode="numeric" min="20" max="500" value="${s.shop_radius_m}">
-      <div class="muted" style="margin-top:6px;font-size:13px">Un livreur devient disponible pour la desk seulement s'il ouvre l'app à cette distance du shop. Le service se remet à zéro à 15 h et à 23 h.</div></div>
     <button class="primary" style="margin-top:14px;min-height:52px" data-a="setSave">Enregistrer les réglages</button>
     <h2>Données</h2><div class="card" data-key="set-data">
       <div class="muted">Efface toutes les livraisons et les heures de retour (par exemple après des tests). Les profils et les stats sont gardés.</div>
@@ -3387,9 +3353,9 @@ document.addEventListener('click', async e => {
       case 'setAlertOn': try { appSettings = await rpc('admin_settings_set', { p: { alertes_on: !appSettings.alertes_on } }); render(); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setSave': {
         const v = id => ($(id) || {}).value;
-        const p = { midi_debut: v('sMidiA'), midi_fin: v('sMidiB'), soir_debut: v('sSoirA'), soir_fin: v('sSoirB'), geoloc_silence_min: +v('sSilence') || 7, shop_radius_m: +v('sRadius') || 50 };
+        const p = { midi_debut: v('sMidiA'), midi_fin: v('sMidiB'), soir_debut: v('sSoirA'), soir_fin: v('sSoirB'), geoloc_silence_min: +v('sSilence') || 7, shop_radius_m: appSettings.shop_radius_m || 50 };
         if ([p.midi_debut, p.midi_fin, p.soir_debut, p.soir_fin].some(x => !/^\d{2}:\d{2}$/.test(x || ''))) { toast('Heure invalide : choisis une heure'); break; }
-        try { appSettings = await rpc('admin_settings_set', { p }); GEO_SILENT_MIN = appSettings.geoloc_silence_min; SERVICE_M = appSettings.shop_radius_m; render(); toast('Réglages enregistrés'); }
+        try { appSettings = await rpc('admin_settings_set', { p }); GEO_SILENT_MIN = appSettings.geoloc_silence_min; render(); toast('Réglages enregistrés'); }
         catch (err) { toast('Enregistrement impossible, réessaie'); }
         break;
       }
@@ -3622,7 +3588,7 @@ document.addEventListener('click', async e => {
           if (r && r[0]) { const k = rows.findIndex(x => x.id === rid); if (k >= 0) rows[k] = fixMerged(r[0]); sac++; }
           else lost.push(numOf(rows.find(x => x.id === rid) || {}));
         }
-        drvPick = []; markService(true); render(); updateEstimate(true);
+        drvPick = []; markService(); render(); updateEstimate(true);
         const ok = ids.length - lost.length;
         toast((ok ? plural(ok, 'commande') + ' ajoutée' + (ok > 1 ? 's' : '') + ' à ta tournée ' + q.tour : 'Rien pris') + (lost.length ? ' · déjà prise : ' + lost.join(', ') : ''));
         refresh(); break;
@@ -3735,7 +3701,6 @@ document.addEventListener('click', async e => {
       case 'serviceOff':
         if (!await ask('Tu as fini ton service ?', 'Tu disparais de la liste de la desk jusqu\'au prochain service.', 'Terminer')) break;
         localStorage.setItem('v2_off', String(shiftStart())); await setService(me.nom, false); render(); toast('Service terminé, bonne fin de journée'); break;
-      case 'svcCheck': { svcCheckAt = 0; await markService(); if (svcAway === 'loin') toast('Tu sembles loin du shop : réessaie une fois à l\'intérieur'); else if (!svcAway) toast('Tu es disponible : la desk te voit'); break; }
       case 'serviceOn':
         localStorage.removeItem('v2_off'); await setService(me.nom, true); render(); toast('Tu es en service : la desk te voit'); break;
       case 'give': {
