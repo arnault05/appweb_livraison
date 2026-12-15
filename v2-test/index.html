@@ -350,6 +350,18 @@
   .dtile.free small { color: var(--ok, #1e9e5a); font-weight: 600; }
   .lotGo { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-top: 12px; }
   .lotGo button { min-height: 54px; margin: 0; }
+  /* « Envoyer » : les livreurs se déroulent sous la tournée */
+  .lotPick { display: grid; grid-template-rows: 1fr; margin-top: 14px; border-top: 1px solid var(--line); }
+  .lotPickIn { overflow: hidden; min-height: 0; padding-top: 12px; }
+  .lotPick .lotGo .primary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10px; padding-right: 10px; }
+  .lotPickT { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 10px; }
+  .lotPick.anim { animation: lotDrop .34s cubic-bezier(.2,.8,.2,1) both; }
+  .lotPick.anim .lotPickIn { animation: lotFade .3s ease both; }
+  .lotPick.anim .dgrid > * { animation: tileIn .32s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(60ms + var(--i, 0) * 45ms); }
+  @keyframes lotDrop { from { grid-template-rows: 0fr; border-top-color: transparent; } to { grid-template-rows: 1fr; } }
+  @keyframes lotFade { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  @keyframes tileIn { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .lotPick.anim, .lotPick.anim .lotPickIn, .lotPick.anim .dgrid > * { animation: none; } }
   .lotBar { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
   .lotBar .arrow { font-size: 20px; font-weight: 700; }
   .dtile.sel { border-color: var(--blue) !important; background: var(--blue) !important; color: var(--on-blue) !important; }
@@ -2104,14 +2116,15 @@ function sendBar(pool) {
     <button class="sbGo" data-a="tourValidate">Valider la tournée</button>
   </div>`;
 }
-function lotDrivers(l) {   // tournée ouverte : juste « Annuler » et « Envoyer » ; les livreurs s'ouvrent à l'envoi
+function lotDrivers(l) {   // tournée ouverte : « Annuler » et « Envoyer » ; « Envoyer » déroule les livreurs juste en dessous
+  if (lotPick) return lotPickPanel(l);
   return `<div class="lotGo"><button class="ghost" data-a="lotUndo" data-v="${l.n}">Annuler</button>
       <button class="primary" data-a="lotAskDriver">Envoyer</button></div>`;
 }
-let lotPick = false;
-function driverSheet() {   // « Envoyer » → choisir le livreur (ceux qui ont ouvert l'app ce service d'abord)
-  const l = lotsOf(rows.filter(r => r.statut === 'a_attribuer')).find(x => x.n === deskLot);
-  if (!lotPick || !l) return '';
+let lotPick = false, lotPickAnim = false;
+const driverSheet = () => '';   // (ancienne fenêtre par-dessus l'écran : remplacée par le panneau déroulé dans la tournée)
+function lotPickPanel(l) {   // les livreurs (ceux qui ont ouvert l'app ce service d'abord), déroulés sous les N° de la tournée
+  if (!l) return '';
   const nums = l.items.filter(r => r.sac != null).sort((a, b) => a.sac - b.sac);
   const L = staff.filter(x => x.role === 'livreur');
   const working = x => onShift(x) || isReturning(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');
@@ -2122,13 +2135,13 @@ function driverSheet() {   // « Envoyer » → choisir le livreur (ceux qui ont
     const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur === null ? 'disponible' : 'en tournée';
     return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''} ${deskDriver === n ? 'sel' : ''}" data-a="lotSendTo" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
   };
-  return `<div class="modal sheetBottom" data-a="lotPickClose"><div class="sheet" data-a="noop" role="dialog" aria-modal="true" style="text-align:left">
-    <button class="x" data-a="lotPickClose" aria-label="Fermer">✕</button>
-    <div class="name" style="font-size:20px">Envoyer la tournée ${l.n}</div>
-    <div class="muted" style="margin:4px 0 12px;font:700 17px var(--mono)">${nums.map(r => esc(numOf(r))).join(' → ')}</div>
-    <div class="dgrid">${on.map(n => rmTile(n, tile(n))).join('') || '<div class="muted">Aucun livreur n\'a ouvert l\'app ce service.</div>'}</div>
+  const anim = lotPickAnim ? 'anim' : '';
+  return `<div class="lotPick ${anim}" data-key="lot-pick"><div class="lotPickIn">
+    <div class="lotPickT">Envoyer à</div>
+    <div class="dgrid">${on.map((n, i) => rmTile(n, tile(n)).replace(/^<(button|div) class="/, `<$1 style="--i:${i}" class="`)).join('') || '<div class="muted">Aucun livreur n\'a ouvert l\'app ce service.</div>'}</div>
     ${rmBtn(on)}${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
-    <button class="primary" style="margin-top:14px" data-a="lotConfirm" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Valider · envoyer à ' + esc(dn(deskDriver)) : 'Choisis un livreur'}</button>
+    <div class="lotGo"><button class="ghost" data-a="lotPickClose">Retour</button>
+      <button class="primary" data-a="lotConfirm" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Envoyer à ' + esc(dn(deskDriver)) : 'Envoyer'}</button></div>
   </div></div>`;
 }
 let detailId = null;
@@ -3744,7 +3757,9 @@ document.addEventListener('click', async e => {
         await lotQ;
         const l = lotsOf(rows.filter(r => r.statut === 'a_attribuer')).find(x => x.n === deskLot);
         if (!l || !l.items.some(r => r.sac != null)) { toast('Aucune commande numérotée dans cette tournée'); break; }
-        lotPick = true; deskDriver = ''; render(); break;
+        lotPick = true; lotPickAnim = true; deskDriver = ''; render(); lotPickAnim = false;
+        setTimeout(() => { const el = document.querySelector('.lotPick'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+        break;
       }
       case 'lotPickClose': lotPick = false; rmMode = false; render(); break;
       case 'lotSendTo': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; render(); break;   // on choisit, on n'envoie pas encore
