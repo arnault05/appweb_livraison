@@ -173,3 +173,34 @@ alter table public.planning enable row level security;
 create policy planning_read on public.planning for select to anon using (team_ok());
 grant select on public.planning to anon;
 select cron.schedule('purge_planning', '20 3 * * *', $$delete from public.planning where jour < current_date - 7$$);
+-- Connexions de l'équipe (admin seulement) : 1re ouverture de l'app du jour et dernière activité, par personne et rôle.
+-- Aucune lecture pour l'équipe : écriture via ping(), lecture via admin_presence(code admin).
+create table if not exists public.presence (
+  nom text not null, role text not null,
+  premier_at timestamptz not null default now(), vu_at timestamptz not null default now(),
+  primary key (nom, role)
+);
+alter table public.presence enable row level security;
+revoke all on public.presence from anon, authenticated;
+
+create or replace function public.ping(p_nom text, p_role text) returns void
+language plpgsql security definer set search_path to '' as $$
+declare today date := (now() at time zone 'Europe/Brussels')::date;
+begin
+  if not public.team_ok() then return; end if;
+  if not exists (select 1 from public.staff where nom = p_nom and role = p_role) then return; end if;
+  insert into public.presence (nom, role, premier_at, vu_at) values (p_nom, p_role, now(), now())
+  on conflict (nom, role) do update set vu_at = now(),
+    premier_at = case when (public.presence.premier_at at time zone 'Europe/Brussels')::date < today then now() else public.presence.premier_at end;
+end $$;
+revoke all on function public.ping(text, text) from public;
+grant execute on function public.ping(text, text) to anon;
+
+create or replace function public.admin_presence(p_code text) returns setof public.presence
+language plpgsql stable security definer set search_path to '' as $$
+begin
+  if not public.admin_ok(p_code) then raise exception 'code admin invalide'; end if;
+  return query select * from public.presence order by vu_at desc;
+end $$;
+revoke all on function public.admin_presence(text) from public;
+grant execute on function public.admin_presence(text) to anon;
