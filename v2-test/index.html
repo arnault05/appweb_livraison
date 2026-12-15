@@ -1967,6 +1967,19 @@ function lotView(list) {
   off.sort((a, b) => (offPos[a.id] ?? 99) - (offPos[b.id] ?? 99)).forEach(r => out.splice(Math.min(offPos[r.id] ?? 99, out.length), 0, r));
   return out;
 }
+// Tournée en attente dont toutes les commandes ont été enlevées (barrées) : elle ne sert plus à rien, on la défait
+// (les commandes repartent dans « à attribuer »). Tout de suite à la fermeture ; sinon après 1 min sans modification.
+function dropEmptyLots(force) {
+  const by = {};
+  rows.filter(r => r.statut === 'a_attribuer' && r.lot != null).forEach(r => (by[r.lot] = by[r.lot] || []).push(r));
+  const old = Date.now() - 60000;
+  Object.entries(by).forEach(([n, l]) => {
+    if (+n === deskLot || l.some(r => r.sac != null)) return;
+    if (force !== +n && l.some(r => Date.parse(r.updated_at) > old)) return;
+    l.forEach(r => delete offPos[r.id]);
+    lotSet(l.map(r => [r.id, { lot: null, sac: null }]));
+  });
+}
 function lotsOf(pool) {   // tournées sauvegardées (pas encore de livreur)
   const by = {};
   pool.filter(r => r.lot != null).forEach(r => (by[r.lot] = by[r.lot] || []).push(r));
@@ -2014,6 +2027,7 @@ function renderDesk() {
   if (deskDriver && !staff.some(x => x.nom === deskDriver)) deskDriver = '';
   if (deskStep === 'driver') return renderDeskDriver(pool);
   $('hello').textContent = 'Attente livraison';
+  if (rowsLoaded && !lotBusy) dropEmptyLots();
   const free = pool.filter(r => r.lot == null), lots = lotsOf(pool);
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
   $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
@@ -3746,8 +3760,8 @@ document.addEventListener('click', async e => {
         notifyDriver(who, q.tour, items.length, q.ajout);
         toast(plural(items.length, 'commande') + ' → ' + dn(who) + ' · tournée ' + q.tour + (left.length ? ' · ' + left.map(numOf).join(', ') + ' remise' + (left.length > 1 ? 's' : '') + ' en attente' : '')); break;
       }
-      case 'lotOpen': { const n = +b.dataset.v; if (deskLot !== n) { deskLot = n; deskDriver = ''; lotPick = false; render(); } break; }
-      case 'lotClose': deskLot = null; deskDriver = ''; lotPick = false; render(); break;
+      case 'lotOpen': { const n = +b.dataset.v; if (deskLot !== n) { const was = deskLot; deskLot = n; deskDriver = ''; lotPick = false; if (was != null) dropEmptyLots(was); render(); } break; }
+      case 'lotClose': { const was = deskLot; deskLot = null; deskDriver = ''; lotPick = false; if (was != null) dropEmptyLots(was); render(); break; }
       case 'lotTap': {   // toucher = enlever son numéro ; retoucher = le remettre à la suite
         if (!it || it.lot == null) break;
         const n = it.lot, list = lotView(rows.filter(r => r.lot === n && r.statut === 'a_attribuer'));
