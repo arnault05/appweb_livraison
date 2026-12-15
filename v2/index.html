@@ -278,6 +278,10 @@
   .dtile.off { background: transparent; border-style: dashed; color: var(--mute); }
   .dtile.rm { border-color: var(--warn); color: var(--warn); } .dtile.rm small { color: var(--warn); font-weight: 700; }
   .dtile[disabled] { opacity: .35; }
+  .dwrap { position: relative; display: grid; }
+  .dx { position: absolute; top: -7px; right: -7px; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%;
+    background: var(--card); border: 1.5px solid var(--field-line); color: var(--mute); display: flex; align-items: center; justify-content: center; }
+  .dx:active { color: var(--warn); border-color: var(--warn); }
   .tilde { width: .6em; height: .32em; vertical-align: middle; margin: -.1em 3px 0 0; }
   .dmore { margin-top: 8px; background: none; color: var(--blue); font-size: 14px; font-weight: 600; padding: 4px 0; min-height: 0; }
   .moveBtn { width: 100%; margin-top: 12px; min-height: 46px; font-weight: 600; color: var(--blue); }
@@ -1079,13 +1083,14 @@ const offThisShift = () => false;
 // Il ne revient pas tout seul en ouvrant l'app pendant ce service ; la desk peut le remettre via « Autres livreurs ».
 const deskOff = rec => !!(rec && rec.off_at && Date.parse(rec.off_at) >= shiftStart());
 const removable = n => { const rec = staffRec(n); return onShift(rec) && !isReturning(rec) && !rows.some(r => r.livreur === n && r.statut === 'attribuee'); };
-let rmMode = false;
-function rmTile(n, html) {   // en mode « Retirer » : les livreurs sans tournée deviennent des boutons Retirer
-  if (!rmMode) return html;
-  return removable(n) ? `<button class="dtile rm" data-a="drvOff" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>Retirer</small></button>`
-    : html.replace('<button ', '<button disabled ');
+// Retirer un livreur qui ne travaille pas : petite croix sur sa case, puis la case devient rouge « Retirer ? » (2e touche = confirmé).
+let rmMode = false, rmAsk = '', rmAskT = 0;
+function rmTile(n, html) {
+  if (!removable(n)) return html;
+  if (rmAsk === n) return `<button class="dtile rm" data-a="drvOff" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>Retirer ?</small></button>`;
+  return `<div class="dwrap">${html}<button class="dx" data-a="rmAsk" data-v="${esc(n)}" aria-label="Retirer ${esc(dn(n))} : ne travaille pas"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`;
 }
-const rmBtn = names => names.some(removable) ? `<button class="dmore" data-a="rmMode">${rmMode ? 'Terminé' : 'Quelqu\'un ne travaille pas ? Retirer'}</button>` : '';
+const rmBtn = names => names.some(removable) ? `<div class="dhint" style="font-size:13px">Un livreur ne travaille pas ? Touche la croix sur sa case.</div>` : '';
 async function setService(nom, on) {
   const f = { service_at: on ? new Date().toISOString() : null };
   if (on) f.off_at = null;
@@ -3340,7 +3345,9 @@ async function askDrvOff(n) {
 
 // ================= Actions =================
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-a]'); if (!b) return;
+  const b = e.target.closest('[data-a]');
+  if (rmAsk && (!b || (b.dataset.a !== 'rmAsk' && b.dataset.a !== 'drvOff'))) { rmAsk = ''; requestRender(); }   // toucher ailleurs annule « Retirer ? »
+  if (!b) return;
   const id = b.dataset.id, it = rows.find(x => x.id === id), lid = b.dataset.lid;
   if (b.dataset.close) { drvSheet = null; document.querySelector('.drvSheet')?.remove(); }   // action lancée depuis le menu « ··· »
   try {
@@ -3681,8 +3688,9 @@ document.addEventListener('click', async e => {
         if (deskDriver && !onShift(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});   // ajouté / remis en service par la desk
         render(); break;
       case 'rmMode': rmMode = !rmMode; render(); break;
+      case 'rmAsk': rmAsk = b.dataset.v; clearTimeout(rmAskT); rmAskT = setTimeout(() => { if (rmAsk) { rmAsk = ''; requestRender(); } }, 5000); render(); break;
       case 'drvOff': {
-        const n = b.dataset.v, f = { service_at: null, off_at: new Date().toISOString() };
+        const n = b.dataset.v, f = { service_at: null, off_at: new Date().toISOString() }; rmAsk = '';
         await api('staff?nom=eq.' + encodeURIComponent(n) + '&role=eq.livreur', { method: 'PATCH', body: f });
         Object.assign(staffRec(n) || {}, f); if (deskDriver === n) deskDriver = '';
         if (!staff.some(x => x.role === 'livreur' && removable(x.nom))) rmMode = false;
