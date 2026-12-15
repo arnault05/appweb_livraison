@@ -3987,6 +3987,31 @@ $('loginBtn').onclick = () => {
   show('vApp'); render(); refresh(); kmOrTip(); geoProbe(); loadStats().then(() => requestRender()).catch(() => {});
 };
 
+// ---- Mise à jour automatique : une app laissée ouverte en fond (iPhone) garde l'ancienne version pendant des heures.
+// On compare l'en-tête de la page en ligne (ETag / date) à celui du démarrage ; si elle a changé, on recharge
+// au prochain retour sur l'app, ou tout de suite si personne n'est en train de taper ou de choisir quelque chose.
+let verTag = null, verNew = false, verAt = 0;
+async function checkVersion() {
+  if (verNew || !navigator.onLine || Date.now() - verAt < 120000) return;
+  verAt = Date.now();
+  try {
+    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+    const t = r.ok ? (r.headers.get('etag') || r.headers.get('last-modified')) : null;
+    if (!t) return;
+    if (verTag === null) { verTag = t; return; }
+    if (t !== verTag) { verNew = true; maybeReload(); }
+  } catch (e) {}
+}
+function maybeReload() {
+  if (!verNew) return;
+  const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)
+    || [...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden'));
+  if (document.hidden || !busy) location.reload();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) maybeReload(); else { verAt = 0; checkVersion(); } });
+setInterval(() => { checkVersion(); maybeReload(); }, 60000);
+checkVersion();
+
 // ================= Démarrage =================
 let poller = null;
 function start() {
