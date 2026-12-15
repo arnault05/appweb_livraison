@@ -150,11 +150,12 @@ grant select (geoloc_gone_at), update (geoloc_gone_at) on public.deliveries to a
 -- Chaque minute (pg_cron « auto_retour_shop », schedule '* * * * *') :
 --  1. retour annoncé dont l'heure d'arrivée est passée de 5 min -> arrivé (retour effacé) ;
 --  2. heure de retour estimée (staff.est_eta) atteinte -> le livreur passe « Au shop » : sa tournée en cours est clôturée
---     (archivée, finie ou non ; livree_at = heure estimée pour les commandes non cochées, hors ponctualité),
+--     (archivée : tout de suite si tout est coché « Livré », sinon 5 min après l'heure estimée ;
+--     livree_at = heure estimée pour les commandes non cochées, hors ponctualité),
 --     estimation effacée, service_at = maintenant. Seulement si l'estimation date d'après l'envoi de la tournée ;
 --  3. tournée entièrement livrée sans retour annoncé -> livraisons archivées (gardées dans les stats) quand le livreur
 --     devrait être rentré : le plus tard entre dernière livraison + 25 min et son estimation + 5 min (au plus 90 min).
--- Voir les migrations « auto_retour_shop » et « auto_retour_heure_estimee_v2 » (fonction public.auto_retour_shop, non appelable depuis l'app).
+-- Voir les migrations « auto_retour_shop » et « auto_retour_marge_5min » (fonction public.auto_retour_shop, non appelable depuis l'app).
 
 -- Profil admin en 4 onglets (Stats, Personnel, Alertes, Réglages). Migration « admin_reglages_alertes » :
 -- public.app_settings (1 ligne, lecture équipe) : plages de service pour les alertes, délai GeoLoc, distance « au shop » ;
