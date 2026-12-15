@@ -15,6 +15,8 @@
   (function () { var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem;
     S.getItem = function (k) { return g.call(this, 't_' + k); }; S.setItem = function (k, v) { return s.call(this, 't_' + k, v); };
     S.removeItem = function (k) { return r.call(this, 't_' + k); }; })();
+  // Version TEST : pas d'écran « Code d'équipe » (la base de test n'a aucune vraie commande et accepte tout code). Retiré de la vraie app à la publication.
+  if (!localStorage.getItem('v2_code')) localStorage.setItem('v2_code', 'test');   // la base de test n'exige pas de code d'équipe
 </script>
 <style>
   body::before { content: "VERSION TEST · base de test, pas les vraies commandes"; position: fixed; z-index: 99; left: 0; right: 0; top: 0;

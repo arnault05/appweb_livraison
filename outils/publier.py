@@ -22,6 +22,7 @@ s, n2 = re.subn(r'// ==CONFIG==.*?// ==/CONFIG==\n', lambda m: PROD_CONFIG, s, f
 assert n1 == 1 and n2 == 1, 'marqueurs TEST-ONLY / CONFIG introuvables'
 s = s.replace('content="SD Test"', 'content="Sushi Drive"').replace('<title>Sushi Drive TEST</title>', '<title>Sushi Drive</title>')
 assert 'szurpjzerljdmljqogfz' not in s, 'la config de test est encore présente'
+assert "localStorage.setItem('v2_code'" not in s, 'le code d\'équipe test est encore présent'
 (DST / 'index.html').write_text(s, encoding='utf-8')
 shutil.copy(SRC / 'sw.js', DST / 'sw.js')
 shutil.copytree(SRC / 'logos', DST / 'logos', dirs_exist_ok=True)
