@@ -1788,7 +1788,7 @@ function drvPool() {
   const sel = drvPick.map(id => pool.find(r => r.id === id));
   const q = quickTarget(me.nom);
   return `<h2>À attribuer · ${pool.length}</h2>
-    <div class="ngrid">${pool.map(r => { const i = drvPick.indexOf(r.id); return `<button class="ntile ${i >= 0 ? 'on' : ''}" data-a="drvSel" data-id="${r.id}">
+    <div class="ngrid">${pool.map(r => { const i = drvPick.indexOf(r.id); return `<button class="ntile ${i >= 0 ? 'on' : orderKind(r) === 'differe' ? 'diff' : ''}" data-a="drvSel" data-id="${r.id}">
       ${i >= 0 ? `<span class="ord">${i + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn">!</span>' : ''}<b>${esc(numOf(r))}</b></button>`; }).join('')}${ADD_TILE}</div>
     ${sel.length ? `<div class="card" style="margin-top:10px">${sel.map((r, i) => `<div class="muted" style="margin-top:${i ? 4 : 0}px"><b>${i + 1}. ${esc(numOf(r))}</b> · ${esc(shortAddress(r))}</div>`).join('')}
       <button class="primary" style="margin-top:12px" data-a="drvTake">Prendre ${sel.length > 1 ? 'ces ' + sel.length + ' commandes' : 'cette commande'} · ${q.ajout ? 'tournée ' + q.tour : 'nouvelle tournée ' + q.tour}</button></div>`
@@ -2508,12 +2508,11 @@ function periodStart(p) {
   const d = soireeNow(); d.setHours(12, 0, 0, 0);
   if (p === 'semaine') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   // lundi
   if (p === 'mois') d.setDate(1);
-  if (p === 'tout') d.setDate(d.getDate() - 120);
+  if (p === 'tout') return '2000-01-01';   // depuis le début
   return ymd(d);
 }
 async function loadStats() {
-  const since = new Date(); since.setDate(since.getDate() - 125);
-  let q = 'stats_soirees?select=*&order=soiree.desc&soiree=gte.' + ymd(since);
+  let q = 'stats_soirees?select=*&order=soiree.desc&limit=20000';   // tout l'historique (une ligne par livreur et par soirée : léger)
   if (me.role === 'livreur') q += '&livreur=eq.' + encodeURIComponent(me.nom);
   statsData = await api(q) || []; statsAt = Date.now(); statsLoaded = true;
 }
@@ -2529,8 +2528,8 @@ function statsHTML() {
   const from = periodStart(statsPeriod);
   const list = statsData.filter(r => r.soiree >= from);
   const a = agg(list);
-  const labels = { soir: 'Ce soir', semaine: 'Cette semaine', mois: 'Ce mois', tout: '4 derniers mois' };
-  let h = `<h2>${solo ? 'Mes stats' : 'Stats de l\'équipe'}</h2><div class="chips">${Object.keys(labels).map(k => `<button data-a="statsPeriod" data-v="${k}" class="${k === statsPeriod ? 'on' : ''}" style="font-size:14px">${{ soir: 'Soir', semaine: 'Semaine', mois: 'Mois', tout: '4 mois' }[k]}</button>`).join('')}</div>`;
+  const labels = { soir: 'Ce soir', semaine: 'Cette semaine', mois: 'Ce mois', tout: 'Depuis le début' };
+  let h = `<h2>${solo ? 'Mes stats' : 'Stats de l\'équipe'}</h2><div class="chips">${Object.keys(labels).map(k => `<button data-a="statsPeriod" data-v="${k}" class="${k === statsPeriod ? 'on' : ''}" style="font-size:14px;white-space:nowrap;padding:0 8px${k === 'tout' ? ';flex:1.7' : ''}">${{ soir: 'Soir', semaine: 'Semaine', mois: 'Mois', tout: 'Depuis le début' }[k]}</button>`).join('')}</div>`;
   const tile = (l, v, sub) => `<div class="tile"><small>${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
   h += `<div class="tiles">
     ${tile('Livraisons', a.livraisons)}
