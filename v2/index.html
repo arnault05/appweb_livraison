@@ -1626,7 +1626,7 @@ function gpsAgainBtn(it) {
 function focusCard(it, started) {   // la commande en cours : tout ce qu'il faut, rien de plus ; UN gros bouton (DÉMARRER puis LIVRÉ)
   const tel = cleanPhone(it.telephone);   // sans numéro : pas de boutons Appeler / SMS
   return `<div class="card focus">
-    <div class="fLab"><span>En cours · ${esc(ordFem(it.sac ?? 1))} commande${it.heure_prevue ? ' · ' + esc(it.heure_prevue) : ''}</span>
+    <div class="fLab"><span>En cours · ${esc(ordFem(it.sac ?? 1))} commande</span>
       <button class="fMore" data-a="drvMenu" data-id="${it.id}" aria-label="Plus d'actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
     ${header(it, '')}
     ${mergedNote(it)}
@@ -1645,7 +1645,7 @@ function nextRow(it) {
   const num = it.commande ? String(it.commande).replace(/^#/, '') : '';
   return `<button class="nrow" data-a="drvMenu" data-id="${it.id}"><span class="o">${esc(it.sac ?? '?')}</span>
     <span class="t"><b>${it._merged ? '<span class="cashT" style="margin:0 4px 0 0">n° ?</span>' : ''}${esc([it.numero, it.rue].filter(Boolean).join(' ') || 'Adresse manquante')}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</b>
-      <span>${esc(it.ville || '')}${it.heure_prevue ? ' · ' + esc(it.heure_prevue) : ''}${payTag(it)}</span></span>
+      <span>${esc(it.ville || '')}${payTag(it)}</span></span>
     ${num ? `<span class="n">${esc(num)}</span>` : ''}<span class="chev">›</span></button>${editForm(it)}`;
 }
 function drvMenuSheet(todo) {   // menu « ··· » : les actions rares, rangées
@@ -1756,7 +1756,7 @@ function drvPool() {
   const q = quickTarget(me.nom);
   return `<h2>À attribuer · ${pool.length}</h2>
     <div class="ngrid">${pool.map(r => { const i = drvPick.indexOf(r.id); return `<button class="ntile ${i >= 0 ? 'on' : ''}" data-a="drvSel" data-id="${r.id}">
-      ${i >= 0 ? `<span class="ord">${i + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn">!</span>' : ''}<b>${esc(numOf(r))}</b>${r.heure_prevue ? `<small>${esc(r.heure_prevue)}</small>` : ''}</button>`; }).join('')}${ADD_TILE}</div>
+      ${i >= 0 ? `<span class="ord">${i + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn">!</span>' : ''}<b>${esc(numOf(r))}</b></button>`; }).join('')}${ADD_TILE}</div>
     ${sel.length ? `<div class="card" style="margin-top:10px">${sel.map((r, i) => `<div class="muted" style="margin-top:${i ? 4 : 0}px"><b>${i + 1}. ${esc(numOf(r))}</b> · ${esc(shortAddress(r))}</div>`).join('')}
       <button class="primary" style="margin-top:12px" data-a="drvTake">Prendre ${sel.length > 1 ? 'ces ' + sel.length + ' commandes' : 'cette commande'} · ${q.ajout ? 'tournée ' + q.tour : 'nouvelle tournée ' + q.tour}</button></div>`
       : `<div class="muted" style="margin-top:8px;font-size:13px">Touche les N° dans l'ordre de livraison pour les prendre.</div>`}`;
