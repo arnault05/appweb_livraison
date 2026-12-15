@@ -2328,11 +2328,10 @@ function renderAdminStaff() {
   const L = staff.filter(x => x.role === 'livreur').sort((a, b) => a.nom.localeCompare(b.nom)), D = staff.filter(x => x.role === 'desk').sort((a, b) => a.nom.localeCompare(b.nom));
   $('hello').textContent = 'Personnel';
   $('count').textContent = `${L.length} livreur${L.length > 1 ? 's' : ''} · ${D.length} desk${D.length > 1 ? 's' : ''} · ${L.filter(x => onShift(x) || isReturning(x)).length} en service`;
-  const d30 = new Date(); d30.setDate(d30.getDate() - 29); const F = ymd(d30), n30 = {};
-  statsData.filter(r => r.soiree >= F).forEach(r => n30[r.livreur] = (n30[r.livreur] || 0) + r.livraisons);
   const both = new Set(L.map(x => x.nom).filter(n => D.some(y => y.nom === n)));
+  // prénom seul (initiale du nom si deux prénoms identiques) ; « aussi desk / livreur » seulement si c'est le cas
   const row = x => adminRow(x).replace('<div class="who" style="font-size:17px">' + esc(x.nom) + '</div>',
-    `<div class="who" style="font-size:17px">${esc(x.nom)} ${staffStatus(x)}<small class="muted" style="display:block;font-size:13px">${x.role === 'livreur' ? plural(n30[x.nom] || 0, 'livraison') + ' (30 j)' : 'Desk'}${both.has(x.nom) ? ' · aussi ' + (x.role === 'livreur' ? 'desk' : 'livreur') : ''}</small></div>`);
+    `<div class="who" style="font-size:17px">${esc(dn(x.nom))} ${staffStatus(x)}${both.has(x.nom) ? `<small class="muted" style="display:block;font-size:13px">aussi ${x.role === 'livreur' ? 'desk' : 'livreur'}</small>` : ''}</div>`);
   $('list').innerHTML = `
     <h2>Livreurs (${L.length})</h2><div class="card adm">${L.map(row).join('') || '<div class="muted">Aucun livreur.</div>'}</div>
     <h2>Desks (${D.length})</h2><div class="card adm">${D.map(row).join('') || '<div class="muted">Aucune desk.</div>'}</div>
