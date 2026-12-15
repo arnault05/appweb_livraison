@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoLoc → Livro
 // @namespace    livro
-// @version      1.6
+// @version      1.7
 // @description  Envoie automatiquement les commandes en attente de GeoLoc vers Livro (lecture seule, rien n'est modifié dans GeoLoc).
 // @match        http://192.168.1.31:8081/*
 // @match        http://*/geoloc.html*
@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   const LOG = (...a) => console.log('[Sushi Drive]', ...a);   // visible dans la console (F12) pour dépanner
-  LOG('script 1.6 chargé sur', location.href, window === window.top ? '(page)' : '(cadre)');
+  LOG('script 1.7 chargé sur', location.href, window === window.top ? '(page)' : '(cadre)');
   // GeoLoc s'ouvre soit sur …/geoloc.html (Mac), soit directement à la racine du port 8081 (PC du shop)
   if (!/geoloc\.html/.test(location.pathname) && location.port !== '8081') { LOG('pas une page GeoLoc, arrêt'); return; }
   if (window.__livroGeoloc) return; window.__livroGeoloc = true;
@@ -46,8 +46,13 @@
     badge.style.background = ok ? '#3d5a45' : '#d93b3b'; };
 
   // "30 A Rue de Fontenelle,1325 DION-VALMONT" → n° "30 A", rue "Rue de Fontenelle"
+  // "13-, bt Rue du Béguinage,1300 WAVRE" (boîte vide) → n° "13", rue "Rue du Béguinage" ; "13-2, bt Rue …" → boîte "2"
   function splitAddress(o) {
-    let a = String(o.address || '').split(',')[0].trim();
+    const parts = String(o.address || '').split(',').map(s => s.trim()).filter(Boolean);
+    while (parts.length > 1 && /^\d{4}\b/.test(parts[parts.length - 1])) parts.pop();   // enlève « 1300 WAVRE »
+    const a = parts.join(' ');
+    const b = a.match(/^(\d{1,3}(?:\s?[A-Za-z](?=[\s-]))?)\s*-\s*(\d[A-Za-z0-9]{0,4}|[A-Za-z](?=\s))?\s*(?:(?:bte?|bo[iî]te|bus)\.?\s+)?([A-Za-zÀ-ÿ]{2}.*)$/i);
+    if (b) return { numero: b[1].trim(), appartement: b[2] || null, rue: b[3].trim() };
     const m = a.match(/^(\d+(?:\s?[A-Za-z](?=\s))?(?:\s?(?:bte|bus|\/)\s?\w+)?)\s+(.+)$/i);
     return m ? { numero: m[1].trim(), rue: m[2].trim() } : { numero: null, rue: a || null };
   }
@@ -60,7 +65,7 @@
       commande: String(o.number || '').trim(),
       heure: String(o.hour || '').slice(0, 5) || null,
       nom: o.client ? String(o.client).trim() : null,
-      numero: ad.numero, rue: ad.rue,
+      numero: ad.numero, rue: ad.rue, appartement: ad.appartement || null,
       code_postal: o.cp ? String(o.cp).trim() : null,
       ville: o.city ? String(o.city).trim() : null,
       montant: num(o.amount),

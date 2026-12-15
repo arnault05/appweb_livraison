@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sushi Drive · GeoLoc",
-  "version": "1.6",
+  "version": "1.7",
   "description": "Envoie les commandes en attente de GeoLoc vers Sushi Drive (lecture seule, rien n'est modifié dans GeoLoc).",
   "minimum_chrome_version": "88",
   "content_scripts": [
