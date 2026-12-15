@@ -159,3 +159,17 @@ grant select (geoloc_gone_at), update (geoloc_gone_at) on public.deliveries to a
 -- GeoLoc muet pendant une plage -> notification push à tous les téléphones admin (push_subs.livreur = '@admin'), puis « rétabli ».
 -- La base appelle la fonction notify avec un secret (private.config alert_secret) ; RPC admin : admin_settings_set, admin_alerts,
 -- admin_push_sub, admin_push_test, admin_tour_log (journal des tournées sans nom ni adresse, pour la ponctualité).
+
+-- ---- Horaire des livreurs (en attendant l'API Shyfter) ----
+-- Chargé depuis les captures de l'horaire. S'il y a des lignes pour aujourd'hui, seuls les livreurs prévus
+-- apparaissent pour la desk, de « debut » à « fin » ; ouvrir l'app ne suffit plus. La desk peut ajouter quelqu'un.
+-- Sans ligne pour aujourd'hui : comportement d'avant (disponible en ouvrant l'app). Purge après 7 jours.
+create table if not exists public.planning (
+  id bigint generated always as identity primary key,
+  jour date not null, nom text not null, debut time not null, fin time not null
+);
+create index if not exists planning_jour on public.planning (jour);
+alter table public.planning enable row level security;
+create policy planning_read on public.planning for select to anon using (team_ok());
+grant select on public.planning to anon;
+select cron.schedule('purge_planning', '20 3 * * *', $$delete from public.planning where jour < current_date - 7$$);

@@ -1058,7 +1058,23 @@ function shiftStart(d = new Date()) {   // heure du dernier reset
   return x.getTime();
 }
 const shiftName = () => new Date(shiftStart()).getHours() === RESET_MIDI ? 'soir' : 'midi';
-const onShift = rec => !!(rec && rec.service_at && Date.parse(rec.service_at) >= shiftStart());
+// ---- Horaire Shyfter (table planning) : s'il y a un horaire pour aujourd'hui, seuls les livreurs prévus apparaissent,
+// de leur heure de début à leur heure de fin. Ouvrir l'app ne suffit plus ; la desk peut toujours ajouter quelqu'un.
+// Sans horaire pour aujourd'hui : comme avant (le livreur apparaît en ouvrant l'app).
+let planToday = [], planDay = '';
+const localDay = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const planActive = () => planDay === localDay() && planToday.length > 0;
+function planNow(nom) {
+  if (!planActive()) return false;
+  const n = new Date(), now = n.getHours() * 60 + n.getMinutes();
+  return planToday.some(p => { const d = hm2min(p.debut); let f = hm2min(p.fin); if (f <= d) f += 1440; return p.nom === nom && d <= now && now < f; });
+}
+async function loadPlanning() {
+  const day = localDay();
+  try { const r = await api('planning?select=nom,debut,fin&jour=eq.' + day); if (Array.isArray(r)) { planToday = r; planDay = day; requestRender(); } } catch (e) {}
+}
+const svcOpen = rec => !!(rec && rec.service_at && Date.parse(rec.service_at) >= shiftStart());   // mis en service (app ouverte sans horaire, ou par la desk)
+const onShift = rec => svcOpen(rec) || (!!rec && planNow(rec.nom) && !deskOff(rec));
 try { localStorage.removeItem('v2_off'); } catch (e) {}   // bouton de fin de service retiré : le service se gère tout seul (remise à zéro à 15 h et 23 h)
 const offThisShift = () => false;
 // La desk peut retirer un livreur affiché « en service » qui ne travaille pas (il a juste ouvert l'app) : off_at.
@@ -1079,12 +1095,16 @@ async function setService(nom, on) {
   Object.assign(staffRec(nom) || {}, f);
 }
 let serviceBusy = false;
-// Livreur « disponible » dès qu'il ouvre l'app (plus de vérification de position au shop).
+// Sans horaire pour aujourd'hui : livreur « disponible » dès qu'il ouvre l'app (pas de vérification de position).
 async function markService() {
   if (serviceBusy || !me || me.role !== 'livreur' || offThisShift()) return;
   const rec = staffRec(me.nom); if (!rec || onShift(rec) || deskOff(rec)) return;
   serviceBusy = true;
-  try { await setService(me.nom, true); requestRender(); } catch (e) {} finally { serviceBusy = false; }
+  try {
+    if (planDay !== localDay()) await loadPlanning();   // l'horaire du jour d'abord
+    if (planDay !== localDay() || planActive()) return;   // horaire du jour (ou pas pu le lire) : c'est lui qui décide
+    await setService(me.nom, true); requestRender();
+  } catch (e) {} finally { serviceBusy = false; }
 }
 // ---- Alerte de panne GeoLoc : le script du Mac envoie au moins toutes les 5 min (geoloc_status.last_at) ----
 let GEO_SILENT_MIN = 7;   // (réglage admin) au-delà : la desk voit une alerte rouge
@@ -2145,7 +2165,7 @@ let adminNewRole = 'livreur';
 let appSettings = null, appSettingsAt = 0;
 async function loadAppSettings(force) {
   if (!me || (!force && Date.now() - appSettingsAt < 300000)) return;
-  appSettingsAt = Date.now();
+  appSettingsAt = Date.now(); loadPlanning();
   try { const r = await api('app_settings?select=*&id=eq.1'); if (r && r[0]) { appSettings = r[0]; GEO_SILENT_MIN = appSettings.geoloc_silence_min || 7; requestRender(); } } catch (e) {}
 }
 const hm2min = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return h * 60 + m; };
@@ -3338,7 +3358,7 @@ document.addEventListener('click', async e => {
         me = { nom: me.nom, role: other }; localStorage.setItem(ME_KEY, JSON.stringify(me)); knownMine = null; statsLoaded = false;
         localStorage.removeItem('v2_off'); if (other === 'desk') localStorage.removeItem(CACHE_KEY);
         setTab('work');
-        if (other === 'livreur') { setService(me.nom, true).catch(() => {}); geoProbe(); }   // tout de suite « Au shop » pour la desk
+        if (other === 'livreur') { markService(); geoProbe(); }   // « Au shop » pour la desk (sauf si l'horaire du jour dit autre chose)
         refresh(); break;
       }
       case 'pushInfo': toast('Notifications déjà activées'); break;
@@ -3609,7 +3629,7 @@ document.addEventListener('click', async e => {
         refresh(); break;
       }
       case 'deskPick': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v;
-        if (deskDriver && deskOff(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});   // remis en service par la desk
+        if (deskDriver && !onShift(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});   // ajouté / remis en service par la desk
         render(); break;
       case 'rmMode': rmMode = !rmMode; render(); break;
       case 'drvOff': {
@@ -3656,7 +3676,7 @@ document.addEventListener('click', async e => {
       case 'lotSendTo': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; render(); break;   // on choisit, on n'envoie pas encore
       case 'lotConfirm':   // « Valider » : là, la tournée part
         if (!deskDriver) { toast('Choisis d\'abord un livreur'); break; }
-        lotPick = false; rmMode = false; if (deskOff(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});
+        lotPick = false; rmMode = false; if (!onShift(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});
       // falls through
       case 'tourGo': {
         const who = deskDriver; if (!who) { toast("Tu n'as pas sélectionné de livreur"); break; }
