@@ -101,6 +101,8 @@
   .tshop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; font-size: 14px; }
   .tshop span { color: var(--mute); margin-right: 4px; }
   .tshop b { background: var(--soft); border-radius: 999px; padding: 5px 11px; font-weight: 600; }
+  .tshop b.soon { background: none; border: 1px dashed var(--field-line); padding: 4px 10px; }
+  .tshop b.soon i { font-style: normal; font-weight: 400; color: var(--mute); margin-left: 4px; }
   .card.team .top { align-items: center; }
   .card.team.first { border: 1.5px solid var(--blue); }
   .rank { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 12px; background: var(--soft); color: var(--txt); font-weight: 800;
@@ -1064,17 +1066,28 @@ const shiftName = () => new Date(shiftStart()).getHours() === RESET_MIDI ? 'soir
 let planToday = [], planDay = '';
 const localDay = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const planActive = () => planDay === localDay() && planToday.length > 0;
+// Nom Shyfter ↔ nom dans l'app : sans accents ni majuscules ; « Sébastien de Gras… » (coupé) = début du nom
+const nomKey = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const planIs = (p, nom) => { const a = nomKey(p.nom).replace(/(\.\.\.|…)$/, '').trim(), b = nomKey(nom); return /(\.\.\.|…)$/.test(p.nom) ? b.startsWith(a) : a === b; };
+const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
 function planNow(nom) {
   if (!planActive()) return false;
-  const n = new Date(), now = n.getHours() * 60 + n.getMinutes();
-  return planToday.some(p => { const d = hm2min(p.debut); let f = hm2min(p.fin); if (f <= d) f += 1440; return p.nom === nom && d <= now && now < f; });
+  const now = nowMin();
+  return planToday.some(p => { const d = hm2min(p.debut); let f = hm2min(p.fin); if (f <= d) f += 1440; return planIs(p, nom) && d <= now && now < f; });
+}
+function planSoon() {   // livreurs prévus plus tard dans ce service (avant la remise à zéro de 15 h / 23 h)
+  if (!planActive()) return [];
+  const now = nowMin(), end = (now < RESET_MIDI * 60 ? RESET_MIDI : RESET_SOIR) * 60;
+  return planToday.filter(p => { const d = hm2min(p.debut); return d > now && d < end; })
+    .sort((a, b) => String(a.debut).localeCompare(String(b.debut)))
+    .map(p => ({ nom: (staff.find(x => x.role === 'livreur' && planIs(p, x.nom)) || p).nom, h: String(p.debut).slice(0, 5) }));
 }
 async function loadPlanning() {
   const day = localDay();
   try { const r = await api('planning?select=nom,debut,fin&jour=eq.' + day); if (Array.isArray(r)) { planToday = r; planDay = day; requestRender(); } } catch (e) {}
 }
 const svcOpen = rec => !!(rec && rec.service_at && Date.parse(rec.service_at) >= shiftStart());   // mis en service (app ouverte sans horaire, ou par la desk)
-const onShift = rec => svcOpen(rec) || (!!rec && planNow(rec.nom) && !deskOff(rec));
+const onShift = rec => svcOpen(rec) || (!!rec && rec.role === 'livreur' && planNow(rec.nom) && !deskOff(rec));
 try { localStorage.removeItem('v2_off'); } catch (e) {}   // bouton de fin de service retiré : le service se gère tout seul (remise à zéro à 15 h et 23 h)
 const offThisShift = () => false;
 // La desk peut retirer un livreur affiché « en service » qui ne travaille pas (il a juste ouvert l'app) : off_at.
@@ -1871,10 +1884,13 @@ function driverTiles() {
   const all = staff.filter(x => x.role === 'livreur').map(x => x.nom);
   const working = n => onShift(staffRec(n)) || isReturning(staffRec(n)) || rows.some(r => r.livreur === n && r.statut === 'attribuee') || n === deskDriver;
   const L = all.filter(working), others = all.filter(n => !working(n)).sort();
-  const extra = deskShowAll && others.length ? `<div class="dhint" style="margin-top:12px">Pas connectés ce ${shiftName()} :</div>
-    <div class="dgrid">${others.map(n => `<button class="dtile off" data-a="deskPick" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>pas connecté</small></button>`).join('')}</div>` : '';
+  const plan = planActive(), soon = planSoon().filter(p => !L.includes(p.nom));
+  const soonOf = n => (soon.find(p => p.nom === n) || {}).h;
+  const extra = deskShowAll && others.length ? `<div class="dhint" style="margin-top:12px">${plan ? 'Pas prévus' : 'Pas connectés'} ce ${shiftName()} :</div>
+    <div class="dgrid">${others.map(n => `<button class="dtile off" data-a="deskPick" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${soonOf(n) ? 'arrive à ' + soonOf(n) : plan ? 'pas prévu' : 'pas connecté'}</small></button>`).join('')}</div>` : '';
+  const arrive = soonChips(L);
   const more = others.length ? `<button class="dmore" data-a="deskAll">${deskShowAll ? 'Masquer les autres' : 'Autres livreurs (' + others.length + ')'}</button>` : '';
-  if (!L.length) return `<div class="muted">Aucun livreur connecté pour ce service. Ils apparaissent ici dès qu'ils ouvrent Sushi Drive.</div>${more}${extra}`;
+  if (!L.length) return `<div class="muted">${plan ? 'Aucun livreur prévu en ce moment.' : 'Aucun livreur connecté pour ce service. Ils apparaissent ici dès qu\'ils ouvrent Sushi Drive.'}</div>${arrive}${more}${extra}`;
   const label = dn;
   const info = n => {
     const rec = staffRec(n), cur = currentTour(n);
@@ -1886,7 +1902,7 @@ function driverTiles() {
   };
   // disponibles d'abord, puis ceux qui rentrent (le plus proche en premier), puis ceux en route
   const list = L.map(n => ({ n, ...info(n) })).sort((a, b) => a.k - b.k || String(a.t).localeCompare(String(b.t)) || a.n.localeCompare(b.n));
-  return `<div class="dgrid">${list.map(x => rmTile(x.n, `<button class="dtile ${x.c} ${deskDriver === x.n ? 'sel' : ''}" data-a="deskPick" data-v="${esc(x.n)}"><b>${esc(label(x.n))}</b><small>${esc(x.txt)}</small></button>`)).join('')}</div>${rmBtn(L)}${more}${extra}`;
+  return `<div class="dgrid">${list.map(x => rmTile(x.n, `<button class="dtile ${x.c} ${deskDriver === x.n ? 'sel' : ''}" data-a="deskPick" data-v="${esc(x.n)}"><b>${esc(label(x.n))}</b><small>${esc(x.txt)}</small></button>`)).join('')}</div>${arrive}${rmBtn(L)}${more}${extra}`;
 }
 const ICON_UP = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', ICON_DN = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // tournées encore ouvertes d'un livreur (pas encore clôturées), où la desk peut rajouter un sac
@@ -2861,6 +2877,9 @@ const agoLabel = t => { const m = Math.round((Date.now() - Date.parse(t)) / 6000
 const TILDE = '<svg class="tilde" viewBox="0 0 12 6" aria-label="environ"><path d="M1 4.2C2.4 1.4 4.2 1.2 6 3s3.6 1.6 5-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 // « Au shop » : appui long sur un prénom -> le retirer du service (il s'est connecté mais ne travaille pas aujourd'hui)
 const shopChips = noms => `<div class="tshop" data-key="team-shop"><span>Au shop</span>${noms.map(n => `<b class="shopChip" data-nom="${esc(n)}">${esc(dn(n))}</b>`).join('')}</div>`;
+// « Arrivent » : livreurs de l'horaire qui commencent plus tard dans ce service
+const soonChips = (skip = []) => { const L = planSoon().filter(p => !skip.includes(p.nom));
+  return L.length ? `<div class="tshop" data-key="team-soon"><span>Arrivent</span>${L.map(p => `<b class="soon">${esc(dn(p.nom))}<i>${p.h}</i></b>`).join('')}</div>` : ''; };
 function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   const names = [...new Set(rows.filter(r => r.livreur && (r.statut === 'attribuee' || r.statut === 'livree')).map(r => r.livreur)
     .concat(staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)))];
@@ -2888,6 +2907,7 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   }).join('') + `</div>`;
   else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
   if (atShop.length) h += shopChips(atShopNoms);
+  h += soonChips(names.concat(atShopNoms));
   return { h, list, atShop, atShopNoms };
 }
 function renderTeam() {   // onglet Livreurs : tout le détail des tournées, dans l'ordre de retour au shop
@@ -2896,6 +2916,7 @@ function renderTeam() {   // onglet Livreurs : tout le détail des tournées, da
   $('count').textContent = `${list.length} en tournée · ${atShop.length} au shop`;
   let h = tourCards(list.map(d => d.n));
   if (atShop.length) h += shopChips(atShopNoms);
+  h += soonChips(list.map(d => d.n).concat(atShopNoms));
   $('list').innerHTML = h;
   $('sendHost').innerHTML = '';
 }
