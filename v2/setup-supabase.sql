@@ -226,3 +226,6 @@ grant execute on function public.admin_presence(text) to anon;
 -- RPC public.planning_sync(p_days jsonb) : chaque jour reçu remplace l'horaire de ce jour ; seuls nom + heures des shifts
 -- « Livraison » (ou, poste inconnu, des personnes qui ont un compte livreur) sont gardés. public.nom_key = nom sans accents/majuscules.
 -- app_settings.shyfter_at / shyfter_n : dernière synchro (affichée dans Admin > Réglages). Migration « planning_sync_shyfter ».
+
+-- planning_sync v2 : ne garde que les shifts de 15 min à 12 h (les congés / indispos Shyfter arrivent en 00:00-23:59).
+-- Script Shyfter 1.1 : ignore aussi congés / maladie / indisponibilités et, si Shyfter donne le poste, tout ce qui n'est pas « Livraison ».

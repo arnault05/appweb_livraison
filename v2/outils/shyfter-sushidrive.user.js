@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         Shyfter → Sushi Drive
 // @namespace    sushidrive
-// @version      1.0
+// @version      1.1
+// @downloadURL  https://arnault05.github.io/appweb_livraison/v2/outils/shyfter-sushidrive.user.js
+// @updateURL    https://arnault05.github.io/appweb_livraison/v2/outils/shyfter-sushidrive.user.js
 // @description  Envoie l'horaire des livreurs de Shyfter vers Sushi Drive (toutes les 10 min tant que l'onglet est ouvert). Lecture seule : rien n'est modifié dans Shyfter.
 // @match        https://v3-app.shyfter.co/*
 // @inject-into  page
@@ -93,6 +95,18 @@
     }
     return found.length ? found.some(n => /livr/i.test(n)) : null;
   }
+  // Congé, maladie, indisponibilité, repos… : Shyfter les met aussi dans les « shifts », ce n'est pas du travail
+  const OFF = /absen|day_?off|leave|cong[eé]|holiday|vacation|sick|malad|unavail|indispo|hr_?code|repos|time_?off|r[eé]cup/i;
+  const TYPEK = /^(type|kind|nature|shift_?type|shyft_?type|category)$/i;
+  const empty = v => v == null || v === false || v === 0 || v === '' || (Array.isArray(v) && !v.length) || (isObj(v) && !Object.keys(v).length);
+  function isOff(s) {
+    for (const [k, v] of Object.entries(s)) {
+      if (empty(v)) continue;
+      if (OFF.test(k)) return true;
+      if (TYPEK.test(k) && OFF.test(typeof v === 'string' ? v : nameOf(v) || '')) return true;
+    }
+    return false;
+  }
   const gone = s => s.deleted || s.is_deleted || s.deleted_at || s.cancelled || /delet|cancel|annul/i.test(String(s.status || ''));
 
   // ---------- Écoute des réponses de la page ----------
@@ -153,12 +167,13 @@
   let planT = 0, lastSig = '', lastAt = 0, busy = false;
   const plan = () => { clearTimeout(planT); planT = setTimeout(sync, 2500); };
   function build() {
-    const days = {}; let raw = 0, ok = 0, livrT = 0, livrF = 0, skippedWeeks = 0;
+    const days = {}; let raw = 0, ok = 0, livrT = 0, livrF = 0, off = 0, skippedWeeks = 0;
     for (const [url, w] of Object.entries(weeks)) {
       if (Date.now() - w.at > 25 * 60000) continue;   // lue il y a longtemps (semaine plus rafraîchie) : pas renvoyée
       const parsed = [];
       for (const s of w.shifts) {
         if (gone(s)) continue; raw++;
+        if (isOff(s)) { off++; continue; }
         const t = times(s), nom = person(s); if (!t || !nom) continue;
         const l = livr(s); parsed.push({ jour: t.start.day, nom, debut: t.start.hm, fin: t.end.hm, livr: l });
       }
@@ -171,11 +186,12 @@
       let span = ds.length ? Math.round((Date.parse(ds[ds.length - 1]) - Date.parse(ds[0])) / 864e5) : -1;
       const list = span >= 0 && span <= 21 ? Array.from({ length: span + 1 }, (_, i) => addDays(ds[0], i)) : [...new Set(parsed.map(p => p.jour))];
       list.forEach(d => { days[d] = days[d] || []; });
-      parsed.filter(p => p.livr !== false && days[p.jour]).forEach(p => days[p.jour].push({ nom: p.nom, debut: p.debut, fin: p.fin, livr: p.livr }));
+      // si Shyfter dit le poste des vrais shifts (Livraison), ce qui n'a pas de poste (indispo, congé…) est ignoré
+      parsed.filter(p => (yes ? p.livr === true : p.livr !== false) && days[p.jour]).forEach(p => days[p.jour].push({ nom: p.nom, debut: p.debut, fin: p.fin, livr: p.livr }));
     }
     const today = ymd(new Date());
     Object.keys(days).forEach(d => { if (d < addDays(today, -1) || d > addDays(today, 35)) delete days[d]; });
-    return { days, raw, ok, livrT, livrF, skippedWeeks };
+    return { days, raw, ok, livrT, livrF, off, skippedWeeks };
   }
   async function sync(force) {
     if (busy) return; busy = true;
@@ -209,9 +225,20 @@
     if (typeof v === 'string') return isDate(v) ? v : /livr/i.test(v) ? 'texte « livr… »' : 'texte(' + v.length + ')';
     return typeof v;
   }
+  // Les différentes sortes de « shifts » reçues (clés remplies, heures, poste, gardé ou non) : sans nom ni texte libre
+  function variants() {
+    const v = {};
+    Object.values(weeks).forEach(w => w.shifts.forEach(s => {
+      const keys = Object.keys(s).filter(k => !empty(s[k])).sort().join(','), e = v[keys] = v[keys] || { n: 0, exemples: [], forme: shape(s, 0), valeurs: {} };
+      e.n++;
+      Object.entries(s).forEach(([k, x]) => { if (/type|kind|status|state|nature|categor|source/i.test(k) && typeof x === 'string' && x.length <= 25) e.valeurs[k] = x; });
+      if (e.exemples.length < 4) { const t = times(s); e.exemples.push((t ? t.start.hm + '-' + t.end.hm : '?') + ' livr=' + livr(s) + (isOff(s) ? ' conge' : '') + (gone(s) ? ' supprime' : '')); }
+    }));
+    return Object.values(v).sort((a, b) => b.n - a.n).slice(0, 12);
+  }
   async function copyReport() {
     const b = build();
-    const rep = JSON.stringify({ script: '1.0', reponses: report, lu: { shifts: b.raw, compris: b.ok, livraison: b.livrT, autre_poste: b.livrF, semaines_ignorees: b.skippedWeeks }, requete_modele: tpl ? tpl.url.replace(/([?&][^=]*(token|key|auth)[^=]*=)[^&]+/gi, '$1…') : null }, null, 1);
+    const rep = JSON.stringify({ script: '1.1', reponses: report, lu: { shifts: b.raw, compris: b.ok, livraison: b.livrT, autre_poste: b.livrF, conges_indispos: b.off, semaines_ignorees: b.skippedWeeks }, variantes: variants(), requete_modele: tpl ? tpl.url.replace(/([?&][^=]*(token|key|auth)[^=]*=)[^&]+/gi, '$1…') : null }, null, 1);
     try { await navigator.clipboard.writeText(rep); show('rapport copié : colle-le à Claude'); } catch (e) { console.log(rep); show('rapport dans la console (F12)'); }
   }
 
@@ -233,5 +260,5 @@
   }
   document.addEventListener('DOMContentLoaded', () => show('en attente de l\'horaire…'));
   setInterval(() => { if (!replay()) sync(); }, EVERY);   // la relecture déclenche l'envoi (si l'horaire a changé, ou toutes les 10 min)
-  LOG('script 1.0 chargé');
+  LOG('script 1.1 chargé');
 })();
