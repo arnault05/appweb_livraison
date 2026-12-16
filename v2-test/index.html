@@ -2526,6 +2526,10 @@ function renderAdminSettings() {
       <label>Alerte après combien de minutes sans envoi du Mac</label><input id="sSilence" type="number" inputmode="numeric" min="3" max="60" value="${s.geoloc_silence_min}">
       <div class="muted" style="margin-top:6px;font-size:13px">En dehors de ces plages, aucune alerte : le Mac peut être éteint.</div></div>
     <button class="primary" style="margin-top:14px;min-height:52px" data-a="setSave">Enregistrer les réglages</button>
+    <h2>Horaire Shyfter</h2><div class="card" data-key="set-shyfter">
+      ${s.shyfter_at ? `<div><b>${(m => m < 2 ? 'Synchronisé à l\'instant' : m < 60 ? 'Synchronisé il y a ' + m + ' min' : 'Dernière synchro ' + new Date(s.shyfter_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + hhmm(s.shyfter_at))(Math.round((Date.now() - Date.parse(s.shyfter_at)) / 60000))}</b> · ${+s.shyfter_n || 0} shift${+s.shyfter_n > 1 ? 's' : ''} livreur à venir</div>
+      <div class="muted" style="margin-top:6px;font-size:13px">Mis à jour toutes les 10 min tant que Shyfter est ouvert sur le Mac (script « Shyfter → Sushi Drive »).${Date.now() - Date.parse(s.shyfter_at) > 3 * 3600000 ? ' <b style="color:var(--warn)">Plus de synchro depuis 3 h : vérifie que l\'onglet Shyfter est ouvert.</b>' : ''}</div>`
+      : '<div class="muted">Pas encore connecté. Installe le script « Shyfter → Sushi Drive » sur le Mac où Shyfter reste ouvert.</div>'}</div>
     <h2>Estimations de retour</h2><div class="card" data-key="set-eta">
       <div><b>Trajet × ${String((+s.eta_k || 1).toFixed(2)).replace('.', ',')}</b> · <b>${String(+s.eta_stop || STOP_MIN).replace('.', ',')} min</b> par commande à livrer</div>
       <div class="muted" style="margin-top:6px;font-size:13px">${+s.eta_n >= 15 ? 'Calé sur ' + s.eta_n + ' retours mesurés (3 dernières semaines).' : 'Valeurs de départ : ' + (+s.eta_n || 0) + ' retour' + (+s.eta_n > 1 ? 's' : '') + ' mesuré' + (+s.eta_n > 1 ? 's' : '') + ' pour l\'instant, calage dès 15.'} Recalculé chaque nuit à partir des arrivées au shop vues par le GPS des livreurs.</div></div>

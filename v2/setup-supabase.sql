@@ -221,3 +221,8 @@ grant execute on function public.admin_presence(text) to anon;
 -- public.eta_log (livreur, osrm_min, stops, actual_min : AUCUNE donnée client, effacé après 60 jours), rempli par l'app à chaque
 -- arrivée au shop vue en direct par le GPS (RPC eta_log_add) ; cron « eta_calibrate » 04:10 : médianes des 21 derniers jours
 -- (dès 15 mesures), bornées (facteur 0,7–1,5 ; 1–8 min par arrêt).
+
+-- Horaire Shyfter automatique (script v2/outils/shyfter-sushidrive.user.js, onglet Shyfter ouvert sur le Mac, comme GeoLoc).
+-- RPC public.planning_sync(p_days jsonb) : chaque jour reçu remplace l'horaire de ce jour ; seuls nom + heures des shifts
+-- « Livraison » (ou, poste inconnu, des personnes qui ont un compte livreur) sont gardés. public.nom_key = nom sans accents/majuscules.
+-- app_settings.shyfter_at / shyfter_n : dernière synchro (affichée dans Admin > Réglages). Migration « planning_sync_shyfter ».
