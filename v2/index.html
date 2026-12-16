@@ -672,7 +672,7 @@
   </div>
   <div class="card">
     <div class="name">Code d'équipe</div>
-    <div class="muted">Colle le code reçu de l'équipe (une seule fois sur ce téléphone).</div>
+    <div class="muted">Colle le code ou le lien d'installation reçu de l'équipe (une seule fois sur cet appareil).</div>
     <input id="codeInput" style="margin:10px 0" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code d'équipe">
     <button class="primary red" id="codeSave">Valider</button>
   </div>
@@ -3909,7 +3909,18 @@ $('adminEnter').onclick = async () => {
 };
 
 // ================= Code d'équipe & connexion =================
-$('codeSave').onclick = () => { const v = $('codeInput').value.trim(); if (v) { localStorage.setItem(CODE_KEY, v); start(); } };
+// accepte le code seul OU le lien d'installation entier ; vérifié tout de suite (un mauvais code ne renvoie aucun nom)
+$('codeSave').onclick = async () => {
+  let v = $('codeInput').value.trim(); const m = v.match(/code=([^&#\s]+)/); if (m) v = m[1];
+  try { v = decodeURIComponent(v); } catch (e) {}
+  v = v.trim(); if (!v) return;
+  localStorage.setItem(CODE_KEY, v);
+  try {
+    const t = await apiRaw('staff?select=nom&limit=1');
+    if (Array.isArray(t) && !t.length) { localStorage.removeItem(CODE_KEY); return toast("Code d'équipe incorrect"); }
+  } catch (e) { /* pas de réseau : on garde le code, il sera vérifié à l'ouverture */ }
+  $('codeInput').value = ''; banner(''); start();
+};
 
 let pickedName = '';
 function fillNames(selected) {
@@ -3921,8 +3932,13 @@ $('nameBtn').onclick = () => openPicker($('nameBtn'), namesFor(loginRole), picke
 async function openLogin() {
   show('vLogin');
   document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('on', b.dataset.role === loginRole));
-  try { staff = await api(STAFF_Q); banner(''); }
+  let got = null;
+  try { got = staff = await api(STAFF_Q); banner(''); }
   catch (e) { banner("Impossible de charger les noms. Vérifie le réseau ou le code d'équipe."); }
+  if (Array.isArray(got) && !got.length) {   // aucun nom = code d'équipe faux (ou ancien) sur cet appareil
+    localStorage.removeItem(CODE_KEY); show('vCode');
+    return banner("Code d'équipe incorrect sur cet appareil : colle le lien d'installation ou le bon code.");
+  }
   fillNames();
 }
 document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => {
