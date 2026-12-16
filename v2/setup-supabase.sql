@@ -208,3 +208,6 @@ begin
 end $$;
 revoke all on function public.admin_presence(text) from public;
 grant execute on function public.admin_presence(text) to anon;
+
+-- Ville tapée par le client avec un caractère parasite (« $Wavre ») : public.clean_ville garde de la 1re à la dernière lettre ;
+-- geoloc_sync l'applique à chaque commande reçue. Migration « geoloc_ville_nettoyee ».
