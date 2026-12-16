@@ -1295,7 +1295,9 @@ async function computeMinutes() {
   const u = `https://router.project-osrm.org/route/v1/driving/${pos.coords.longitude},${pos.coords.latitude};${shop.lon},${shop.lat}?overview=false`;
   const j = await (await fetch(u)).json();
   if (!j.routes || !j.routes[0]) throw new Error('route');
-  return Math.max(1, Math.round(j.routes[0].duration * 1.2 / 60) + 1);   // +20 % + 1 min de marge (pas de trafic en direct)
+  const osrm = j.routes[0].duration / 60;
+  etaSnap(osrm, 0, distM({ lat: pos.coords.latitude, lon: pos.coords.longitude }, shop));
+  return Math.max(1, Math.round(osrm * etaK()));   // trajet OSRM × facteur calé sur les vrais retours (app_settings.eta_k)
 }
 // ---- Coordonnées des adresses (Nominatim, 1 requête à la fois) ----
 let geoQueue = Promise.resolve();
@@ -1322,7 +1324,33 @@ async function ensureCoords(r) {   // calcule et enregistre lat/lon d'une livrai
 }
 
 // ---- Heure de retour estimée pendant la tournée (calculée sur le téléphone du livreur) ----
-const STOP_MIN = 3;          // minutes passées à chaque remise de commande
+const STOP_MIN = 3;          // minutes passées à chaque remise de commande (valeur de départ ; ensuite app_settings.eta_stop)
+// Estimations calées sur les vrais retours : le serveur recalcule chaque nuit (eta_calibrate) le facteur trajet (× OSRM)
+// et les minutes par arrêt à partir des arrivées au shop détectées par GPS. Avant : +20 % + 1 min -> retours ~3 min en avance.
+const etaK = () => { const k = +(appSettings && appSettings.eta_k); return k > 0 ? k : 1; };
+const etaStop = () => { const v = +(appSettings && appSettings.eta_stop); return v > 0 ? v : STOP_MIN; };
+// Journal local (sur le téléphone) des estimations de la tournée en cours : à l'arrivée au shop, on envoie
+// « OSRM disait X min avec N arrêts, il a fallu Y min » (aucune donnée client). Pas d'estimation prise au shop (attente avant départ).
+const SNAP_KEY = 'v2_eta_snap';
+function etaSnap(osrm, stops, dShop) {
+  if (dShop <= 400) { localStorage.removeItem(SNAP_KEY); return; }   // vu au shop : ce qui précède appartient à un trajet fini
+  if (!(osrm > 0)) return;
+  const now = Date.now(); let j = JSON.parse(localStorage.getItem(SNAP_KEY) || '[]').filter(x => now - x.at < 150 * 60000);
+  if (j.length && stops > j[j.length - 1].stops) j = [];   // plus d'arrêts qu'avant = nouvelle tournée
+  const last = j[j.length - 1];
+  if (last && now - last.at < 3 * 60000 && last.stops === stops) return;   // au plus 1 toutes les 3 min (sauf livraison faite)
+  j.push({ at: now, osrm: Math.round(osrm * 10) / 10, stops }); if (j.length > 25) j = j.slice(-25);
+  localStorage.setItem(SNAP_KEY, JSON.stringify(j));
+}
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); });
+function sendEtaLog(live) {   // live = arrivée vue en direct par le GPS (app ouverte, ou fermée moins de 90 s)
+  const j = JSON.parse(localStorage.getItem(SNAP_KEY) || '[]'); localStorage.removeItem(SNAP_KEY);
+  if (!live || !j.length || !me) return;
+  const now = Date.now(), items = j.map(x => ({ osrm_min: x.osrm, stops: x.stops, actual_min: Math.round((now - x.at) / 6000) / 10 }))
+    .filter(x => x.actual_min >= 0.5 && x.actual_min <= 150);
+  if (items.length) api('rpc/eta_log_add', { method: 'POST', body: { p_nom: me.nom, p_items: items } }).catch(() => {});
+}
 let estAt = 0, estBusy = false;
 async function updateEstimate(force) {
   if (!me || me.role !== 'livreur' || estBusy) return;
@@ -1340,7 +1368,9 @@ async function updateEstimate(force) {
     const pts = [[pos.coords.longitude, pos.coords.latitude], ...stops.map(r => [r.lon, r.lat]), [shop.lon, shop.lat]];
     const j = await (await fetch('https://router.project-osrm.org/route/v1/driving/' + pts.map(p => p.join(',')).join(';') + '?overview=false')).json();
     if (!j.routes || !j.routes[0]) throw new Error('route');
-    const min = Math.round(j.routes[0].duration * 1.2 / 60) + todo.length * STOP_MIN + 1;   // +20 % de marge, + 3 min par sac
+    const osrm = j.routes[0].duration / 60;
+    etaSnap(osrm, todo.length, distM({ lat: pos.coords.latitude, lon: pos.coords.longitude }, shop));
+    const min = Math.max(1, Math.round(osrm * etaK() + todo.length * etaStop()));   // trajet × facteur calé + minutes par arrêt (calées aussi)
     const f = { est_eta: new Date(Date.now() + min * 60000).toISOString(), est_at: new Date().toISOString() };
     const old = staffRec(me.nom);   // on n'envoie que si l'heure bouge d'au moins 1 min (ou si l'ancienne estimation n'est plus valable)
     if (old && hasEstimate(old) && Math.abs(Date.parse(f.est_eta) - Date.parse(old.est_eta)) < 60000 && Date.now() - Date.parse(old.est_at) < 20 * 60000) { estBusy = false; return; }
@@ -1409,7 +1439,7 @@ const distM = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a
 const getPos = (maxAge = 20000) => new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
   p => { geoOk(); res({ lat: p.coords.latitude, lon: p.coords.longitude }); }, e => { geoFail(e); rej(e); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: maxAge }));
 async function markArrived(auto) {
-  localStorage.removeItem(RET_PENDING_KEY);
+  localStorage.removeItem(RET_PENDING_KEY); if (!auto) localStorage.removeItem(SNAP_KEY);
   const clear = { retour_eta: null, retour_min: null, retour_at: null };
   await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: clear });
   Object.assign(staffRec(me.nom) || {}, clear); localStorage.removeItem(DEMI_KEY); render(); window.scrollTo(0, 0);
@@ -1425,7 +1455,8 @@ function doneToClear() {
   return mine.filter(r => r.statut === 'livree' && !mine.some(x => x.statut === 'attribuee' && (x.tournee || 0) === (r.tournee || 0)));
 }
 const wantsArrival = () => !!(me && me.role === 'livreur') && (isReturning(staffRec(me.nom)) || doneToClear().length > 0);
-async function arriveNow() {
+async function arriveNow(live) {
+  sendEtaLog(live);
   const done = doneToClear();
   for (const r of done) await patch(r.id, { statut: 'archivee' });
   if (isReturning(staffRec(me.nom))) await markArrived(true);
@@ -1442,7 +1473,7 @@ async function checkArrival(force) {
     const pos = await getPos();
     const here = JSON.parse(localStorage.getItem(SHOP_HERE_KEY) || 'null');
     const near = [here, await shopCoords().catch(() => null)].some(s => s && distM(pos, s) <= ARRIVE_M);
-    if (near && wantsArrival()) await arriveNow();
+    if (near && wantsArrival()) await arriveNow(!force || (hiddenAt && Date.now() - hiddenAt < 90000));
   } catch (e) { /* position refusée ou indisponible : le livreur peut toucher « Déjà au shop ? » */ }
   arriveBusy = false;
 }
@@ -1468,7 +1499,7 @@ function syncArrivalWatch() {
     const pos = { lat: p.coords.latitude, lon: p.coords.longitude };
     if (arriveTargets.some(s => distM(pos, s) <= ARRIVE_M)) {
       arriveBusy = true;
-      arriveNow().catch(() => {}).finally(() => { arriveBusy = false; syncArrivalWatch(); });
+      arriveNow(true).catch(() => {}).finally(() => { arriveBusy = false; syncArrivalWatch(); });
     }
   }, e => geoFail(e), { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
 }
@@ -2495,6 +2526,9 @@ function renderAdminSettings() {
       <label>Alerte après combien de minutes sans envoi du Mac</label><input id="sSilence" type="number" inputmode="numeric" min="3" max="60" value="${s.geoloc_silence_min}">
       <div class="muted" style="margin-top:6px;font-size:13px">En dehors de ces plages, aucune alerte : le Mac peut être éteint.</div></div>
     <button class="primary" style="margin-top:14px;min-height:52px" data-a="setSave">Enregistrer les réglages</button>
+    <h2>Estimations de retour</h2><div class="card" data-key="set-eta">
+      <div><b>Trajet × ${String((+s.eta_k || 1).toFixed(2)).replace('.', ',')}</b> · <b>${String(+s.eta_stop || STOP_MIN).replace('.', ',')} min</b> par commande à livrer</div>
+      <div class="muted" style="margin-top:6px;font-size:13px">${+s.eta_n >= 15 ? 'Calé sur ' + s.eta_n + ' retours mesurés (3 dernières semaines).' : 'Valeurs de départ : ' + (+s.eta_n || 0) + ' retour' + (+s.eta_n > 1 ? 's' : '') + ' mesuré' + (+s.eta_n > 1 ? 's' : '') + ' pour l\'instant, calage dès 15.'} Recalculé chaque nuit à partir des arrivées au shop vues par le GPS des livreurs.</div></div>
     <h2>Données</h2><div class="card" data-key="set-data">
       <div class="muted">Efface toutes les livraisons et les heures de retour (par exemple après des tests). Les profils et les stats sont gardés.</div>
       <div class="small" style="grid-template-columns:1fr"><button style="color:var(--warn)" data-a="aReset">Effacer toutes les livraisons</button></div></div>
@@ -2931,7 +2965,7 @@ function deskFallback(n, inTour) {
     const pts = [from, ...stops, [shop.lon, shop.lat]];
     const j = await (await fetch('https://router.project-osrm.org/route/v1/driving/' + pts.map(p => p.join(',')).join(';') + '?overview=false')).json();
     if (!j.routes || !j.routes[0]) throw new Error('route');
-    const min = Math.round(j.routes[0].duration * 1.2 / 60) + todo.length * STOP_MIN + 1;   // mêmes règles que l'estimation du livreur
+    const min = Math.max(1, Math.round(j.routes[0].duration / 60 * etaK() + todo.length * etaStop()));   // mêmes règles que l'estimation du livreur
     fbEta[key] = { eta: t0 + min * 60000, t0 }; requestRender();
   })().catch(() => { fbEta[key] = { fail: Date.now() }; });
   return null;

@@ -215,3 +215,9 @@ grant execute on function public.admin_presence(text) to anon;
 -- Livreur qui prend lui-même une tournée préparée par la desk (« Tournées prêtes ») : RPC public.take_lot(p_lot, p_nom, p_tour, p_base),
 -- atomique (un seul livreur l'obtient, les autres reçoivent 0) ; les commandes sans numéro repartent dans « à attribuer ».
 -- Migration « livreur_prend_tournee_prete ».
+
+-- Estimations de retour calées sur les vrais retours. Migration « estimations_calees_sur_vrais_retours » :
+-- app_settings.eta_k (facteur × trajet OSRM, départ 1.0 au lieu de +20 % +1 min), eta_stop (min par commande à livrer, départ 3), eta_n ;
+-- public.eta_log (livreur, osrm_min, stops, actual_min : AUCUNE donnée client, effacé après 60 jours), rempli par l'app à chaque
+-- arrivée au shop vue en direct par le GPS (RPC eta_log_add) ; cron « eta_calibrate » 04:10 : médianes des 21 derniers jours
+-- (dès 15 mesures), bornées (facteur 0,7–1,5 ; 1–8 min par arrêt).
