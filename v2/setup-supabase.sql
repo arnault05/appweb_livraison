@@ -211,3 +211,7 @@ grant execute on function public.admin_presence(text) to anon;
 
 -- Ville tapée par le client avec un caractère parasite (« $Wavre ») : public.clean_ville garde de la 1re à la dernière lettre ;
 -- geoloc_sync l'applique à chaque commande reçue. Migration « geoloc_ville_nettoyee ».
+
+-- Livreur qui prend lui-même une tournée préparée par la desk (« Tournées prêtes ») : RPC public.take_lot(p_lot, p_nom, p_tour, p_base),
+-- atomique (un seul livreur l'obtient, les autres reçoivent 0) ; les commandes sans numéro repartent dans « à attribuer ».
+-- Migration « livreur_prend_tournee_prete ».

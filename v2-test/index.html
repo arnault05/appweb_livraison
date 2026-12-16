@@ -879,7 +879,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Math.random().toString(36).slice(2, 10);
 // Plus de bulles noires pour confirmer (« Tournée envoyée », « Enregistré »…) : l'écran change déjà.
 // On n'affiche que ce qui demande une action : erreurs, champ manquant, autorisation, lien copié.
-const TOAST_KEEP = /impossible|erreur|incorrect|invalide|indisponible|interrompu|existe déjà|vide|choisis|sélectionné|tape le|écris|prénom et nom|aucune|copié|bloquée|introuvable|réessaie|autorise|réglages enregistrés|alertes activées|test envoyé|aucun téléphone/i;
+const TOAST_KEEP = /impossible|erreur|trop tard|déjà prise|incorrect|invalide|indisponible|interrompu|existe déjà|vide|choisis|sélectionné|tape le|écris|prénom et nom|aucune|copié|bloquée|introuvable|réessaie|autorise|réglages enregistrés|alertes activées|test envoyé|aucun téléphone/i;
 function toast(msg) { if (!TOAST_KEEP.test(String(msg || ''))) return; const t = $('toast'); t.textContent = msg; t.classList.toggle('long', msg.length > 34); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), msg.length > 34 ? 1600 + msg.length * 45 : 1600); }
 function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.style.display = msg ? 'block' : 'none'; }
 function show(view) {
@@ -1811,10 +1811,32 @@ function renderDriver() {
   if (drvSheet) $('sendHost').innerHTML = drvMenuSheet(todo);   // hors de la liste : sinon le menu se cache sous la barre d'onglets
 }
 
+// ---- Livreur : tournées préparées par la desk (« tournées prêtes ») qu'il peut prendre d'un coup ----
+// 1er toucher = « Toucher encore pour confirmer » (pas de prise par erreur) ; seules les commandes numérotées partent,
+// dans l'ordre de la desk ; les autres repartent dans « à attribuer ». Côté serveur : take_lot (un seul livreur l'obtient).
+let drvLotAsk = null, drvLotAskT = 0;
+function drvLots() {
+  const lots = lotsOf(rows.filter(r => r.statut === 'a_attribuer'))
+    .map(l => ({ n: l.n, items: l.items.filter(r => r.sac != null).sort((a, b) => a.sac - b.sac) })).filter(l => l.items.length);
+  if (!lots.length) return '';
+  const q = quickTarget(me.nom);
+  return `<h2>Tournées prêtes · ${lots.length}</h2>` + lots.map(l => {
+    const ask = drvLotAsk === l.n, villes = [...new Set(l.items.map(r => villeCourte(r.ville)).filter(Boolean))].join(', ');
+    return `<div class="card tourSum drvLot"><div class="muted">Préparée par la desk${villes ? ' · ' + esc(villes) : ''}</div>
+      <div class="tourNums">${l.items.map((r, i) => `<span><i>${i + 1}</i>${esc(numOf(r))}</span>`).join('')}</div>
+      <button class="${ask ? 'primary' : 'ghost'}" style="margin-top:12px" data-a="drvLotTake" data-v="${l.n}">${ask ? 'Toucher encore pour confirmer'
+        : 'Prendre cette tournée' + (q.ajout ? ' · ajout à ta tournée ' + q.tour : '')}</button></div>`;
+  }).join('');
+}
+const villeCourte = v => { const s = String(v || '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ''; };
+
 // ---- Livreur : commandes à attribuer, qu'il peut prendre lui-même ----
-// (celles rangées par la desk dans une « tournée en attente » restent à la desk)
+// (celles rangées par la desk dans une « tournée en attente » se prennent en bloc, au-dessus : drvLots)
 let drvPick = [];
 function drvPool() {
+  return drvLots() + drvPoolLoose();
+}
+function drvPoolLoose() {
   const pool = rows.filter(r => r.statut === 'a_attribuer' && r.lot == null)
     .sort((a, b) => (a.heure_prevue || '99:99').localeCompare(b.heure_prevue || '99:99') || String(a.created_at).localeCompare(String(b.created_at)));
   drvPick = drvPick.filter(id => pool.some(r => r.id === id));
@@ -3713,6 +3735,20 @@ document.addEventListener('click', async e => {
         const ok = ids.length - lost.length;
         toast((ok ? plural(ok, 'commande') + ' ajoutée' + (ok > 1 ? 's' : '') + ' à ta tournée ' + q.tour : 'Rien pris') + (lost.length ? ' · déjà prise : ' + lost.join(', ') : ''));
         refresh(); break;
+      }
+      case 'drvLotTake': {   // prendre une tournée prête (2 touchers)
+        const n = +b.dataset.v;
+        if (drvLotAsk !== n) { drvLotAsk = n; clearTimeout(drvLotAskT); drvLotAskT = setTimeout(() => { drvLotAsk = null; requestRender(); }, 5000); render(); break; }
+        drvLotAsk = null; clearTimeout(drvLotAskT);
+        const q = quickTarget(me.nom), base = q.ajout ? nextSac(me.nom, q.tour) - 1 : 0;
+        b.disabled = true; b.textContent = 'Envoi…';
+        let got = 0;
+        try { got = await api('rpc/take_lot', { method: 'POST', body: { p_lot: n, p_nom: me.nom, p_tour: q.tour, p_base: base } }); }
+        catch (e) { toast('Erreur réseau, réessaie'); render(); break; }
+        await refresh().catch(() => {});
+        if (got > 0) { markService(); updateEstimate(true); toast(plural(got, 'commande') + (q.ajout ? ' ajoutée' + (got > 1 ? 's' : '') + ' à ta tournée ' : ' · tournée ') + q.tour); }
+        else toast('Trop tard : cette tournée vient d\'être prise par un autre livreur');
+        render(); break;
       }
       case 'deskPick': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v;
         if (deskDriver && !onShift(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});   // ajouté / remis en service par la desk
