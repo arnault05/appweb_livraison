@@ -229,3 +229,7 @@ grant execute on function public.admin_presence(text) to anon;
 
 -- planning_sync v2 : ne garde que les shifts de 15 min à 12 h (les congés / indispos Shyfter arrivent en 00:00-23:59).
 -- Script Shyfter 1.1 : ignore aussi congés / maladie / indisponibilités et, si Shyfter donne le poste, tout ce qui n'est pas « Livraison ».
+
+-- planning_sync v3 : garde « mauvais shop ». Si au moins 4 personnes sont reçues et que plus de la moitié n'ont pas de compte
+-- Sushi Drive (staff), l'envoi est refusé ('autre shop') : c'est sans doute l'horaire de Waterloo (le compte Shyfter voit les 2 shops).
+-- Script Shyfter 1.2 : lit aussi les « departments » de Shyfter et n'envoie rien quand la page ou le shift est d'un autre shop que Wavre.

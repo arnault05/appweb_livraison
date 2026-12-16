@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Shyfter → Sushi Drive
 // @namespace    sushidrive
-// @version      1.1
+// @version      1.2
 // @downloadURL  https://arnault05.github.io/appweb_livraison/v2/outils/shyfter-sushidrive.user.js
 // @updateURL    https://arnault05.github.io/appweb_livraison/v2/outils/shyfter-sushidrive.user.js
 // @description  Envoie l'horaire des livreurs de Shyfter vers Sushi Drive (toutes les 10 min tant que l'onglet est ouvert). Lecture seule : rien n'est modifié dans Shyfter.
@@ -17,10 +17,10 @@
   const SUPABASE = 'https://leqxkzbbnmgbvsehwxax.supabase.co';
   const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlcXhremJibm1nYnZzZWh3eGF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMjY2NDQsImV4cCI6MjExMTYwMjY0NH0.l0tbnGSgR9H3I33MtTRu3-HOiN-T3CnPpEgnPlqxoWY'; // clé publique
   const KEY = 'sushidrive_team_code', EVERY = 10 * 60000;
-  const API = /\/(shifts|users|skills|sections|user-categories)(\/|\?|$)/;
+  const API = /\/(shifts|users|skills|sections|user-categories|departments)(\/|\?|$)/;
 
   // ---------- Ce que la page Shyfter charge déjà (on écoute, on ne demande rien de plus) ----------
-  const names = { users: {}, skills: {}, sections: {}, 'user-categories': {} };   // id -> nom
+  const names = { users: {}, skills: {}, sections: {}, 'user-categories': {}, departments: {} };   // id -> nom
   const weeks = {};          // url des shifts -> { at, shifts }
   let tpl = null;            // dernière requête « shifts » faite par la page (pour la refaire toutes les 10 min)
   const report = {};         // forme des réponses (sans contenu), pour dépanner
@@ -110,13 +110,27 @@
   const gone = s => s.deleted || s.is_deleted || s.deleted_at || s.cancelled || /delet|cancel|annul/i.test(String(s.status || ''));
 
   // ---------- Écoute des réponses de la page ----------
-  function handle(url, text, own) {
+  // ---------- Bon shop ? Le compte de Loïc voit Wavre ET Waterloo : on n'envoie que Wavre ----------
+  const shopName = v => isObj(v) ? nameOf(v) || names.departments[idOf(v)] || null : v == null ? null : names.departments[v] || (typeof v === 'string' && isNaN(v) ? v : null);
+  // false = autre shop (Waterloo…), true = Wavre, null = on ne sait pas (le serveur vérifie alors les noms)
+  const isWavre = n => !n ? null : /wavre/i.test(n) ? true : /waterloo/i.test(n) || Object.values(names.departments).some(x => /wavre/i.test(x)) ? false : null;
+  function reqShop(url, h) {   // le shop demandé par la page (paramètre ou en-tête « department »)
+    let v = null;
+    try { new URL(url, location.href).searchParams.forEach((x, k) => { if (/depart|shop/i.test(k) && v == null) v = x; }); } catch (e) {}
+    Object.entries(h || {}).forEach(([k, x]) => { if (/depart|shop/i.test(k) && v == null) v = x; });
+    return v;
+  }
+  function shiftShop(s) {
+    for (const [k, v] of Object.entries(s)) if (/depart|shop|establishment/i.test(k) && !/user|employee/i.test(k) && !empty(v)) { const n = shopName(v); if (n) return n; }
+    return null;
+  }
+  function handle(url, text, own, h) {
     let path; try { path = new URL(url, location.href).pathname; } catch (e) { return; }
     const m = path.match(API); if (!m) return;
     let j; try { j = JSON.parse(text); } catch (e) { return; }
     const kind = m[1], list = listOf(j);
     report[path] = shape(list[0] || j, 0);
-    if (kind === 'shifts') { weeks[url] = { at: Date.now(), shifts: list }; plan(); }
+    if (kind === 'shifts') { weeks[url] = { at: Date.now(), shifts: list, shop: reqShop(url, h) }; plan(); }
     else { list.forEach(o => { const id = idOf(o), n = nameOf(o); if (id != null && n) names[kind][id] = n; }); if (Object.keys(weeks).length) plan(); }
   }
   const open = XMLHttpRequest.prototype.open, setH = XMLHttpRequest.prototype.setRequestHeader, send = XMLHttpRequest.prototype.send;
@@ -126,7 +140,7 @@
     const r = this.__sd;
     if (r) {
       if (!this.__sdOwn && r.method === 'GET' && /\/shifts(\?|$)/.test(r.url.split('#')[0])) tpl = { url: r.url, h: r.h, wc: this.withCredentials };
-      this.addEventListener('load', () => { if (this.status < 300 && (this.responseType === '' || this.responseType === 'text')) handle(r.url, this.responseText, this.__sdOwn); });
+      this.addEventListener('load', () => { if (this.status < 300 && (this.responseType === '' || this.responseType === 'text')) handle(r.url, this.responseText, this.__sdOwn, r.h); });
     }
     return send.apply(this, arguments);
   };
@@ -135,7 +149,7 @@
     return f0.apply(this, arguments).then(res => {
       try {
         const u = typeof input === 'string' ? input : input.url;
-        if (res.ok && API.test(new URL(u, location.href).pathname)) res.clone().text().then(t => handle(u, t)).catch(() => {});
+        if (res.ok && API.test(new URL(u, location.href).pathname)) res.clone().text().then(t => handle(u, t, false, (() => { const o = {}; try { new Headers((init && init.headers) || (typeof input !== 'string' && input.headers) || {}).forEach((v, k) => { o[k] = v; }); } catch (e) {} return o; })())).catch(() => {});
       } catch (e) {}
       return res;
     });
@@ -159,7 +173,7 @@
     open.call(x, 'GET', url); x.__sd = { method: 'GET', url, h: {} };
     Object.entries(tpl.h || {}).forEach(([k, v]) => { try { setH.call(x, k, v); } catch (e) {} });
     x.withCredentials = !!tpl.wc;
-    x.addEventListener('load', () => { if (x.status < 300) handle(url, x.responseText, true); else show('Shyfter refuse la lecture (' + x.status + ') : recharge la page', false); });
+    x.addEventListener('load', () => { if (x.status < 300) handle(url, x.responseText, true, tpl.h); else show('Shyfter refuse la lecture (' + x.status + ') : recharge la page', false); });
     send.call(x);
   }
 
@@ -167,13 +181,15 @@
   let planT = 0, lastSig = '', lastAt = 0, busy = false;
   const plan = () => { clearTimeout(planT); planT = setTimeout(sync, 2500); };
   function build() {
-    const days = {}; let raw = 0, ok = 0, livrT = 0, livrF = 0, off = 0, skippedWeeks = 0;
+    const days = {}; let raw = 0, ok = 0, livrT = 0, livrF = 0, off = 0, otherShop = 0, skippedWeeks = 0;
     for (const [url, w] of Object.entries(weeks)) {
       if (Date.now() - w.at > 25 * 60000) continue;   // lue il y a longtemps (semaine plus rafraîchie) : pas renvoyée
+      if (isWavre(shopName(w.shop)) === false) { otherShop += w.shifts.length; continue; }   // la page affiche Waterloo
       const parsed = [];
       for (const s of w.shifts) {
         if (gone(s)) continue; raw++;
         if (isOff(s)) { off++; continue; }
+        if (isWavre(shiftShop(s)) === false) { otherShop++; continue; }
         const t = times(s), nom = person(s); if (!t || !nom) continue;
         const l = livr(s); parsed.push({ jour: t.start.day, nom, debut: t.start.hm, fin: t.end.hm, livr: l });
       }
@@ -191,7 +207,7 @@
     }
     const today = ymd(new Date());
     Object.keys(days).forEach(d => { if (d < addDays(today, -1) || d > addDays(today, 35)) delete days[d]; });
-    return { days, raw, ok, livrT, livrF, off, skippedWeeks };
+    return { days, raw, ok, livrT, livrF, off, otherShop, skippedWeeks };
   }
   async function sync(force) {
     if (busy) return; busy = true;
@@ -201,13 +217,14 @@
       if (!code) return show('code d\'équipe manquant (double-clic)', false);
       const b = build();
       if (b.raw && !b.ok) return show('format Shyfter non reconnu : Maj+clic ici et envoie le rapport à Claude', false);
+      if (!Object.keys(b.days).length && b.otherShop) return show('Shyfter affiche un autre shop (Waterloo ?) : rien envoyé, choisis Wavre', false);
       if (!Object.keys(b.days).length) return show(b.skippedWeeks ? 'aucun livreur sur la vue affichée (filtre ?) : rien envoyé' : 'ouvre l\'onglet Horaires', !b.skippedWeeks);
       const sig = JSON.stringify(b.days);
       if (!force && sig === lastSig && Date.now() - lastAt < EVERY) return show(okMsg(b));
       const res = await f0(SUPABASE + '/rest/v1/rpc/planning_sync', { method: 'POST',
         headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'Content-Type': 'application/json', 'x-team-code': code },
         body: JSON.stringify({ p_days: b.days }) });
-      if (!res.ok) { const t = await res.text(); throw new Error(/code equipe/.test(t) ? 'code d\'équipe refusé : double-clic ici pour le corriger' : 'erreur ' + res.status); }
+      if (!res.ok) { const t = await res.text(); throw new Error(/code equipe/.test(t) ? 'code d\'équipe refusé : double-clic ici pour le corriger' : /autre shop/.test(t) ? 'horaire d\'un autre shop (Waterloo ?) : choisis Wavre dans Shyfter' : 'erreur ' + res.status); }
       lastSig = sig; lastAt = Date.now(); LOG('envoyé', b); show(okMsg(b));
     } catch (e) { console.warn('[Sushi Drive · Shyfter]', e); show('pas envoyé (' + (e.message || e) + ')', false); }
     finally { busy = false; }
@@ -238,7 +255,7 @@
   }
   async function copyReport() {
     const b = build();
-    const rep = JSON.stringify({ script: '1.1', reponses: report, lu: { shifts: b.raw, compris: b.ok, livraison: b.livrT, autre_poste: b.livrF, conges_indispos: b.off, semaines_ignorees: b.skippedWeeks }, variantes: variants(), requete_modele: tpl ? tpl.url.replace(/([?&][^=]*(token|key|auth)[^=]*=)[^&]+/gi, '$1…') : null }, null, 1);
+    const rep = JSON.stringify({ script: '1.2', reponses: report, shops: Object.values(names.departments), lu: { shifts: b.raw, compris: b.ok, livraison: b.livrT, autre_poste: b.livrF, conges_indispos: b.off, semaines_ignorees: b.skippedWeeks, autre_shop: b.otherShop }, variantes: variants(), requete_modele: tpl ? tpl.url.replace(/([?&][^=]*(token|key|auth)[^=]*=)[^&]+/gi, '$1…') : null }, null, 1);
     try { await navigator.clipboard.writeText(rep); show('rapport copié : colle-le à Claude'); } catch (e) { console.log(rep); show('rapport dans la console (F12)'); }
   }
 
@@ -260,5 +277,5 @@
   }
   document.addEventListener('DOMContentLoaded', () => show('en attente de l\'horaire…'));
   setInterval(() => { if (!replay()) sync(); }, EVERY);   // la relecture déclenche l'envoi (si l'horaire a changé, ou toutes les 10 min)
-  LOG('script 1.1 chargé');
+  LOG('script 1.2 chargé');
 })();
