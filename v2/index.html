@@ -3431,17 +3431,14 @@ function renderHoraire() {
   const t0 = localDay(); if (!hDay || hDay < t0) hDay = t0;
   const days = []; for (let i = 0; i < 14; i++) { const d = new Date(); d.setDate(d.getDate() + i); days.push(localDay(d)); }
   const has = new Set(planAll.map(p => p.jour));
+  const work = new Set(me.role === 'admin' ? has : planAll.filter(p => planIs(p, me.nom)).map(p => p.jour));   // point vert sous la date = tu travailles ce jour-là (admin : il y a un horaire)
   const lbl = (d, i) => i === 0 ? 'Auj.' : i === 1 ? 'Dem.' : new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short' }).replace('.', '');
-  let h = `<div class="hDays pscroll" data-key="h-days">${days.map((d, i) => `<button class="hDay ${d === hDay ? 'on' : ''}" data-a="hDay" data-v="${d}"><small>${lbl(d, i)}</small><b>${+d.slice(8)}</b><i class="${has.has(d) ? '' : 'none'}"></i></button>`).join('')}</div>`;
+  let h = `<div class="hDays pscroll" data-key="h-days">${days.map((d, i) => `<button class="hDay ${d === hDay ? 'on' : ''}" data-a="hDay" data-v="${d}"><small>${lbl(d, i)}</small><b>${+d.slice(8)}</b><i class="${work.has(d) ? '' : 'none'}"></i></button>`).join('')}</div>`;
   const list = planAll.filter(p => p.jour === hDay);
   const mine = me.role === 'admin' ? [] : list.filter(p => planIs(p, me.nom));
   const withMe = p => mine.some(m => m !== p && overlap(m, p)) && !planIs(p, me.nom);
-  if (mine.length) {
-    const mates = [...new Map(list.filter(withMe).map(p => [nomKey(p.nom), p])).values()];
-    h += `<div class="card hMine" data-key="h-mine"><span class="eyebrow">Ton shift</span>
-      <div class="hMineT">${mine.map(m => hm5(m.debut) + ' – ' + hm5(m.fin)).join(' · ')}</div>
-      <div class="muted">${mates.length ? [['livreur', 'livreur'], ['desk', 'desk']].map(([r, w]) => { const n = mates.filter(p => (p.role === 'desk') === (r === 'desk')).length; return n ? plural(n, w) : ''; }).filter(Boolean).join(' et ') + ' en même temps que toi' : 'Personne d\'autre sur ton créneau pour l\'instant'}</div></div>`;
-  }
+  if (mine.length) h += `<div class="card hMine" data-key="h-mine"><span class="eyebrow">Ton shift</span>
+      <div class="hMineT">${mine.map(m => hm5(m.debut) + ' – ' + hm5(m.fin)).join(' · ')}</div></div>`;
   if (!list.length) h += `<div class="card" data-key="h-empty"><div class="muted">${has.size ? 'Pas d\'horaire pour ce jour (fermé, ou pas encore dans Shyfter).' : 'Pas encore d\'horaire reçu de Shyfter.'}</div></div>`;
   const part = (title, rowsP) => !rowsP.length ? '' : `<h2>${title}</h2><div class="card hList" data-key="h-${title}">${rowsP.map(p => {
       const me_ = me.role !== 'admin' && planIs(p, me.nom);
