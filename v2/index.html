@@ -283,7 +283,11 @@
     background: var(--card); border: 1.5px solid var(--field-line); color: var(--mute); display: flex; align-items: center; justify-content: center; }
   .dx:active { color: var(--warn); border-color: var(--warn); }
   .tilde { width: .6em; height: .32em; vertical-align: middle; margin: -.1em 3px 0 0; }
-  .dmore { margin-top: 8px; background: none; color: var(--blue); font-size: 14px; font-weight: 600; padding: 4px 0; min-height: 0; }
+  .dmore { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 12px; min-height: 48px; padding: 10px 14px;
+    border-radius: 14px; background: var(--blue-l); border: 1.5px solid var(--blue); color: var(--blue-d); font-size: 15px; font-weight: 700; }
+  .dmore::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
+  .dmore.open::after { transform: translateY(2px) rotate(-135deg); }
+  .dmore:active { transform: scale(.98); }
   .moveBtn { width: 100%; margin-top: 12px; min-height: 46px; font-weight: 600; color: var(--blue); }
   .dord .orow { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
   .chk { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--field-line); display: grid; place-items: center; font: 800 17px var(--mono); color: #fff; }
@@ -1102,7 +1106,7 @@ function rmTile(n, html) {
   if (rmAsk === n) return `<button class="dtile rm" data-a="drvOff" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>Retirer ?</small></button>`;
   return `<div class="dwrap">${html}<button class="dx" data-a="rmAsk" data-v="${esc(n)}" aria-label="Retirer ${esc(dn(n))} : ne travaille pas"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`;
 }
-const rmBtn = names => names.some(removable) ? `<div class="dhint" style="font-size:13px">Un livreur ne travaille pas ? Touche la croix sur sa case.</div>` : '';
+const rmBtn = () => '';   // la croix sur la case suffit (plus de phrase d'aide)
 async function setService(nom, on) {
   const f = { service_at: on ? new Date().toISOString() : null };
   if (on) f.off_at = null;
@@ -1944,7 +1948,7 @@ function driverTiles() {
   const extra = deskShowAll && others.length ? `<div class="dhint" style="margin-top:12px">${plan ? 'Pas prévus' : 'Pas connectés'} ce ${shiftName()} :</div>
     <div class="dgrid">${others.map(n => `<button class="dtile off" data-a="deskPick" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${soonOf(n) ? 'arrive à ' + soonOf(n) : plan ? 'pas prévu' : 'pas connecté'}</small></button>`).join('')}</div>` : '';
   const arrive = soonChips(L);
-  const more = others.length ? `<button class="dmore" data-a="deskAll">${deskShowAll ? 'Masquer les autres' : 'Autres livreurs (' + others.length + ')'}</button>` : '';
+  const more = others.length ? `<button class="dmore${deskShowAll ? ' open' : ''}" data-a="deskAll">${deskShowAll ? 'Masquer les autres' : 'Autres livreurs (' + others.length + ')'}</button>` : '';
   if (!L.length) return `<div class="muted">${plan ? 'Aucun livreur prévu en ce moment.' : 'Aucun livreur connecté pour ce service. Ils apparaissent ici dès qu\'ils ouvrent Sushi Drive.'}</div>${arrive}${more}${extra}`;
   const label = dn;
   const info = n => {
@@ -2062,7 +2066,7 @@ function renderDeskDriver(pool) {   // étape 2 : choisir le livreur
   let h = `<button class="ghost" style="min-height:40px" data-a="deskBack">‹ Modifier la sélection</button>
     <div class="card tourSum"><div class="muted">Ordre de livraison</div><div class="tourNums">${items.map((r, i) => `<span><i>${i + 1}</i>${esc(numOf(r))}</span>`).join('')}</div></div>
     <h2>Livreur</h2><div class="dgrid">${on.map(n => rmTile(n, tile(n))).join('') || '<div class="muted">Aucun livreur connecté.</div>'}</div>
-    ${rmBtn(on)}${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
+    ${rmBtn(on)}${off.length ? `<button class="dmore${deskAllDrivers ? ' open' : ''}" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
     <button class="primary" style="margin-top:22px;min-height:60px" data-a="tourGo" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Départ · ' + esc(dn(deskDriver)) : 'Choisis un livreur'}</button>`;
   $('list').innerHTML = h;
 }
@@ -2175,7 +2179,7 @@ function lotPickPanel(l) {   // les livreurs (ceux qui ont ouvert l'app ce servi
   return `<div class="lotPick ${anim}" data-key="lot-pick"><div class="lotPickIn">
     <div class="lotPickT">Envoyer à</div>
     <div class="dgrid">${on.map((n, i) => rmTile(n, tile(n)).replace(/^<(button|div) class="/, `<$1 style="--i:${i}" class="`)).join('') || '<div class="muted">Aucun livreur n\'a ouvert l\'app ce service.</div>'}</div>
-    ${rmBtn(on)}${off.length ? `<button class="dmore" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
+    ${rmBtn(on)}${off.length ? `<button class="dmore${deskAllDrivers ? ' open' : ''}" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
     <div class="lotGo"><button class="ghost" data-a="lotPickClose">Retour</button>
       <button class="primary" data-a="lotConfirm" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Envoyer à ' + esc(dn(deskDriver)) : 'Envoyer'}</button></div>
   </div></div>`;
