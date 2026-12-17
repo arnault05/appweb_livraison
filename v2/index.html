@@ -3440,7 +3440,7 @@ function renderHoraire() {
     const mates = [...new Map(list.filter(withMe).map(p => [nomKey(p.nom), p])).values()];
     h += `<div class="card hMine" data-key="h-mine"><span class="eyebrow">Ton shift</span>
       <div class="hMineT">${mine.map(m => hm5(m.debut) + ' – ' + hm5(m.fin)).join(' · ')}</div>
-      <div class="muted">${mates.length ? 'Avec toi (point vert) : ' + mates.map(p => esc(planLabel(p)) + (p.role === 'desk' ? ' (desk)' : '')).join(', ') : 'Personne d\'autre sur ton créneau pour l\'instant'}</div></div>`;
+      <div class="muted">${mates.length ? [['livreur', 'livreur'], ['desk', 'desk']].map(([r, w]) => { const n = mates.filter(p => (p.role === 'desk') === (r === 'desk')).length; return n ? plural(n, w) : ''; }).filter(Boolean).join(' et ') + ' en même temps que toi' : 'Personne d\'autre sur ton créneau pour l\'instant'}</div></div>`;
   }
   if (!list.length) h += `<div class="card" data-key="h-empty"><div class="muted">${has.size ? 'Pas d\'horaire pour ce jour (fermé, ou pas encore dans Shyfter).' : 'Pas encore d\'horaire reçu de Shyfter.'}</div></div>`;
   const part = (title, rowsP) => !rowsP.length ? '' : `<h2>${title}</h2><div class="card hList" data-key="h-${title}">${rowsP.map(p => {
