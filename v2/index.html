@@ -480,6 +480,21 @@
   .bar .bv { font: 500 11px var(--mono); color: var(--txt); margin-bottom: 3px; white-space: nowrap; }
   .bar small { position: absolute; bottom: -20px; font: 500 10px var(--mono); color: var(--mute); white-space: nowrap; }
   .barTip { margin-top: 28px; font-size: 13px; min-height: 18px; }
+  .dBack { min-height: 40px; padding: 0 16px; background: var(--soft); color: var(--txt); font-weight: 600; font-size: 15px; margin-top: 6px; }
+  .dNav { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 4px; }
+  .dNav button { min-height: 40px; padding: 0 14px; background: var(--card); border: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+  .tipGo { min-height: 32px; padding: 0 12px; margin-left: 6px; background: var(--blue); color: var(--on-blue); font-size: 13px; font-weight: 600; }
+  .shBar { display: flex; gap: 2px; height: 18px; border-radius: 6px; overflow: hidden; }
+  .shBar i { display: block; height: 100%; min-width: 3px; }
+  .shLeg { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 14px; }
+  .shLeg span { display: inline-flex; align-items: center; gap: 6px; }
+  .shLeg span > i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .shLeg em { font-style: normal; color: var(--mute); font-size: 13px; }
+  .tbl tr.tap { cursor: pointer; } .tbl tr.tap:active td { background: var(--soft); }
+  .tbl.nw td { white-space: nowrap; }
+  .tile b em.eu { font-style: normal; white-space: nowrap; } .tile b em.eu i { font-style: normal; font-size: .5em; margin-left: .15em; }
+  .bar i, .bar .bv { flex-shrink: 0; }   /* la plus haute barre garde sa vraie hauteur (l'étiquette passe dans la marge du haut) */
+  .warnBox { background: var(--warn-bg); color: var(--warn); border-radius: 16px; padding: 12px 14px; font-size: 14px; margin-top: 12px; }
   .hbar { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; gap: 10px; align-items: center; padding: 7px 0; }
   .hbar .hl { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hbar .ht { height: 12px; }
@@ -2322,6 +2337,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + ' %' : '–';
 const ADMIN_TABS = ['stats', 'staff', 'alerts', 'settings'];
 
 // ---- Stats ----
+let aDetail = null, aBackTo = '', aCaisseDay = null;
 let aStatsDays = 30, aLog = null, aTours = null, aStatsAt = 0, aStatsBusy = false, aPres = null, aPresAll = false;
 // ---- Connexions (admin seulement) : chaque app signale qu'elle est ouverte, au plus toutes les 2 min (table presence, illisible pour l'équipe)
 let pingAt = 0;
@@ -2357,7 +2373,7 @@ async function loadAdminStats(force) {
   const d = new Date(); d.setDate(d.getDate() - 92);
   try {
     const [log, tours] = await Promise.all([
-      api('stats_log?select=soiree,livreur,tournee,livree_at,ville,paiement,montant&order=livree_at.asc&limit=20000&soiree=gte.' + ymd(d)),
+      api('stats_log?select=soiree,livreur,tournee,livree_at,ville,paiement,montant,canal&order=livree_at.asc&limit=20000&soiree=gte.' + ymd(d)),
       rpc('admin_tour_log', { p_from: ymd(d) }).catch(() => []),
       loadStats(),
       rpc('admin_presence', {}).then(r => { aPres = r || []; }).catch(() => {})]);
@@ -2371,13 +2387,13 @@ function barChart(items, unit) {   // une seule série : couleur de l'app, valeu
   const step = Math.ceil(items.length / 10);   // axe lisible : une étiquette sur deux ou trois quand il y a beaucoup de barres
   return `<div class="bars" style="--n:${items.length}">${items.map((it, i) => {
     const tip = it.tip || `${it.label} : ${fmt1(it.v)} ${unit}`;
-    return `<button class="bar" data-a="barTip" data-v="${esc(tip)}" aria-label="${esc(tip)}"><span class="bv">${i === top || items.length <= 8 ? fmt1(it.v) : ''}</span><i style="height:${Math.max(2, Math.round(it.v / max * 100))}%"></i><small>${i % step === 0 ? esc(it.label) : ''}</small></button>`;
-  }).join('')}</div><div class="barTip muted">Touche une barre pour le détail.</div>`;
+    return `<button class="bar" data-a="barTip" data-v="${esc(tip)}"${it.go ? ` data-go="${esc(it.go)}"` : ''} aria-label="${esc(tip)}"><span class="bv">${i === top || items.length <= 8 ? (it.vt != null ? it.vt : fmt1(it.v)) : ''}</span><i style="height:${Math.max(2, Math.round(it.v / max * 100))}%"></i><small>${i % step === 0 ? esc(it.label) : ''}</small></button>`;
+  }).join('')}</div><div class="barTip muted">${items.some(i => i.go) ? 'Touche une barre pour le chiffre et ouvrir la soirée.' : 'Touche une barre pour le détail.'}</div>`;
 }
 function hBars(items, unit) {
   if (!items.length) return '<div class="muted">Pas encore de données sur cette période.</div>';
   const max = Math.max(1, ...items.map(i => i.v));
-  return items.map(it => `<div class="hbar"><span class="hl">${esc(it.label)}</span><span class="ht"><i style="width:${Math.max(2, Math.round(it.v / max * 100))}%"></i></span><b>${it.v}</b></div>`).join('') + (unit ? `<div class="muted" style="margin-top:6px;font-size:13px">${unit}</div>` : '');
+  return items.map(it => `<div class="hbar"><span class="hl">${esc(it.label)}</span><span class="ht"><i style="width:${Math.max(2, Math.round(it.v / max * 100))}%"></i></span><b>${it.t != null ? esc(it.t) : it.v}</b></div>`).join('') + (unit ? `<div class="muted" style="margin-top:6px;font-size:13px">${unit}</div>` : '');
 }
 const dueAt = t => t.heure_prevue && /^\d{1,2}:\d{2}$/.test(t.heure_prevue) ? new Date(t.soiree + 'T' + t.heure_prevue.padStart(5, '0') + ':00').getTime() : null;
 const LATE_MIN = 10;   // « à l'heure » = livrée au plus 10 min après l'heure prévue
@@ -2395,6 +2411,7 @@ function renderAdminStats() {
   $('hello').textContent = 'Stats'; $('count').textContent = 'Livraisons du shop · ' + aStatsDays + ' derniers jours';
   let h = `<div class="chips">${[7, 30, 90].map(n => `<button data-a="aDays" data-v="${n}" class="${aStatsDays === n ? 'on' : ''}">${n} jours</button>`).join('')}</div>`;
   if (aLog === null) { $('list').innerHTML = h + '<div class="card" data-key="as-load"><div class="loading"><div class="spin"></div><div>Chargement des stats…</div></div></div>'; loadAdminStats(); return; }
+  if (aDetail) { $('list').innerHTML = adminDetailHTML(aDetail, h); return; }
   const now = new Date(), from = new Date(now); from.setDate(from.getDate() - aStatsDays + 1);
   const pfrom = new Date(from); pfrom.setDate(pfrom.getDate() - aStatsDays);
   const F = ymd(from), PF = ymd(pfrom);
@@ -2405,22 +2422,22 @@ function renderAdminStats() {
   const perSoir = a.nbSoirees ? a.livraisons / a.nbSoirees : 0, pPerSoir = p.nbSoirees ? p.livraisons / p.nbSoirees : 0;
   const ca = L.reduce((s, r) => s + (+r.montant || 0), 0);
   h += `<div class="tiles">
-    ${tileH('Livraisons', a.livraisons, delta(a.livraisons, p.livraisons))}
-    ${tileH('Par soirée', a.nbSoirees ? fmt1(perSoir) : '–', delta(perSoir, pPerSoir))}
-    ${tileH('Par tournée', a.tournees ? fmt1(a.livraisons / a.tournees) : '–', 'commandes en moyenne')}
-    ${tileH('À l\'heure', pct(tm.ok, tm.n), tm.n ? `livrées ≤ ${LATE_MIN} min après l'heure prévue` : 'données depuis le 14 déc.')}
-  </div>`;
+    ${tileH('Livraisons', a.livraisons, delta(a.livraisons, p.livraisons), ['aDet', 'livr'])}
+    ${tileH('Par soirée', a.nbSoirees ? fmt1(perSoir) : '–', delta(perSoir, pPerSoir), ['aDet', 'soir'])}
+    ${tileH('Par tournée', a.tournees ? fmt1(a.livraisons / a.tournees) : '–', 'commandes en moyenne', ['aDet', 'tour'])}
+    ${tileH('À l\'heure', pct(tm.ok, tm.n), tm.n ? `livrées ≤ ${LATE_MIN} min après l'heure prévue` : 'données depuis le 14 déc.', ['aDet', 'ponct'])}
+  </div><div class="muted" style="margin-top:8px;font-size:13px">Touche une case pour le détail.</div>`;
   h += `<h2>Rythme</h2><div class="tiles">
-    ${tileH('Attente au shop', fmtDur(tm.wait), 'de l\'arrivée de la commande au départ')}
-    ${tileH('Trajet', fmtDur(tm.ride), 'du départ à la remise au client')}
-    ${tileH('Retard moyen', tm.late ? fmtDur(tm.lateAvg) : '–', tm.late ? plural(tm.late, 'commande') + ' en retard' : 'aucun retard')}
-    ${tileH('Soirées', a.nbSoirees, plural(a.tournees, 'tournée'))}
+    ${tileH('Attente au shop', fmtDur(tm.wait), 'de l\'arrivée de la commande au départ', ['aDet', 'wait'])}
+    ${tileH('Trajet', fmtDur(tm.ride), 'du départ à la remise au client', ['aDet', 'ride'])}
+    ${tileH('Retard moyen', tm.late ? fmtDur(tm.lateAvg) : '–', tm.late ? plural(tm.late, 'commande') + ' en retard' : 'aucun retard', ['aDet', 'ponct'])}
+    ${tileH('Soirées', a.nbSoirees, plural(a.tournees, 'tournée'), ['aDet', 'soir'])}
   </div>`;
   h += presenceCard();
   // livraisons par soirée (7/30 j) ou par semaine (90 j)
   const byDay = {}; S.forEach(r => byDay[r.soiree] = (byDay[r.soiree] || 0) + r.livraisons);
   let series;
-  if (aStatsDays <= 30) series = Object.keys(byDay).sort().map(d => ({ label: new Date(d + 'T12:00').toLocaleDateString('fr-BE', aStatsDays <= 7 ? { weekday: 'short' } : { day: 'numeric' }), v: byDay[d], tip: dayLabel(d) + ' : ' + plural(byDay[d], 'livraison') }));
+  if (aStatsDays <= 30) series = Object.keys(byDay).sort().map(d => ({ label: new Date(d + 'T12:00').toLocaleDateString('fr-BE', aStatsDays <= 7 ? { weekday: 'short' } : { day: 'numeric' }), v: byDay[d], tip: dayLabel(d) + ' : ' + plural(byDay[d], 'livraison'), go: 'day:' + d }));
   else { const wk = {}; Object.keys(byDay).forEach(d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); const k = ymd(x); wk[k] = (wk[k] || 0) + byDay[d]; });
     series = Object.keys(wk).sort().map(k => ({ label: new Date(k + 'T12:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'numeric' }), v: wk[k], tip: 'Semaine du ' + dayLabel(k) + ' : ' + plural(wk[k], 'livraison') })); }
   h += `<h2>${aStatsDays <= 30 ? 'Livraisons par soirée' : 'Livraisons par semaine'}</h2><div class="card" data-key="as-days">${barChart(series, 'livraisons')}</div>`;
@@ -2443,17 +2460,261 @@ function renderAdminStats() {
       || '<tr><td colspan="5" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>`;
   // communes
   const vc = {}; L.forEach(r => { const v = (r.ville || 'Inconnue').trim().toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()); vc[v] = (vc[v] || 0) + 1; });
-  h += `<h2>Communes</h2><div class="card" data-key="as-ville">${hBars(Object.entries(vc).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([l, v]) => ({ label: l, v })), L.length ? 'Livraisons par commune, les 8 premières' : '')}</div>`;
+  h += `<h2>Communes</h2><div class="card" data-key="as-ville">${hBars(Object.entries(vc).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([l, v]) => ({ label: l, v })), L.length ? 'Livraisons par commune, les 8 premières' : '')}</div>
+  <button class="dmore" data-a="aDet" data-v="ville" style="margin-top:10px">Toutes les communes, trajet et retard</button>`;
   // paiements
   const pay = { paye: 0, cb: 0, especes: 0 }; L.forEach(r => { if (pay[r.paiement] !== undefined) pay[r.paiement]++; });
   h += `<h2>Paiements</h2><div class="tiles">
-    ${tileH('Espèces', a.especes ? Math.round(a.especes) + ' €' : '0 €', plural(pay.especes, 'commande'))}
-    ${tileH('Carte', a.cb ? Math.round(a.cb) + ' €' : '0 €', plural(pay.cb, 'commande'))}
-    ${tileH('Payé en ligne', pay.paye, 'commandes')}
-    ${tileH('Montant livré', ca ? Math.round(ca) + ' €' : '–', 'total des commandes livrées')}
+    ${tileH('Espèces', a.especes ? Math.round(a.especes) + ' €' : '0 €', plural(pay.especes, 'commande'), ['aDet', 'pay'])}
+    ${tileH('Carte', a.cb ? Math.round(a.cb) + ' €' : '0 €', plural(pay.cb, 'commande'), ['aDet', 'pay'])}
+    ${tileH('Payé en ligne', pay.paye, 'commandes', ['aDet', 'pay'])}
+    ${tileH('Montant livré', ca ? Math.round(ca) + ' €' : '–', 'total des commandes livrées', ['aDet', 'pay'])}
   </div>
+  <button class="dmore" data-a="aDet" data-v="pay" style="margin-top:10px">Paiements et comptabilité</button>
   <div class="muted" style="margin-top:12px">Aucune donnée client dans ces stats : seulement qui a livré, quand, la commune et le paiement. Ponctualité et attente : journal des tournées, gardé 6 mois.</div>`;
   $('list').innerHTML = h;
+}
+
+// ---- Stats admin : pages de détail (une par case). Aucune donnée client : livreur, heure, commune, paiement, montant. ----
+const eur = n => n == null || !isFinite(n) ? '–' : Math.round(n).toLocaleString('fr-BE') + ' €';
+const eurT = n => n == null || !isFinite(n) ? '–' : `<em class="eu">${Math.round(n).toLocaleString('fr-BE')}<i>€</i></em>`;   // grand chiffre des cases : « € » plus petit, sur une ligne
+const eur2T = n => n == null || !isFinite(n) ? '–' : `<em class="eu">${(Math.round(n * 100) / 100).toFixed(2).replace('.', ',')}<i>€</i></em>`;
+const eur2 = n => n == null || !isFinite(n) ? '–' : (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' €';
+const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const grp = (l, f) => l.reduce((o, r) => { const k = f(r); (o[k] = o[k] || []).push(r); return o; }, {});
+const lateOf = t => { const due = dueAt(t); return due && t.livree_at ? (Date.parse(t.livree_at) - due) / 60000 : null; };
+const waitOf = t => { if (!t.arrivee_at || !t.attribuee_at) return null; const w = (Date.parse(t.attribuee_at) - Date.parse(t.arrivee_at)) / 60000; return w >= 0 && w < 240 ? w : null; };
+const rideOf = t => { if (!t.attribuee_at || !t.livree_at) return null; const r = (Date.parse(t.livree_at) - Date.parse(t.attribuee_at)) / 60000; return r >= 0 && r < 240 ? r : null; };
+const vals = (l, f) => l.map(f).filter(v => v != null);
+const villeN = v => (v || 'Inconnue').trim().toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase());
+const okPct = l => { const v = vals(l, lateOf); return v.length ? Math.round(v.filter(x => x <= LATE_MIN).length / v.length * 100) : null; };
+const PAYS = [['especes', 'Espèces', '#c08a3e'], ['cb', 'Carte', 'var(--blue)'], ['paye', 'En ligne', '#6b7fa8'], ['inconnu', 'Pas indiqué', 'var(--field-line)']];
+const payKey = p => p === 'especes' || p === 'cb' || p === 'paye' ? p : 'inconnu';
+const mnt = r => r.montant != null && r.montant !== '' && isFinite(+r.montant) ? +r.montant : null;
+function payAgg(L) {
+  const o = {}; PAYS.forEach(([k]) => o[k] = { n: 0, eur: 0, nm: 0 });
+  L.forEach(r => { const x = o[payKey(r.paiement)], m = mnt(r); x.n++; if (m != null) { x.eur += m; x.nm++; } });
+  o.tot = { n: L.length, eur: PAYS.reduce((s, [k]) => s + o[k].eur, 0), nm: PAYS.reduce((s, [k]) => s + o[k].nm, 0) };
+  return o;
+}
+function shareBar(parts) {   // barre empilée + légende chiffrée : la couleur n'est jamais la seule info
+  const tot = parts.reduce((s, p) => s + p.v, 0);
+  if (!tot) return '<div class="muted">Pas encore de données sur cette période.</div>';
+  return `<div class="shBar">${parts.filter(p => p.v > 0).map(p => `<i style="width:${p.v / tot * 100}%;background:${p.c}"></i>`).join('')}</div>
+    <div class="shLeg">${parts.map(p => `<span><i style="background:${p.c}"></i>${esc(p.l)} <b>${p.t}</b> <em>${Math.round(p.v / tot * 100)} %</em></span>`).join('')}</div>`;
+}
+const payParts = (pa, by) => PAYS.map(([k, l, c]) => ({ l, c, v: by === 'eur' ? pa[k].eur : pa[k].n, t: by === 'eur' ? eur(pa[k].eur) : String(pa[k].n) }));
+function aPer() {
+  const from = new Date(); from.setDate(from.getDate() - aStatsDays + 1);
+  const pf = new Date(from); pf.setDate(pf.getDate() - aStatsDays);
+  const F = ymd(from), PF = ymd(pf);
+  return { F, S: statsData.filter(r => r.soiree >= F), P: statsData.filter(r => r.soiree >= PF && r.soiree < F),
+    L: aLog.filter(r => r.soiree >= F), PL: aLog.filter(r => r.soiree >= PF && r.soiree < F), T: (aTours || []).filter(t => t.soiree >= F) };
+}
+function tSeries(rows, red, tipFn, vt) {   // par soirée (7/30 j, la barre ouvre la soirée) ou par semaine (90 j) ; red() → valeur ou null
+  const wk = aStatsDays > 30, g = {};
+  rows.forEach(r => { let k = r.soiree; if (wk) { const x = new Date(k + 'T12:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); k = ymd(x); } (g[k] = g[k] || []).push(r); });
+  return Object.keys(g).sort().map(k => { const v = red(g[k]); if (v == null) return null;
+    return { label: new Date(k + 'T12:00').toLocaleDateString('fr-BE', wk ? { day: 'numeric', month: 'numeric' } : aStatsDays <= 7 ? { weekday: 'short' } : { day: 'numeric' }),
+      v, vt: vt ? vt(v) : null, tip: (wk ? 'Semaine du ' : '') + dayLabel(k) + ' : ' + tipFn(v, g[k]), go: wk ? null : 'day:' + k }; }).filter(Boolean);
+}
+function buckets(vs, edges, unit, labels) {   // histogramme : edges [a, b] → « < a », « a–b », « b+ »
+  const n = new Array(edges.length + 1).fill(0);
+  vs.forEach(v => { let i = 0; while (i < edges.length && v >= edges[i]) i++; n[i]++; });
+  return n.map((c, i) => {
+    const full = i === 0 ? 'Moins de ' + edges[0] + ' ' + unit : i === edges.length ? edges[i - 1] + ' ' + unit + ' ou plus' : 'De ' + edges[i - 1] + ' à ' + edges[i] + ' ' + unit;
+    return { label: labels ? labels[i] : i === 0 ? '<' + edges[0] : i === edges.length ? edges[i - 1] + '+' : edges[i - 1] + '–' + edges[i], v: c, tip: (labels && labels.full ? labels.full[i] : full) + ' : ' + c };
+  });
+}
+function byHour(rows, at, red, tipFn, vt) {
+  const g = grp(rows.filter(r => r[at]), r => new Date(r[at]).getHours()), ks = Object.keys(g).map(Number).sort((x, y) => x - y), out = [];
+  if (ks.length) for (let k = ks[0]; k <= ks[ks.length - 1]; k++) { const v = g[k] ? red(g[k]) : null; if (v != null) out.push({ label: k + 'h', v, vt: vt ? vt(v) : null, tip: `${k} h – ${k + 1} h : ` + tipFn(v, g[k] || []) }); }
+  return out;
+}
+const WD7 = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'], wdOf = d => (new Date(d + 'T12:00').getDay() + 6) % 7;
+const card = (title, body, key, note) => `<h2>${title}</h2><div class="card" data-key="${key}">${body}${note ? `<div class="muted" style="margin-top:8px;font-size:13px">${note}</div>` : ''}</div>`;
+const detHead = (title, sub) => `<button class="dBack" data-a="aBack">‹ Retour</button><h2 style="margin-top:12px">${title}</h2>${sub ? `<div class="muted" style="font-size:14px;margin-bottom:4px">${sub}</div>` : ''}`;
+const toursOf = L => Object.values(grp(L, r => r.soiree + '|' + r.livreur + '|' + r.tournee));
+const noTours = '<div class="muted">Pas encore de données : le journal des tournées existe depuis le 14 décembre.</div>';
+
+function adminDetailHTML(k, chips) {
+  if (k.startsWith('day:')) return detDay(k.slice(4));
+  const f = { livr: detLivr, soir: detSoir, tour: detTour, ponct: detPonct, wait: detWait, ride: detRide, ville: detVille, pay: detPay }[k];
+  if (!f) { aDetail = null; return chips; }
+  return f(aPer(), chips);
+}
+function detLivr({ L, PL }, chips) {
+  const midi = L.filter(r => r.livree_at && new Date(r.livree_at).getHours() < 16).length, take = L.filter(r => r.canal === 'takeaway').length;
+  const drv = grp(L, r => r.livreur);
+  let h = detHead('Livraisons', 'Toutes les commandes livrées sur la période') + chips;
+  h += `<div class="tiles">${tileH('Livraisons', L.length, PL.length ? `${PL.length} les ${aStatsDays} j d'avant` : '')}${tileH('Livreurs', Object.keys(drv).length, 'ont livré au moins une fois')}
+    ${tileH('Midi', midi, pct(midi, L.length) + ' des livraisons')}${tileH('Soir', L.length - midi, pct(L.length - midi, L.length) + ' des livraisons')}</div>`;
+  if (take) h += `<div class="muted" style="margin-top:8px;font-size:13px">Dont ${plural(take, 'commande')} takeaway.</div>`;
+  h += card(aStatsDays > 30 ? 'Par semaine' : 'Par soirée', barChart(tSeries(L, l => l.length, v => plural(v, 'livraison')), 'livraisons'), 'ad-l1');
+  h += card('Heures de pointe', barChart(byHour(L, 'livree_at', l => l.length, v => plural(v, 'livraison')), 'livraisons'), 'ad-l2');
+  h += card('Part de chaque livreur', hBars(Object.entries(drv).sort((x, y) => y[1].length - x[1].length).map(([n, l]) => ({ label: dn(n), v: l.length, t: l.length + ' · ' + pct(l.length, L.length) }))), 'ad-l3');
+  const vc = grp(L, r => villeN(r.ville));
+  h += card('Communes', hBars(Object.entries(vc).sort((x, y) => y[1].length - x[1].length).map(([l, x]) => ({ label: l, v: x.length }))), 'ad-l4', 'Toutes les communes livrées sur la période');
+  return h;
+}
+function detSoir({ L }, chips) {
+  const d = grp(L, r => r.soiree), ks = Object.keys(d).sort(), n = ks.map(k => d[k].length);
+  const best = ks.length ? ks.reduce((a, k) => d[k].length > d[a].length ? k : a) : null, low = ks.length ? ks.reduce((a, k) => d[k].length < d[a].length ? k : a) : null;
+  let h = detHead('Soirées', 'Combien de livraisons par soirée (midi compris)') + chips;
+  h += `<div class="tiles">${tileH('Moyenne', ks.length ? fmt1(avg(n)) : '–', 'livraisons par soirée')}${tileH('Médiane', ks.length ? fmt1(median(n)) : '–', 'la moitié des soirées fait moins')}
+    ${tileH('Meilleure', best ? d[best].length : '–', best ? dayLabel(best) : '', best ? ['aDet', 'day:' + best] : null)}${tileH('Plus calme', low ? d[low].length : '–', low ? dayLabel(low) : '', low ? ['aDet', 'day:' + low] : null)}</div>`;
+  h += card('Répartition des soirées', barChart(buckets(n, [10, 20, 30, 40, 50], 'livraisons'), 'soirées'), 'ad-s1', 'Nombre de soirées selon leur nombre de livraisons');
+  const wd = grp(ks, k => wdOf(k));
+  h += card('Moyenne par jour de la semaine', barChart(WD7.map((l, i) => wd[i] ? { label: l, v: avg(wd[i].map(k => d[k].length)), tip: `${l} : ${fmt1(avg(wd[i].map(k => d[k].length)))} livraisons en moyenne (${plural(wd[i].length, 'soirée')})` } : null).filter(Boolean), 'livraisons'), 'ad-s2');
+  h += `<h2>Toutes les soirées</h2><div class="card" data-key="ad-s3" style="overflow-x:auto"><table class="tbl nw"><tr><th>Soirée</th><th class="r">Livr.</th><th class="r">Tourn.</th><th class="r">Livreurs</th><th class="r">Montant</th></tr>
+    ${ks.slice().reverse().map(k => { const l = d[k]; return `<tr class="tap" data-a="aDet" data-v="day:${k}"><td>${dayLabel(k)}</td><td class="r"><b>${l.length}</b></td><td class="r">${toursOf(l).length}</td><td class="r">${new Set(l.map(r => r.livreur)).size}</td><td class="r">${eur(l.reduce((s, r) => s + (mnt(r) || 0), 0))}</td></tr>`; }).join('')
+      || '<tr><td colspan="5" class="muted">Aucune livraison sur cette période.</td></tr>'}</table><div class="muted" style="margin-top:8px;font-size:13px">Touche une soirée pour son détail.</div></div>`;
+  return h;
+}
+function detTour({ L }, chips) {
+  const tr = toursOf(L), sz = tr.map(t => t.length), solo = sz.filter(x => x === 1).length;
+  let h = detHead('Tournées', 'Combien de commandes un livreur emporte par départ') + chips;
+  h += `<div class="tiles">${tileH('Par tournée', tr.length ? fmt1(avg(sz)) : '–', 'commandes en moyenne')}${tileH('Tournées', tr.length, 'sur la période')}
+    ${tileH('Seules', pct(solo, tr.length), plural(solo, 'tournée') + ' à 1 commande')}${tileH('Plus grosse', sz.length ? Math.max(...sz) : '–', 'commandes d\'un coup')}</div>`;
+  h += card('Taille des tournées', barChart(buckets(sz, [2, 3, 4, 5], 'commandes', ['1', '2', '3', '4', '5+']), 'tournées'), 'ad-t1', 'Nombre de tournées selon le nombre de commandes emportées');
+  h += card(aStatsDays > 30 ? 'Moyenne par semaine' : 'Moyenne par soirée', barChart(tSeries(L, l => { const t = toursOf(l); return t.length ? l.length / t.length : null; }, v => fmt1(v) + ' commandes par tournée'), 'commandes'), 'ad-t2');
+  const first = tr.map(t => ({ soiree: t[0].soiree, at: t.map(r => r.livree_at).filter(Boolean).sort()[0], n: t.length })).filter(x => x.at);
+  h += card('Selon l\'heure', barChart(byHour(first, 'at', l => avg(l.map(x => x.n)), v => fmt1(v) + ' commandes par tournée'), 'commandes'), 'ad-t3', 'Heure de la 1re livraison de la tournée');
+  const by = grp(tr, t => t[0].livreur);
+  h += card('Par livreur', hBars(Object.entries(by).map(([n, t]) => ({ label: dn(n), v: avg(t.map(x => x.length)), t: fmt1(avg(t.map(x => x.length))) + ' · ' + plural(t.length, 'tournée') })).sort((x, y) => y.v - x.v)), 'ad-t4', 'Commandes par tournée en moyenne');
+  return h;
+}
+function detPonct({ T }, chips) {
+  const lv = vals(T, lateOf), late = lv.filter(x => x > LATE_MIN), ok = lv.length - late.length;
+  let h = detHead('Ponctualité', `À l'heure = livrée au plus ${LATE_MIN} min après l'heure prévue`) + chips;
+  if (!lv.length) return h + `<div class="card" data-key="ad-p0">${noTours}</div>`;
+  h += `<div class="tiles">${tileH('À l\'heure', pct(ok, lv.length), plural(lv.length, 'commande') + ' avec heure prévue')}${tileH('En retard', late.length, pct(late.length, lv.length) + ' des commandes')}
+    ${tileH('Retard moyen', late.length ? fmtDur(avg(late)) : '–', 'quand il y a retard')}${tileH('Pire retard', late.length ? fmtDur(Math.max(...late)) : '–', '')}</div>`;
+  h += card('Écart avec l\'heure prévue', barChart(buckets(lv, [-10, 0, 10, 20, 30], 'min', Object.assign(['-10', '-10–0', '0–10', '10–20', '20–30', '30+'],
+    { full: ['Plus de 10 min d\'avance', 'Jusqu\'à 10 min d\'avance', 'Retard de 0 à 10 min (à l\'heure)', 'Retard de 10 à 20 min', 'Retard de 20 à 30 min', 'Retard de 30 min ou plus'] })), 'commandes'), 'ad-p1', 'En minutes. Négatif = livrée en avance.');
+  h += card(aStatsDays > 30 ? 'À l\'heure, par semaine' : 'À l\'heure, par soirée', barChart(tSeries(T, okPct, (v, l) => v + ' % à l\'heure (' + plural(vals(l, lateOf).length, 'commande') + ')', v => v + '%'), '%'), 'ad-p2');
+  const due = T.filter(t => dueAt(t)).map(t => Object.assign({}, t, { due_at: new Date(dueAt(t)).toISOString() }));
+  h += card('Selon l\'heure prévue', barChart(byHour(due, 'due_at', okPct, (v, l) => v + ' % à l\'heure (' + plural(l.length, 'commande') + ')', v => v + '%'), '%'), 'ad-p3');
+  const by = grp(T, t => t.livreur);
+  h += card('Par livreur', hBars(Object.entries(by).map(([n, l]) => ({ n, l, p: okPct(l) })).filter(x => x.p != null).sort((x, y) => y.p - x.p).map(x => ({ label: dn(x.n), v: x.p, t: x.p + ' % · ' + vals(x.l, lateOf).length })), '% à l\'heure · nombre de commandes'), 'ad-p4');
+  const vc = grp(T, t => villeN(t.ville));
+  h += card('Par commune', hBars(Object.entries(vc).map(([n, l]) => ({ n, c: vals(l, lateOf).length, p: okPct(l) })).filter(x => x.c >= 3).sort((x, y) => x.p - y.p).slice(0, 10).map(x => ({ label: x.n, v: x.p, t: x.p + ' % · ' + x.c })), '% à l\'heure, les communes les moins ponctuelles d\'abord (3 commandes min.)'), 'ad-p5');
+  const dif = T.filter(t => t.differee);
+  if (dif.length) h += `<div class="muted" style="margin-top:12px;font-size:14px">Commandes différées : ${okPct(dif) != null ? okPct(dif) + ' % à l\'heure' : '–'} (${plural(dif.length, 'commande')}). Les autres : ${okPct(T.filter(t => !t.differee)) ?? '–'} %.</div>`;
+  return h;
+}
+function detWait({ T }, chips) {
+  const ws = vals(T, waitOf), long = ws.filter(x => x > 20).length;
+  let h = detHead('Attente au shop', 'De l\'arrivée de la commande au départ du livreur') + chips;
+  if (!ws.length) return h + `<div class="card" data-key="ad-w0">${noTours}</div>`;
+  h += `<div class="tiles">${tileH('Moyenne', fmtDur(avg(ws)), plural(ws.length, 'commande'))}${tileH('Médiane', fmtDur(median(ws)), 'la moitié attend moins')}
+    ${tileH('Plus de 20 min', long, pct(long, ws.length) + ' des commandes')}${tileH('La plus longue', fmtDur(Math.max(...ws)), '')}</div>`;
+  h += card('Répartition', barChart(buckets(ws, [5, 10, 15, 20, 30, 45], 'min'), 'commandes'), 'ad-w1', 'Minutes d\'attente au shop');
+  h += card(aStatsDays > 30 ? 'Par semaine' : 'Par soirée', barChart(tSeries(T, l => avg(vals(l, waitOf)), v => fmtDur(v) + ' d\'attente en moyenne', v => Math.round(v)), 'min'), 'ad-w2', 'Minutes en moyenne');
+  h += card('Selon l\'heure d\'arrivée', barChart(byHour(T.filter(t => waitOf(t) != null), 'arrivee_at', l => avg(vals(l, waitOf)), (v, l) => fmtDur(v) + ' en moyenne (' + plural(l.length, 'commande') + ')', v => Math.round(v)), 'min'), 'ad-w3');
+  const g = grp(T.filter(t => waitOf(t) != null && t.livreurs_au_shop != null), t => Math.min(3, t.livreurs_au_shop));
+  const it = [0, 1, 2, 3].filter(i => g[i]).map(i => ({ label: i === 3 ? '3+' : String(i), v: avg(vals(g[i], waitOf)), vt: Math.round(avg(vals(g[i], waitOf))), tip: `${i === 3 ? '3 livreurs ou plus' : plural(i, 'livreur')} au shop : ${fmtDur(avg(vals(g[i], waitOf)))} d'attente (${plural(g[i].length, 'commande')})` }));
+  if (it.length) h += card('Selon les livreurs présents', barChart(it, 'min'), 'ad-w4', 'Attente moyenne en minutes, selon le nombre de livreurs au shop à l\'arrivée de la commande');
+  return h;
+}
+function detRide({ T }, chips) {
+  const rs = vals(T, rideOf);
+  let h = detHead('Trajet', 'Du départ du shop à la remise au client (la 2e commande d\'une tournée inclut la 1re)') + chips;
+  if (!rs.length) return h + `<div class="card" data-key="ad-r0">${noTours}</div>`;
+  h += `<div class="tiles">${tileH('Moyenne', fmtDur(avg(rs)), plural(rs.length, 'commande'))}${tileH('Médiane', fmtDur(median(rs)), '')}
+    ${tileH('Plus de 30 min', rs.filter(x => x > 30).length, pct(rs.filter(x => x > 30).length, rs.length) + ' des commandes')}${tileH('Le plus long', fmtDur(Math.max(...rs)), '')}</div>`;
+  h += card('Répartition', barChart(buckets(rs, [10, 15, 20, 30, 45, 60], 'min'), 'commandes'), 'ad-r1', 'Minutes de trajet');
+  h += card(aStatsDays > 30 ? 'Par semaine' : 'Par soirée', barChart(tSeries(T, l => avg(vals(l, rideOf)), v => fmtDur(v) + ' de trajet en moyenne', v => Math.round(v)), 'min'), 'ad-r2', 'Minutes en moyenne');
+  const by = grp(T.filter(t => rideOf(t) != null), t => t.livreur);
+  h += card('Par livreur', hBars(Object.entries(by).filter(([, l]) => l.length >= 3).map(([n, l]) => ({ label: dn(n), v: avg(vals(l, rideOf)), t: fmtDur(avg(vals(l, rideOf))) + ' · ' + l.length })).sort((x, y) => x.v - y.v)), 'ad-r3', 'Trajet moyen · nombre de commandes (3 min.). Dépend aussi des communes livrées.');
+  return h + `<button class="dmore" data-a="aDet" data-v="ville" style="margin-top:12px">Trajet par commune</button>`;
+}
+function detVille({ L, T }, chips) {
+  const vl = grp(L, r => villeN(r.ville)), vt = grp(T, t => villeN(t.ville));
+  const rows = Object.keys(vl).sort((x, y) => vl[y].length - vl[x].length);
+  let h = detHead('Communes', 'Livraisons, trajet, ponctualité et ticket moyen par commune') + chips;
+  h += `<div class="card" data-key="ad-v1" style="overflow-x:auto;margin-top:12px"><table class="tbl"><tr><th>Commune</th><th class="r">Livr.</th><th class="r">Trajet</th><th class="r">À l'h.</th><th class="r">Ticket</th></tr>
+    ${rows.map(v => { const t = vt[v] || [], r = vals(t, rideOf), p = okPct(t), m = vals(vl[v], mnt);
+      return `<tr><td>${esc(v)}</td><td class="r"><b>${vl[v].length}</b></td><td class="r">${r.length ? Math.round(avg(r)) + ' min' : '–'}</td><td class="r">${p != null ? p + ' %' : '–'}</td><td class="r">${m.length ? eur(avg(m)) : '–'}</td></tr>`; }).join('')
+      || '<tr><td colspan="5" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>`;
+  return h + `<div class="muted" style="margin-top:10px;font-size:13px">Trajet et ponctualité : journal des tournées (depuis le 14 déc.). Ticket : montant moyen des commandes.</div>`;
+}
+function caisseHTML() {   // ce que chaque livreur a encaissé sur une soirée
+  const days = [...new Set(aLog.map(r => r.soiree))].sort().reverse().slice(0, 14);
+  if (!days.length) return '<div class="muted">Pas encore de données.</div>';
+  if (!days.includes(aCaisseDay)) aCaisseDay = days[0];
+  const L = aLog.filter(r => r.soiree === aCaisseDay), by = grp(L, r => r.livreur), tot = payAgg(L);
+  const n2 = x => (Math.round(x * 100) / 100).toFixed(2).replace('.', ',');
+  const cell = (x, money) => money ? (x.n ? `${n2(x.eur)}<br><small class="muted">${plural(x.n, 'cmd')}</small>` : '–') : (x.n || '–');
+  let h = `<div class="hDays pscroll" data-key="ad-cd">${days.map(d => `<button class="hDay ${d === aCaisseDay ? 'on' : ''}" data-a="aCaisse" data-v="${d}"><small>${new Date(d + 'T12:00').toLocaleDateString('fr-BE', { weekday: 'short' })}</small><b>${+d.slice(8)}</b><i class="none"></i></button>`).join('')}</div>`;
+  h += `<div style="overflow-x:auto"><table class="tbl nw"><tr><th>Livreur</th><th class="r">Espèces €</th><th class="r">Carte €</th><th class="r">En ligne</th><th class="r">Pas ind. €</th></tr>
+    ${Object.keys(by).sort().map(n => { const p = payAgg(by[n]); return `<tr><td>${esc(dn(n))}</td><td class="r"><b>${cell(p.especes, 1)}</b></td><td class="r">${cell(p.cb, 1)}</td><td class="r">${p.paye.n || '–'}</td><td class="r">${cell(p.inconnu, 1)}</td></tr>`; }).join('')}
+    <tr><td><b>Total</b></td><td class="r"><b>${cell(tot.especes, 1)}</b></td><td class="r"><b>${cell(tot.cb, 1)}</b></td><td class="r"><b>${tot.paye.n || '–'}</b></td><td class="r"><b>${cell(tot.inconnu, 1)}</b></td></tr></table></div>`;
+  return h;
+}
+function detPay({ L, PL }, chips) {
+  const pa = payAgg(L), pp = payAgg(PL), unk = pa.tot.n ? pa.inconnu.n / pa.tot.n : 0, tk = pa.tot.nm ? pa.tot.eur / pa.tot.nm : null;
+  let h = detHead('Paiements et comptabilité', 'Montants des commandes livrées, par type de paiement') + chips;
+  h += `<div class="tiles">${tileH('Chiffre livré', eurT(pa.tot.eur), pp.tot.eur ? eur(pp.tot.eur) + ` les ${aStatsDays} j d'avant` : plural(pa.tot.nm, 'commande') + ' avec montant')}${tileH('Ticket moyen', eur2T(tk), 'par commande')}
+    ${tileH('Espèces', eurT(pa.especes.eur), plural(pa.especes.n, 'commande'))}${tileH('Carte', eurT(pa.cb.eur), plural(pa.cb.n, 'commande'))}
+    ${tileH('En ligne', pa.paye.n, pa.paye.nm ? eur(pa.paye.eur) + ' connus' : 'déjà payées')}${tileH('Pas indiqué', pa.inconnu.n, eur(pa.inconnu.eur))}</div>`;
+  if (unk > .2) h += `<div class="warnBox">${Math.round(unk * 100)} % des commandes n'ont pas de type de paiement : celles qui arrivent par GeoLoc ne le donnent pas. Les montants sont justes, mais pas la répartition espèces / carte. La desk peut le corriger sur la commande.</div>`;
+  h += card('Répartition (nombre de commandes)', shareBar(payParts(pa, 'n')), 'ad-y1');
+  h += card('Répartition (montants)', shareBar(payParts(pa, 'eur')), 'ad-y2');
+  h += card('Caisse des livreurs', caisseHTML(), 'ad-y3', 'Par soirée : montant et nombre de commandes. Espèces = ce que le livreur doit remettre (sans la monnaie qu\'il avait au départ).');
+  h += card(aStatsDays > 30 ? 'Chiffre par semaine' : 'Chiffre par soirée', barChart(tSeries(L, l => l.reduce((s, r) => s + (mnt(r) || 0), 0), (v, l) => eur(v) + ' (' + plural(l.length, 'commande') + ')', v => Math.round(v)), '€'), 'ad-y4', 'En euros');
+  h += card(aStatsDays > 30 ? 'Ticket moyen par semaine' : 'Ticket moyen par soirée', barChart(tSeries(L, l => avg(vals(l, mnt)), v => eur2(v) + ' par commande', v => Math.round(v)), '€'), 'ad-y5', 'En euros');
+  const wd = grp(L.filter(r => mnt(r) != null), r => wdOf(r.soiree));
+  h += card('Ticket moyen par jour', barChart(WD7.map((l, i) => wd[i] ? { label: l, v: avg(wd[i].map(mnt)), vt: Math.round(avg(wd[i].map(mnt))), tip: `${l} : ${eur2(avg(wd[i].map(mnt)))} par commande (${plural(wd[i].length, 'commande')})` } : null).filter(Boolean), '€'), 'ad-y6');
+  h += card('Montant des commandes', barChart(buckets(vals(L, mnt), [20, 30, 40, 50, 70, 100], '€'), 'commandes'), 'ad-y7', 'Nombre de commandes par tranche de montant, en euros');
+  const d = grp(L, r => r.soiree), ks = Object.keys(d).sort().reverse();
+  h += `<h2>Par soirée</h2><div class="card" data-key="ad-y8" style="overflow-x:auto"><table class="tbl nw"><tr><th>Soirée</th><th class="r">Cmd</th><th class="r">Total</th><th class="r">Espèces</th><th class="r">Carte</th><th class="r">En ligne</th></tr>
+    ${ks.map(k => { const p = payAgg(d[k]); return `<tr class="tap" data-a="aDet" data-v="day:${k}"><td>${dayLabel(k)}</td><td class="r">${p.tot.n}</td><td class="r"><b>${eur(p.tot.eur)}</b></td><td class="r">${eur(p.especes.eur)}</td><td class="r">${eur(p.cb.eur)}</td><td class="r">${p.paye.n}</td></tr>`; }).join('')
+      || '<tr><td colspan="6" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>`;
+  const m = grp(aLog, r => r.soiree.slice(0, 7)), mk = Object.keys(m).sort().reverse();
+  h += `<h2>Par mois</h2><div class="card" data-key="ad-y9" style="overflow-x:auto"><table class="tbl nw"><tr><th>Mois</th><th class="r">Cmd</th><th class="r">Total</th><th class="r">Ticket</th><th class="r">Espèces</th><th class="r">Carte</th></tr>
+    ${mk.map(k => { const p = payAgg(m[k]); return `<tr><td>${new Date(k + '-15T12:00').toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' })}</td><td class="r">${p.tot.n}</td><td class="r"><b>${eur(p.tot.eur)}</b></td><td class="r">${p.tot.nm ? eur2(p.tot.eur / p.tot.nm) : '–'}</td><td class="r">${eur(p.especes.eur)}</td><td class="r">${eur(p.cb.eur)}</td></tr>`; }).join('')}</table>
+    <div class="muted" style="margin-top:8px;font-size:13px">Les 3 derniers mois. Le mois le plus ancien peut être incomplet.</div></div>`;
+  h += `<button class="dmore" data-a="aCsv" style="margin-top:14px">Exporter pour la compta (Excel)</button>
+    <div class="muted" style="margin-top:8px;font-size:13px">Un fichier avec une ligne par soirée et par livreur : nombre de commandes et montants par type de paiement, sur la période choisie. Aucune donnée client.</div>`;
+  return h;
+}
+function detDay(d) {
+  const L = aLog.filter(r => r.soiree === d), T = (aTours || []).filter(t => t.soiree === d);
+  const all = [...new Set(aLog.map(r => r.soiree))].sort(), i = all.indexOf(d), prev = all[i - 1], next = all[i + 1];
+  const pa = payAgg(L), tr = toursOf(L), times = L.map(r => r.livree_at).filter(Boolean).sort();
+  let h = detHead('Soirée du ' + new Date(d + 'T12:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }), times.length ? `1re livraison ${hhmm(times[0])} · dernière ${hhmm(times[times.length - 1])}` : '');
+  h += `<div class="dNav">${prev ? `<button data-a="aDet" data-v="day:${prev}">‹ ${dayLabel(prev)}</button>` : '<span></span>'}${next ? `<button data-a="aDet" data-v="day:${next}">${dayLabel(next)} ›</button>` : '<span></span>'}</div>`;
+  if (!L.length) return h + '<div class="card" data-key="ad-d0"><div class="muted">Aucune livraison ce jour-là.</div></div>';
+  const ws = vals(T, waitOf), rs = vals(T, rideOf), op = okPct(T);
+  h += `<div class="tiles">${tileH('Livraisons', L.length, plural(tr.length, 'tournée'))}${tileH('Chiffre', eurT(pa.tot.eur), pa.tot.nm ? 'ticket moyen ' + eur2(pa.tot.eur / pa.tot.nm) : '')}
+    ${tileH('À l\'heure', op != null ? op + ' %' : '–', op != null ? plural(vals(T, lateOf).length, 'commande') + ' avec heure prévue' : 'pas de journal')}${tileH('Livreurs', new Set(L.map(r => r.livreur)).size, '')}
+    ${tileH('Attente au shop', fmtDur(avg(ws)), 'en moyenne')}${tileH('Trajet', fmtDur(avg(rs)), 'en moyenne')}</div>`;
+  h += card('Livraisons par heure', barChart(byHour(L, 'livree_at', l => l.length, v => plural(v, 'livraison')), 'livraisons'), 'ad-d1');
+  h += card('Paiements', shareBar(payParts(pa, 'n')), 'ad-d2');
+  const by = grp(L, r => r.livreur), tb = grp(T, t => t.livreur);
+  h += `<h2>Par livreur</h2><div class="card" data-key="ad-d3" style="overflow-x:auto"><table class="tbl nw"><tr><th>Livreur</th><th class="r">Livr.</th><th class="r">Tourn.</th><th class="r">Espèces</th><th class="r">Carte</th><th class="r">À l'h.</th></tr>
+    ${Object.entries(by).sort((x, y) => y[1].length - x[1].length).map(([n, l]) => { const p = payAgg(l), o = okPct(tb[n] || []); return `<tr><td>${esc(dn(n))}</td><td class="r"><b>${l.length}</b></td><td class="r">${toursOf(l).length}</td><td class="r">${p.especes.n ? eur2(p.especes.eur) : '–'}</td><td class="r">${p.cb.n ? eur2(p.cb.eur) : '–'}</td><td class="r">${o != null ? o + ' %' : '–'}</td></tr>`; }).join('')}</table></div>`;
+  const tg = grp(T, t => t.livreur + '|' + t.tournee);
+  const tours = tr.map(t => { const k = t[0].livreur + '|' + t[0].tournee, j = tg[k] || [], dep = j.map(x => x.attribuee_at).filter(Boolean).sort()[0], end = t.map(r => r.livree_at).filter(Boolean).sort().pop();
+    return { n: t[0].livreur, no: t[0].tournee, c: t.length, dep, end, v: [...new Set(t.map(r => villeN(r.ville)))].join(', '), ok: okPct(j) }; }).sort((x, y) => String(x.dep || x.end).localeCompare(String(y.dep || y.end)));
+  h += `<h2>Tournées</h2><div class="card" data-key="ad-d4" style="overflow-x:auto"><table class="tbl"><tr><th>Départ</th><th>Livreur</th><th class="r">Cmd</th><th>Communes</th></tr>
+    ${tours.map(t => `<tr><td style="white-space:nowrap">${t.dep ? hhmm(t.dep) : '–'}<br><small class="muted">${t.end ? 'fin ' + hhmm(t.end) : ''}</small></td><td>${esc(dn(t.n))}</td><td class="r"><b>${t.c}</b></td><td style="font-size:13px">${esc(t.v)}${t.ok != null ? `<br><small class="muted">${t.ok} % à l'heure</small>` : ''}</td></tr>`).join('')}</table></div>`;
+  return h;
+}
+function adminCsv() {
+  if (!aLog) return;
+  const { F, L } = aPer(), g = grp(L, r => r.soiree + '\u0001' + r.livreur), n2 = x => x.toFixed(2).replace('.', ',');
+  const head = ['Soirée', 'Livreur', 'Commandes', 'Total €', 'Espèces (nb)', 'Espèces €', 'Carte (nb)', 'Carte €', 'En ligne (nb)', 'En ligne €', 'Pas indiqué (nb)', 'Pas indiqué €'];
+  const rows = Object.keys(g).sort().map(k => { const [d, n] = k.split('\u0001'), p = payAgg(g[k]);
+    return [d, n, p.tot.n, n2(p.tot.eur), p.especes.n, n2(p.especes.eur), p.cb.n, n2(p.cb.eur), p.paye.n, n2(p.paye.eur), p.inconnu.n, n2(p.inconnu.eur)]; });
+  const q = x => /[;"\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : String(x);
+  const csv = '\ufeff' + [head, ...rows].map(r => r.map(q).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `sushi-drive-compta-${F}-au-${ymd(new Date())}.csv`; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast(rows.length ? 'Fichier compta téléchargé' : 'Rien à exporter sur cette période');
 }
 
 // ---- Personnel ----
@@ -2841,7 +3102,7 @@ $('planBtn').onclick = () => setTab(tab === 'horaire' ? lastTab : 'horaire');
 function setTab(t) {
   if (t !== 'profile' && t !== 'horaire') lastTab = t;
   if (t === 'horaire') { hDay = localDay(); loadPlanAll(true); }
-  profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null; etaDraft = null;
+  profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null; etaDraft = null; aDetail = null; aBackTo = '';
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'stats' && me) loadAdminStats(true);
   if (t === 'alerts' && me) { loadAdminAlerts(true); geoStatusAt = 0; loadGeoStatus(); }
@@ -3671,7 +3932,15 @@ document.addEventListener('click', async e => {
         break;
       case 'aDays': aStatsDays = +b.dataset.v; render(); break;
       case 'aPresAll': aPresAll = !aPresAll; render(); break;
-      case 'barTip': { const c = b.closest('.card'), t = c && c.querySelector('.barTip'); if (t) t.textContent = b.dataset.v; break; }
+      case 'barTip': { const c = b.closest('.card'), t = c && c.querySelector('.barTip');
+        if (t) { t.textContent = b.dataset.v; if (b.dataset.go) t.insertAdjacentHTML('beforeend', ` <button class="tipGo" data-a="aDet" data-v="${esc(b.dataset.go)}">Ouvrir la soirée</button>`); }
+        break; }
+      case 'aDet': { const v = b.dataset.v || null;   // une soirée s'ouvre depuis l'accueil des stats ou une page de détail : « Retour » y revient
+        if (v && v.startsWith('day:') && !(aDetail || '').startsWith('day:')) aBackTo = aDetail || '';
+        aDetail = v; render(); window.scrollTo(0, 0); break; }
+      case 'aBack': aDetail = (aDetail || '').startsWith('day:') ? (aBackTo || null) : null; aBackTo = ''; render(); window.scrollTo(0, 0); break;
+      case 'aCaisse': aCaisseDay = b.dataset.v; render(); break;
+      case 'aCsv': adminCsv(); break;
       case 'aPushOn':
         b.disabled = true; b.textContent = 'Activation…';
         try { await enableAdminPush(); render(); toast('Alertes activées : une notification de test arrive'); }
