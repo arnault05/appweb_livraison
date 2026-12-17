@@ -237,3 +237,7 @@ grant execute on function public.admin_presence(text) to anon;
 -- Alerte Shyfter : app_settings.shyfter_silence_h (défaut 48, réglable 1-336 dans Réglages). check_alerts (cron) ouvre une alerte
 -- 'shyfter' dans alert_log + notification admin si plus aucun horaire reçu depuis N h pendant un service ; « Shyfter rétabli » au retour.
 -- planning_sync v4 : si au moins un shift reçu est marqué Livraison, ceux sans poste (indispo, congé, manager) sont ignorés.
+
+-- Horaire de l'équipe (bouton calendrier à côté du profil) : planning.role ('livreur' | 'desk') + planning.poste.
+-- planning_sync v5 : garde aussi les desks (poste desk/caisse/accueil… ou personne avec un compte desk) ; cuisine et autres postes jetés.
+-- « Au shop » / « Arrivent » ne lisent que role = 'livreur'. Script Shyfter 1.3 : envoie le nom du poste.

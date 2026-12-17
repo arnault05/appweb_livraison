@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Shyfter → Sushi Drive
 // @namespace    sushidrive
-// @version      1.2
+// @version      1.3
 // @downloadURL  https://arnault05.github.io/appweb_livraison/v2/outils/shyfter-sushidrive.user.js
 // @updateURL    https://arnault05.github.io/appweb_livraison/v2/outils/shyfter-sushidrive.user.js
-// @description  Envoie l'horaire des livreurs de Shyfter vers Sushi Drive (toutes les 10 min tant que l'onglet est ouvert). Lecture seule : rien n'est modifié dans Shyfter.
+// @description  Envoie l'horaire des livreurs et des desks de Shyfter vers Sushi Drive (toutes les 10 min tant que l'onglet est ouvert). Lecture seule : rien n'est modifié dans Shyfter.
 // @match        https://v3-app.shyfter.co/*
 // @inject-into  page
 // @run-at       document-start
@@ -94,6 +94,18 @@
       (Array.isArray(v) ? v : [v]).forEach(x => add(map, x));
     }
     return found.length ? found.some(n => /livr/i.test(n)) : null;
+  }
+  // Nom du poste (section / compétence) : « Livraison », « Desk », « Cuisine »… (sert à reconnaître les desks)
+  function posteOf(s) {
+    for (const [k, v] of Object.entries(s)) {
+      const map = /skill/i.test(k) ? names.skills : /section/i.test(k) ? names.sections : /function|position|role|poste|task|area|job/i.test(k) ? {} : null;
+      if (!map) continue;
+      for (const x of (Array.isArray(v) ? v : [v])) {
+        const n = isObj(x) ? nameOf(x) || map[idOf(x)] : typeof x === 'string' && isNaN(x) ? x : x != null ? map[x] : null;
+        if (n) return String(n).slice(0, 40);
+      }
+    }
+    return null;
   }
   // Congé, maladie, indisponibilité, repos… : Shyfter les met aussi dans les « shifts », ce n'est pas du travail
   const OFF = /absen|day_?off|leave|cong[eé]|holiday|vacation|sick|malad|unavail|indispo|hr_?code|repos|time_?off|r[eé]cup/i;
@@ -191,7 +203,7 @@
         if (isOff(s)) { off++; continue; }
         if (isWavre(shiftShop(s)) === false) { otherShop++; continue; }
         const t = times(s), nom = person(s); if (!t || !nom) continue;
-        const l = livr(s); parsed.push({ jour: t.start.day, nom, debut: t.start.hm, fin: t.end.hm, livr: l });
+        const l = livr(s); parsed.push({ jour: t.start.day, nom, debut: t.start.hm, fin: t.end.hm, livr: l, poste: posteOf(s) });
       }
       ok += parsed.length;
       const yes = parsed.filter(p => p.livr === true).length, no = parsed.filter(p => p.livr === false).length;
@@ -203,7 +215,9 @@
       const list = span >= 0 && span <= 21 ? Array.from({ length: span + 1 }, (_, i) => addDays(ds[0], i)) : [...new Set(parsed.map(p => p.jour))];
       list.forEach(d => { days[d] = days[d] || []; });
       // si Shyfter dit le poste des vrais shifts (Livraison), ce qui n'a pas de poste (indispo, congé…) est ignoré
-      parsed.filter(p => (yes ? p.livr === true : p.livr !== false) && days[p.jour]).forEach(p => days[p.jour].push({ nom: p.nom, debut: p.debut, fin: p.fin, livr: p.livr }));
+      // livreurs + autres postes nommés (le serveur ne garde que les desks, la cuisine est jetée)
+      parsed.filter(p => (p.livr === true || (p.livr === false && p.poste) || (!yes && p.livr === null)) && days[p.jour])
+        .forEach(p => days[p.jour].push({ nom: p.nom, debut: p.debut, fin: p.fin, livr: p.livr, poste: p.poste }));
     }
     const today = ymd(new Date());
     Object.keys(days).forEach(d => { if (d < addDays(today, -1) || d > addDays(today, 35)) delete days[d]; });
@@ -229,7 +243,7 @@
     } catch (e) { console.warn('[Sushi Drive · Shyfter]', e); show('pas envoyé (' + (e.message || e) + ')', false); }
     finally { busy = false; }
   }
-  const okMsg = b => { const n = Object.values(b.days).reduce((a, l) => a + l.length, 0), j = Object.keys(b.days).length;
+  const okMsg = b => { const n = Object.values(b.days).reduce((a, l) => a + l.filter(x => x.livr !== false).length, 0), j = Object.keys(b.days).length;
     return n + ' shift' + (n > 1 ? 's' : '') + ' livreur · ' + j + ' jour' + (j > 1 ? 's' : '') + ' · ' + new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }); };
   const clean = v => { v = String(v || '').trim().replace(/^["'\s]+|["'\s]+$/g, ''); const m = v.match(/code=([^&#\s]+)/); if (m) v = m[1]; try { v = decodeURIComponent(v); } catch (e) {} return v.trim(); };
 
@@ -255,7 +269,7 @@
   }
   async function copyReport() {
     const b = build();
-    const rep = JSON.stringify({ script: '1.2', reponses: report, shops: Object.values(names.departments), lu: { shifts: b.raw, compris: b.ok, livraison: b.livrT, autre_poste: b.livrF, conges_indispos: b.off, semaines_ignorees: b.skippedWeeks, autre_shop: b.otherShop }, variantes: variants(), requete_modele: tpl ? tpl.url.replace(/([?&][^=]*(token|key|auth)[^=]*=)[^&]+/gi, '$1…') : null }, null, 1);
+    const rep = JSON.stringify({ script: '1.3', reponses: report, shops: Object.values(names.departments), lu: { shifts: b.raw, compris: b.ok, livraison: b.livrT, autre_poste: b.livrF, conges_indispos: b.off, semaines_ignorees: b.skippedWeeks, autre_shop: b.otherShop }, variantes: variants(), requete_modele: tpl ? tpl.url.replace(/([?&][^=]*(token|key|auth)[^=]*=)[^&]+/gi, '$1…') : null }, null, 1);
     try { await navigator.clipboard.writeText(rep); show('rapport copié : colle-le à Claude'); } catch (e) { console.log(rep); show('rapport dans la console (F12)'); }
   }
 
@@ -277,5 +291,5 @@
   }
   document.addEventListener('DOMContentLoaded', () => show('en attente de l\'horaire…'));
   setInterval(() => { if (!replay()) sync(); }, EVERY);   // la relecture déclenche l'envoi (si l'horaire a changé, ou toutes les 10 min)
-  LOG('script 1.2 chargé');
+  LOG('script 1.3 chargé');
 })();

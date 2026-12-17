@@ -163,6 +163,28 @@
   .meBtn { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--soft); color: var(--txt); border: 1px solid var(--line);
     font-weight: 700; font-size: 15px; letter-spacing: -.02em; display: flex; align-items: center; justify-content: center; padding: 0; }
   .meBtn.on { background: var(--txt); color: var(--bg); border-color: var(--txt); }
+  .hDays { display: flex; gap: 8px; overflow-x: auto; margin: 2px -18px 14px; padding: 2px 18px 6px; scrollbar-width: none; }
+  .hDays::-webkit-scrollbar { display: none; }
+  .hDay { flex: none; width: 58px; min-height: 70px; padding: 8px 0 6px; border-radius: 16px; background: var(--card); border: 1.5px solid var(--line); color: var(--txt);
+    display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .hDay small { font-size: 12px; color: var(--mute); font-weight: 600; text-transform: capitalize; }
+  .hDay b { font-size: 21px; font-weight: 700; }
+  .hDay i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .hDay i.none { background: transparent; }
+  .hDay.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+  .hDay.on small { color: var(--on-blue); opacity: .85; } .hDay.on i:not(.none) { background: var(--on-blue); }
+  .hMine { background: var(--blue-l); border-color: var(--blue); }
+  .hMineT { font-size: 24px; font-weight: 700; margin: 4px 0 4px; letter-spacing: -.01em; }
+  .hList { padding-top: 4px; padding-bottom: 4px; }
+  .hRow { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .hRow:last-child { border-bottom: 0; }
+  .hName { flex: 1; min-width: 0; font-weight: 600; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hRow.mate .hName::before, .hRow.me .hName::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 8px; vertical-align: 3px; }
+  .hLegend { font-size: 13px; color: var(--mute); margin-top: 8px; } .hLegend::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; }
+  .hRow.me .hName { color: var(--blue); }
+  .hRole { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--mute); }
+  .hRole.desk { background: #f3e9d2; color: #7a5a1c; }
+  .hTime { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; min-width: 104px; text-align: right; }
   .tabbar.solo { display: none; }
   .modal.sheetBottom { align-items: flex-end; padding: 0; }
   .modal.sheetBottom .sheet { max-width: none; border-radius: 26px 26px 0 0; padding: 22px 18px calc(env(safe-area-inset-bottom) + 18px);
@@ -717,6 +739,7 @@
     </div>
     <div class="hActs">
       <button class="addBtn hidden" id="addBtn" aria-label="Ajouter une commande"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <button class="meBtn" id="planBtn" aria-label="Horaire de l'équipe"></button>
       <button class="meBtn" id="meBtn" aria-label="Profil"></button>
     </div>
   </header>
@@ -1089,7 +1112,7 @@ function planSoon() {   // livreurs prévus plus tard dans ce service (avant la 
 }
 async function loadPlanning() {
   const day = localDay();
-  try { const r = await api('planning?select=nom,debut,fin&jour=eq.' + day); if (Array.isArray(r)) { planToday = r; planDay = day; requestRender(); } } catch (e) {}
+  try { const r = await api('planning?select=nom,debut,fin&role=eq.livreur&jour=eq.' + day); if (Array.isArray(r)) { planToday = r; planDay = day; requestRender(); } } catch (e) {}
 }
 const svcOpen = rec => !!(rec && rec.service_at && Date.parse(rec.service_at) >= shiftStart());   // mis en service (app ouverte sans horaire, ou par la desk)
 const onShift = rec => svcOpen(rec) || (!!rec && rec.role === 'livreur' && planNow(rec.nom) && !deskOff(rec));
@@ -2744,8 +2767,10 @@ let tab = localStorage.getItem('v2_tab') || 'home', lastTab = 'work';
 // Profil : plus un onglet, mais une bulle ronde en haut à droite (initiales) ; retoucher la bulle (×) ramène à la page d'avant
 const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
 $('meBtn').onclick = () => setTab(tab === 'profile' ? lastTab : 'profile');
+$('planBtn').onclick = () => setTab(tab === 'horaire' ? lastTab : 'horaire');
 function setTab(t) {
-  if (t !== 'profile') lastTab = t;
+  if (t !== 'profile' && t !== 'horaire') lastTab = t;
+  if (t === 'horaire') { hDay = localDay(); loadPlanAll(true); }
   profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null;
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'stats' && me) loadAdminStats(true);
@@ -2792,6 +2817,10 @@ function updateTabbar() {
   const mb = $('meBtn'), onP = tab === 'profile';
   mb.classList.toggle('on', onP); mb.setAttribute('aria-label', onP ? 'Fermer le profil' : 'Profil');
   mb.innerHTML = onP ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' : esc(initials(me.nom));
+  { const pb = $('planBtn'), onH = tab === 'horaire';
+    pb.classList.toggle('on', onH); pb.setAttribute('aria-label', onH ? 'Fermer l\'horaire' : 'Horaire de l\'équipe');
+    pb.innerHTML = onH ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+      : '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'; }
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const back = desk ? staff.filter(x => x.role === 'livreur' && isReturning(x)).length : 0;
   $('teamBadge').textContent = back; $('teamBadge').classList.toggle('hidden', !back);
@@ -3048,6 +3077,53 @@ const I_BELL = '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a
 const I_GEAR = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>';
 const I_TIP = '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>';
 
+// ================= Horaire de l'équipe (Shyfter : livreurs + desks) =================
+let planAll = null, planAllAt = 0, hDay = '';
+async function loadPlanAll(force) {
+  if (!force && Date.now() - planAllAt < 120000) return;
+  planAllAt = Date.now();
+  try { const r = await api('planning?select=jour,nom,debut,fin,role&jour=gte.' + localDay() + '&order=jour.asc,debut.asc&limit=1500'); if (Array.isArray(r)) { planAll = r; requestRender(); } } catch (e) { if (!planAll) planAll = []; requestRender(); }
+}
+const hm5 = t => String(t || '').slice(0, 5);
+const span = p => { const d = hm2min(p.debut); let f = hm2min(p.fin); if (f <= d) f += 1440; return [d, f]; };
+const overlap = (a, b) => { const [a1, a2] = span(a), [b1, b2] = span(b); return a1 < b2 && b1 < a2; };
+function planLabel(p) {   // prénom (+ initiale si 2 personnes ont le même prénom), comme ailleurs dans l'app
+  const st = staff.find(x => planIs(p, x.nom));
+  if (st) return dn(st.nom);
+  const w = String(p.nom).replace(/(\.\.\.|…)$/, '').trim().split(/\s+/);
+  return w[0] + (w[1] ? ' ' + w[1][0].toUpperCase() + '.' : '');
+}
+function renderHoraire() {
+  loadPlanAll(); loadAppSettings();
+  $('hello').textContent = 'Horaire'; $('count').textContent = 'Qui travaille, livreurs et desk';
+  if (planAll === null) { $('list').innerHTML = '<div class="card" data-key="h-load"><div class="loading"><div class="spin"></div><div>Chargement…</div></div></div>'; return; }
+  const t0 = localDay(); if (!hDay || hDay < t0) hDay = t0;
+  const days = []; for (let i = 0; i < 14; i++) { const d = new Date(); d.setDate(d.getDate() + i); days.push(localDay(d)); }
+  const has = new Set(planAll.map(p => p.jour));
+  const lbl = (d, i) => i === 0 ? 'Auj.' : i === 1 ? 'Dem.' : new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short' }).replace('.', '');
+  let h = `<div class="hDays pscroll" data-key="h-days">${days.map((d, i) => `<button class="hDay ${d === hDay ? 'on' : ''}" data-a="hDay" data-v="${d}"><small>${lbl(d, i)}</small><b>${+d.slice(8)}</b><i class="${has.has(d) ? '' : 'none'}"></i></button>`).join('')}</div>`;
+  const list = planAll.filter(p => p.jour === hDay);
+  const mine = me.role === 'admin' ? [] : list.filter(p => planIs(p, me.nom));
+  const withMe = p => mine.some(m => m !== p && overlap(m, p)) && !planIs(p, me.nom);
+  if (mine.length) {
+    const mates = [...new Map(list.filter(withMe).map(p => [nomKey(p.nom), p])).values()];
+    h += `<div class="card hMine" data-key="h-mine"><span class="eyebrow">Ton shift</span>
+      <div class="hMineT">${mine.map(m => hm5(m.debut) + ' – ' + hm5(m.fin)).join(' · ')}</div>
+      <div class="muted">${mates.length ? 'Avec toi (point vert) : ' + mates.map(p => esc(planLabel(p)) + (p.role === 'desk' ? ' (desk)' : '')).join(', ') : 'Personne d\'autre sur ton créneau pour l\'instant'}</div></div>`;
+  }
+  if (!list.length) h += `<div class="card" data-key="h-empty"><div class="muted">${has.size ? 'Pas d\'horaire pour ce jour (fermé, ou pas encore dans Shyfter).' : 'Pas encore d\'horaire reçu de Shyfter.'}</div></div>`;
+  const part = (title, rowsP) => !rowsP.length ? '' : `<h2>${title}</h2><div class="card hList" data-key="h-${title}">${rowsP.map(p => {
+      const me_ = me.role !== 'admin' && planIs(p, me.nom);
+      return `<div class="hRow ${me_ ? 'me' : withMe(p) ? 'mate' : ''}"><span class="hName">${me_ ? 'Toi' : esc(planLabel(p))}</span>
+        <span class="hRole ${p.role === 'desk' ? 'desk' : ''}">${p.role === 'desk' ? 'Desk' : 'Livreur'}</span><span class="hTime">${hm5(p.debut)} – ${hm5(p.fin)}</span></div>`; }).join('')}</div>`;
+  const ord = (a, b) => String(a.debut).localeCompare(String(b.debut)) || (a.role === b.role ? 0 : a.role === 'desk' ? -1 : 1);
+  h += part('Midi', list.filter(p => hm2min(p.debut) < 15 * 60).sort(ord)) + part('Soir', list.filter(p => hm2min(p.debut) >= 15 * 60).sort(ord));
+  const at = appSettings && appSettings.shyfter_at;
+  h += `<div class="muted" style="text-align:center;margin-top:16px;font-size:13px">Horaire de Shyfter${at ? ' · mis à jour ' + (new Date(at).toDateString() === new Date().toDateString() ? 'à ' + hhmm(at) : 'le ' + new Date(at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' }) + ' à ' + hhmm(at)) : ''}</div>`;
+  const old = document.querySelector('.hDays'), sl = old ? old.scrollLeft : 0;   // garder la position des jours quand la page se rafraîchit
+  $('list').innerHTML = h;
+  const row = document.querySelector('.hDays'); if (row) row.scrollLeft = sl;
+}
 function renderProfile() {
   if (profileView === 'history') return renderHistory();
   if (profileView === 'prefs') return renderPrefs();
@@ -3203,12 +3279,14 @@ function renderInner() {
   if (me.role === 'admin') {   // admin : 4 onglets à lui
     if (!ADMIN_TABS.includes(tab)) tab = { work: 'staff', team: 'alerts' }[tab] || (tab === 'profile' ? 'profile' : 'stats');
     if (tab === 'profile') return renderProfile();
+    if (tab === 'horaire') return renderHoraire();
     loadAppSettings();
     return tab === 'stats' ? renderAdminStats() : tab === 'staff' ? renderAdminStaff() : tab === 'alerts' ? renderAdminAlerts() : renderAdminSettings();
   }
   if (tab === 'home' && !hasHome()) tab = 'work';
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
+  if (tab === 'horaire') return renderHoraire();
   if (tab === 'team') { if (me.role === 'desk') return renderTeam(); tab = 'work'; }
   $('hello').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente livraison' : 'En livraison';
   me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
@@ -3477,6 +3555,7 @@ document.addEventListener('click', async e => {
       case 'fbSend': b.disabled = true; try { await sendFeedback(); } catch (err) { toast('Envoi impossible, réessaie'); } b.disabled = false; break;
       case 'fbDone': await rpc('admin_feedback_delete', { p_id: b.dataset.k }); adminFb = adminFb.filter(f => f.id !== b.dataset.k); render(); toast('Retour retiré'); break;
       case 'install': doInstall(); break;
+      case 'hDay': hDay = b.dataset.v; render(); break;
       case 'installSkip': localStorage.setItem('v2_install_skip', '1'); render(); toast('Tu peux l\'installer plus tard depuis Profil'); break;
       case 'instCopy': { const l = location.origin + location.pathname + '#code=' + encodeURIComponent(localStorage.getItem(CODE_KEY) || ''); try { await navigator.clipboard.writeText(l); toast('Lien copié : colle-le dans Safari'); } catch (e) { toast('Copie impossible'); } break; }
       case 'aiUsage': profileView = 'ai'; aiData = null; resetAnimations(); render(); window.scrollTo(0, 0); loadAi(); break;
