@@ -2459,8 +2459,8 @@ async function enableAdminPush() {
 }
 const stRow = (ok, title, sub) => `<div class="stRow"><span class="stIco ${ok === true ? 'ok' : ok === false ? 'ko' : ''}">${ok === true ? '✓' : ok === false ? '!' : '·'}</span><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="stLbl">${ok === true ? 'OK' : ok === false ? 'À vérifier' : 'Info'}</span></div>`;
 function renderAdminAlerts() {
-  loadGeoStatus(); loadAdminAlerts();
-  $('hello').textContent = 'Alertes'; $('count').textContent = 'GeoLoc, Mac du shop et soirée en cours';
+  loadGeoStatus(); loadAdminAlerts(); loadAppSettings();
+  $('hello').textContent = 'Alertes'; $('count').textContent = 'GeoLoc, Shyfter et soirée en cours';
   const m = geoSilentMin(), win = inAlertWindow(), down = geoDown();
   const s = appSettings || { midi_debut: '11:30', midi_fin: '14:30', soir_debut: '17:30', soir_fin: '22:30', alertes_on: true };
   let h = `<div class="card ${down ? 'geoAlert' : ''}" data-key="al-geo">
@@ -2469,14 +2469,24 @@ function renderAdminAlerts() {
     <div class="muted">${geoStatus && geoStatus.last_at ? 'Dernier envoi du Mac : ' + hhmm(geoStatus.last_at) + (m !== null ? ' (il y a ' + fmtDur(m) + ')' : '') : 'Aucun envoi reçu'}${geoStatus && geoStatus.en_attente != null ? ' · ' + plural(geoStatus.en_attente, 'commande') + ' dans GeoLoc' : ''}</div></div></div>
     ${down ? `<div style="margin-top:10px">Vérifie le Mac du shop : allumé, pas en veille, onglet GeoLoc ouvert, badge vert « Sushi Drive » en bas à gauche.</div>` : ''}
     <div class="muted" style="margin-top:10px;font-size:13px">Surveillance ${s.alertes_on ? 'active' : 'coupée'} · ${s.midi_debut}–${s.midi_fin} et ${s.soir_debut}–${s.soir_fin} · alerte après ${GEO_SILENT_MIN} min sans envoi. ${win ? 'Plage en cours.' : 'Hors plage de service.'}</div></div>`;
+  // Shyfter : l'horaire des livreurs arrive-t-il encore ?
+  const shAt = s.shyfter_at, shH = +s.shyfter_silence_h || 2, shMin = shAt ? (Date.now() - Date.parse(shAt)) / 60000 : null;
+  const shDown = !!shAt && (shMin > shH * 60 || (adminAlerts || []).some(x => x.type === 'shyfter' && !x.ended_at));
+  const shWhen = shAt ? (new Date(shAt).toDateString() === new Date().toDateString() ? '' : new Date(shAt).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ') + hhmm(shAt) : '';
+  h += `<div class="card ${shDown ? 'geoAlert' : ''}" data-key="al-shy" style="margin-top:12px">
+    <div style="display:flex;align-items:center;gap:12px"><span class="dot2 ${shAt && !shDown ? 'on' : ''}"></span>
+    <div><div class="name" style="font-size:20px">${!shAt ? 'Shyfter pas connecté' : shDown ? 'Shyfter ne répond plus' : 'Shyfter connecté'}</div>
+    <div class="muted">${shAt ? 'Dernier horaire reçu : ' + shWhen + ' (il y a ' + fmtDur(shMin) + ')' : 'Aucun horaire reçu du script Shyfter'}</div></div></div>
+    ${shDown ? `<div style="margin-top:10px">L'horaire des livreurs ne se met plus à jour. Vérifie le Mac : allumé, pas en veille, onglet Shyfter ouvert sur Wavre, badge vert « Sushi Drive » en bas à gauche.</div>` : ''}
+    <div class="muted" style="margin-top:10px;font-size:13px">Surveillance ${s.alertes_on ? 'active' : 'coupée'} · alerte après ${shH} h sans horaire, pendant les services.</div></div>`;
   // notifications
   const on = localStorage.getItem(ADMIN_PUSH_KEY) === '1';
   h += `<h2>Notifications</h2><div class="card" data-key="al-push">` + (!pushSupported()
     ? `<div class="name">Recevoir les alertes sur ce téléphone</div><div class="muted" style="margin-top:4px">Installe d'abord Sushi Drive sur l'écran d'accueil, puis ouvre-le depuis l'icône.</div>
        <button class="primary" style="margin-top:12px;min-height:52px" data-a="install">Installer Sushi Drive</button>`
-    : on ? `<div class="name">Alertes activées sur ce téléphone</div><div class="muted" style="margin-top:4px">Une notification arrive dès que GeoLoc ne répond plus pendant le service, puis quand il revient.${adminPushN != null ? ' ' + plural(adminPushN, 'téléphone admin') + ' reçoi' + (adminPushN > 1 ? 'vent' : 't') + ' les alertes.' : ''}</div>
+    : on ? `<div class="name">Alertes activées sur ce téléphone</div><div class="muted" style="margin-top:4px">Une notification arrive dès que GeoLoc ou Shyfter ne répond plus pendant le service, puis quand il revient.${adminPushN != null ? ' ' + plural(adminPushN, 'téléphone admin') + ' reçoi' + (adminPushN > 1 ? 'vent' : 't') + ' les alertes.' : ''}</div>
        <div class="small" style="grid-template-columns:1fr 1fr;margin-top:10px"><button data-a="aPushTest">Envoyer un test</button><button data-a="aPushOn">Réactiver</button></div>`
-    : `<div class="name">Recevoir les alertes sur ce téléphone</div><div class="muted" style="margin-top:4px">Ton téléphone sonne dès que GeoLoc ne répond plus pendant le service, même app fermée.</div>
+    : `<div class="name">Recevoir les alertes sur ce téléphone</div><div class="muted" style="margin-top:4px">Ton téléphone sonne dès que GeoLoc ou Shyfter ne répond plus pendant le service, même app fermée.</div>
        <button class="primary" style="margin-top:12px;min-height:52px" data-a="aPushOn">Activer les alertes</button>`) + `</div>`;
   // contrôles en direct
   const pool = rows.filter(r => r.statut === 'a_attribuer');
@@ -2491,7 +2501,7 @@ function renderAdminAlerts() {
   h += `<h2>Historique des pannes</h2><div class="card" data-key="al-hist">` + (adminAlerts === null ? '<div class="loading"><div class="spin"></div><div>Chargement…</div></div>'
     : !adminAlerts.length ? '<div class="muted">Aucune panne enregistrée.</div>'
     : adminAlerts.slice(0, 15).map(x => `<div class="line"><div class="who"><b>${new Date(x.started_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' })} · ${hhmm(x.started_at)}</b>
-        <small class="muted" style="display:block;font-size:13px">${esc(x.info || 'GeoLoc')}</small></div>
+        <small class="muted" style="display:block;font-size:13px">${x.type === 'shyfter' ? 'Shyfter · ' : 'GeoLoc · '}${esc(x.info || '')}</small></div>
         <span class="st ${x.ended_at ? 'st-attribuee' : 'st-late'}">${x.ended_at ? fmtDur((Date.parse(x.ended_at) - Date.parse(x.started_at)) / 60000) : 'en cours'}</span></div>`).join('')) + `</div>`;
   $('list').innerHTML = h;
 }
@@ -2504,18 +2514,19 @@ function renderAdminSettings() {
   if (!s) { $('list').innerHTML = '<div class="card" data-key="set-load"><div class="loading"><div class="spin"></div><div>Chargement…</div></div></div>'; loadAppSettings(true); return; }
   const tIn = (id, v) => `<input id="${id}" type="time" value="${esc(v)}" style="min-height:48px">`;
   $('list').innerHTML = `
-    <h2>Alertes GeoLoc</h2><div class="card" data-key="set-alert" style="padding-top:4px">
+    <h2>Alertes GeoLoc et Shyfter</h2><div class="card" data-key="set-alert" style="padding-top:4px">
       <button class="prow" data-a="setAlertOn" role="switch" aria-checked="${s.alertes_on}">${pIco(I_BELL)}
-        <span class="tx">Surveillance de GeoLoc<small>${s.alertes_on ? 'Activée : notification aux admins en cas de panne' : 'Coupée : aucune notification'}</small></span>
+        <span class="tx">Surveillance de GeoLoc et Shyfter<small>${s.alertes_on ? 'Activée : notification aux admins en cas de panne' : 'Coupée : aucune notification'}</small></span>
         <span class="switch ${s.alertes_on ? 'on' : ''}"><i></i></span></button>
       <label style="margin-top:12px">Service du midi</label><div class="tset">${tIn('sMidiA', s.midi_debut)}${tIn('sMidiB', s.midi_fin)}</div>
       <label>Service du soir</label><div class="tset">${tIn('sSoirA', s.soir_debut)}${tIn('sSoirB', s.soir_fin)}</div>
-      <label>Alerte après combien de minutes sans envoi du Mac</label><input id="sSilence" type="number" inputmode="numeric" min="3" max="60" value="${s.geoloc_silence_min}">
+      <label>GeoLoc : alerte après combien de minutes sans envoi du Mac</label><input id="sSilence" type="number" inputmode="numeric" min="3" max="60" value="${s.geoloc_silence_min}">
+      <label>Shyfter : alerte après combien d'heures sans horaire reçu</label><input id="sShyH" type="number" inputmode="numeric" min="1" max="24" value="${+s.shyfter_silence_h || 2}">
       <div class="muted" style="margin-top:6px;font-size:13px">En dehors de ces plages, aucune alerte : le Mac peut être éteint.</div></div>
     <button class="primary" style="margin-top:14px;min-height:52px" data-a="setSave">Enregistrer les réglages</button>
     <h2>Horaire Shyfter</h2><div class="card" data-key="set-shyfter">
       ${s.shyfter_at ? `<div><b>${(m => m < 2 ? 'Synchronisé à l\'instant' : m < 60 ? 'Synchronisé il y a ' + m + ' min' : 'Dernière synchro ' + new Date(s.shyfter_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + hhmm(s.shyfter_at))(Math.round((Date.now() - Date.parse(s.shyfter_at)) / 60000))}</b> · ${+s.shyfter_n || 0} shift${+s.shyfter_n > 1 ? 's' : ''} livreur à venir</div>
-      <div class="muted" style="margin-top:6px;font-size:13px">Mis à jour toutes les 10 min tant que Shyfter est ouvert sur le Mac (script « Shyfter → Sushi Drive »).${Date.now() - Date.parse(s.shyfter_at) > 3 * 3600000 ? ' <b style="color:var(--warn)">Plus de synchro depuis 3 h : vérifie que l\'onglet Shyfter est ouvert.</b>' : ''}</div>`
+      <div class="muted" style="margin-top:6px;font-size:13px">Mis à jour toutes les 10 min tant que Shyfter est ouvert sur le Mac (script « Shyfter → Sushi Drive »).${Date.now() - Date.parse(s.shyfter_at) > (+s.shyfter_silence_h || 2) * 3600000 ? ' <b style="color:var(--warn)">Plus de synchro depuis ' + (+s.shyfter_silence_h || 2) + ' h : vérifie que le Mac est allumé et l\'onglet Shyfter ouvert.</b>' : ''}</div>`
       : '<div class="muted">Pas encore connecté. Installe le script « Shyfter → Sushi Drive » sur le Mac où Shyfter reste ouvert.</div>'}</div>
     <h2>Estimations de retour</h2><div class="card" data-key="set-eta">
       <div><b>Trajet × ${String((+s.eta_k || 1).toFixed(2)).replace('.', ',')}</b> · <b>${String(+s.eta_stop || STOP_MIN).replace('.', ',')} min</b> par commande à livrer</div>
@@ -3521,7 +3532,7 @@ document.addEventListener('click', async e => {
       case 'setAlertOn': try { appSettings = await rpc('admin_settings_set', { p: { alertes_on: !appSettings.alertes_on } }); render(); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setSave': {
         const v = id => ($(id) || {}).value;
-        const p = { midi_debut: v('sMidiA'), midi_fin: v('sMidiB'), soir_debut: v('sSoirA'), soir_fin: v('sSoirB'), geoloc_silence_min: +v('sSilence') || 7, shop_radius_m: appSettings.shop_radius_m || 50 };
+        const p = { midi_debut: v('sMidiA'), midi_fin: v('sMidiB'), soir_debut: v('sSoirA'), soir_fin: v('sSoirB'), geoloc_silence_min: +v('sSilence') || 7, shyfter_silence_h: +v('sShyH') || 2, shop_radius_m: appSettings.shop_radius_m || 50 };
         if ([p.midi_debut, p.midi_fin, p.soir_debut, p.soir_fin].some(x => !/^\d{2}:\d{2}$/.test(x || ''))) { toast('Heure invalide : choisis une heure'); break; }
         try { appSettings = await rpc('admin_settings_set', { p }); GEO_SILENT_MIN = appSettings.geoloc_silence_min; render(); toast('Réglages enregistrés'); }
         catch (err) { toast('Enregistrement impossible, réessaie'); }

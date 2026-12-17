@@ -233,3 +233,7 @@ grant execute on function public.admin_presence(text) to anon;
 -- planning_sync v3 : garde « mauvais shop ». Si au moins 4 personnes sont reçues et que plus de la moitié n'ont pas de compte
 -- Sushi Drive (staff), l'envoi est refusé ('autre shop') : c'est sans doute l'horaire de Waterloo (le compte Shyfter voit les 2 shops).
 -- Script Shyfter 1.2 : lit aussi les « departments » de Shyfter et n'envoie rien quand la page ou le shift est d'un autre shop que Wavre.
+
+-- Alerte Shyfter : app_settings.shyfter_silence_h (défaut 2, réglable 1-24 dans Réglages). check_alerts (cron) ouvre une alerte
+-- 'shyfter' dans alert_log + notification admin si plus aucun horaire reçu depuis N h pendant un service ; « Shyfter rétabli » au retour.
+-- planning_sync v4 : si au moins un shift reçu est marqué Livraison, ceux sans poste (indispo, congé, manager) sont ignorés.
