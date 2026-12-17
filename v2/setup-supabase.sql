@@ -254,3 +254,8 @@ grant execute on function public.admin_presence(text) to anon;
 -- route_report (service_role : dernier succès / erreur), admin_route_usage (compteur pour l'admin). Sans clé / au plafond / erreur :
 -- l'app calcule avec OSRM. Calcul seulement aux moments clés (départ du shop, après chaque livraison, « Je rentre », retard).
 -- eta_log.src = 'google' | 'osrm' : le facteur trajet n'est calé (et appliqué) que sur OSRM.
+-- planning_sync v7 (migration « planning_sync_vrais_shifts_desks_wavre ») : seuls les vrais shifts passent (livr = true, ou poste desk) ;
+-- sans poste = indispo / dispo / congé, jamais un shift. Desk acceptée seulement si la personne a un compte desk Wavre
+-- (public.nom_cle = nom_key sans emoji ni symbole) ; un envoi sans desk de Wavre (Shyfter sur Waterloo) ne touche pas aux desks déjà là.
+-- planning_sync v8 (« planning_sync_controle_shop_par_jour ») : contrôle « autre shop » aussi jour par jour pour les livreurs :
+-- si la plupart des livreurs d'un jour n'ont pas de compte Wavre, ce jour n'est pas remplacé. Créer les comptes des nouveaux livreurs.
