@@ -2487,7 +2487,7 @@ function renderAdminAlerts() {
     ${down ? `<div style="margin-top:10px">Vérifie le Mac du shop : allumé, pas en veille, onglet GeoLoc ouvert, badge vert « Sushi Drive » en bas à gauche.</div>` : ''}
     <div class="muted" style="margin-top:10px;font-size:13px">Surveillance ${s.alertes_on ? 'active' : 'coupée'} · ${s.midi_debut}–${s.midi_fin} et ${s.soir_debut}–${s.soir_fin} · alerte après ${GEO_SILENT_MIN} min sans envoi. ${win ? 'Plage en cours.' : 'Hors plage de service.'}</div></div>`;
   // Shyfter : l'horaire des livreurs arrive-t-il encore ?
-  const shAt = s.shyfter_at, shH = +s.shyfter_silence_h || 2, shMin = shAt ? (Date.now() - Date.parse(shAt)) / 60000 : null;
+  const shAt = s.shyfter_at, shH = +s.shyfter_silence_h || 48, shMin = shAt ? (Date.now() - Date.parse(shAt)) / 60000 : null;
   const shDown = !!shAt && (shMin > shH * 60 || (adminAlerts || []).some(x => x.type === 'shyfter' && !x.ended_at));
   const shWhen = shAt ? (new Date(shAt).toDateString() === new Date().toDateString() ? '' : new Date(shAt).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ') + hhmm(shAt) : '';
   h += `<div class="card ${shDown ? 'geoAlert' : ''}" data-key="al-shy" style="margin-top:12px">
@@ -2538,12 +2538,12 @@ function renderAdminSettings() {
       <label style="margin-top:12px">Service du midi</label><div class="tset">${tIn('sMidiA', s.midi_debut)}${tIn('sMidiB', s.midi_fin)}</div>
       <label>Service du soir</label><div class="tset">${tIn('sSoirA', s.soir_debut)}${tIn('sSoirB', s.soir_fin)}</div>
       <label>GeoLoc : alerte après combien de minutes sans envoi du Mac</label><input id="sSilence" type="number" inputmode="numeric" min="3" max="60" value="${s.geoloc_silence_min}">
-      <label>Shyfter : alerte après combien d'heures sans horaire reçu</label><input id="sShyH" type="number" inputmode="numeric" min="1" max="24" value="${+s.shyfter_silence_h || 2}">
+      <label>Shyfter : alerte après combien d'heures sans horaire reçu</label><input id="sShyH" type="number" inputmode="numeric" min="1" max="336" value="${+s.shyfter_silence_h || 48}">
       <div class="muted" style="margin-top:6px;font-size:13px">En dehors de ces plages, aucune alerte : le Mac peut être éteint.</div></div>
     <button class="primary" style="margin-top:14px;min-height:52px" data-a="setSave">Enregistrer les réglages</button>
     <h2>Horaire Shyfter</h2><div class="card" data-key="set-shyfter">
       ${s.shyfter_at ? `<div><b>${(m => m < 2 ? 'Synchronisé à l\'instant' : m < 60 ? 'Synchronisé il y a ' + m + ' min' : 'Dernière synchro ' + new Date(s.shyfter_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + hhmm(s.shyfter_at))(Math.round((Date.now() - Date.parse(s.shyfter_at)) / 60000))}</b> · ${+s.shyfter_n || 0} shift${+s.shyfter_n > 1 ? 's' : ''} livreur à venir</div>
-      <div class="muted" style="margin-top:6px;font-size:13px">Mis à jour toutes les 10 min tant que Shyfter est ouvert sur le Mac (script « Shyfter → Sushi Drive »).${Date.now() - Date.parse(s.shyfter_at) > (+s.shyfter_silence_h || 2) * 3600000 ? ' <b style="color:var(--warn)">Plus de synchro depuis ' + (+s.shyfter_silence_h || 2) + ' h : vérifie que le Mac est allumé et l\'onglet Shyfter ouvert.</b>' : ''}</div>`
+      <div class="muted" style="margin-top:6px;font-size:13px">Mis à jour toutes les 10 min tant que Shyfter est ouvert sur le Mac (script « Shyfter → Sushi Drive »).${Date.now() - Date.parse(s.shyfter_at) > (+s.shyfter_silence_h || 48) * 3600000 ? ' <b style="color:var(--warn)">Plus de synchro depuis ' + (+s.shyfter_silence_h || 48) + ' h : vérifie que le Mac est allumé et l\'onglet Shyfter ouvert.</b>' : ''}</div>`
       : '<div class="muted">Pas encore connecté. Installe le script « Shyfter → Sushi Drive » sur le Mac où Shyfter reste ouvert.</div>'}</div>
     <h2>Estimations de retour</h2><div class="card" data-key="set-eta">
       <div><b>Trajet × ${String((+s.eta_k || 1).toFixed(2)).replace('.', ',')}</b> · <b>${String(+s.eta_stop || STOP_MIN).replace('.', ',')} min</b> par commande à livrer</div>
@@ -3549,7 +3549,7 @@ document.addEventListener('click', async e => {
       case 'setAlertOn': try { appSettings = await rpc('admin_settings_set', { p: { alertes_on: !appSettings.alertes_on } }); render(); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setSave': {
         const v = id => ($(id) || {}).value;
-        const p = { midi_debut: v('sMidiA'), midi_fin: v('sMidiB'), soir_debut: v('sSoirA'), soir_fin: v('sSoirB'), geoloc_silence_min: +v('sSilence') || 7, shyfter_silence_h: +v('sShyH') || 2, shop_radius_m: appSettings.shop_radius_m || 50 };
+        const p = { midi_debut: v('sMidiA'), midi_fin: v('sMidiB'), soir_debut: v('sSoirA'), soir_fin: v('sSoirB'), geoloc_silence_min: +v('sSilence') || 7, shyfter_silence_h: +v('sShyH') || 48, shop_radius_m: appSettings.shop_radius_m || 50 };
         if ([p.midi_debut, p.midi_fin, p.soir_debut, p.soir_fin].some(x => !/^\d{2}:\d{2}$/.test(x || ''))) { toast('Heure invalide : choisis une heure'); break; }
         try { appSettings = await rpc('admin_settings_set', { p }); GEO_SILENT_MIN = appSettings.geoloc_silence_min; render(); toast('Réglages enregistrés'); }
         catch (err) { toast('Enregistrement impossible, réessaie'); }
