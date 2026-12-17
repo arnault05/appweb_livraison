@@ -259,3 +259,5 @@ grant execute on function public.admin_presence(text) to anon;
 -- (public.nom_cle = nom_key sans emoji ni symbole) ; un envoi sans desk de Wavre (Shyfter sur Waterloo) ne touche pas aux desks déjà là.
 -- planning_sync v8 (« planning_sync_controle_shop_par_jour ») : contrôle « autre shop » aussi jour par jour pour les livreurs :
 -- si la plupart des livreurs d'un jour n'ont pas de compte Wavre, ce jour n'est pas remplacé. Créer les comptes des nouveaux livreurs.
+-- staff.tel (migration « staff_numero_telephone ») : GSM encodé par chacun dans Profil → Mon numéro (format +32… ou 04…, chiffres seuls).
+-- La desk touche un livreur pour voir son numéro + Appeler ; le livreur a un bouton téléphone (en haut) vers la desk en service (horaire Shyfter).

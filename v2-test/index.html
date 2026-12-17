@@ -178,6 +178,21 @@
   .hActs { display: flex; align-items: center; gap: 10px; flex: none; }
   .meBtn { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--soft); color: var(--txt); border: 1px solid var(--line);
     font-weight: 700; font-size: 15px; letter-spacing: -.02em; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .meBtn svg { display: block; margin: auto; }
+  .nameCall { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .telMini { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--blue-l); color: var(--blue); display: grid; place-items: center; }
+  .telDot { display: inline-block; margin-left: 5px; vertical-align: -1px; opacity: .55; }
+  .trow.tap { cursor: pointer; } .trow.tap:active { background: var(--soft); }
+  .soon[data-a] { cursor: pointer; }
+  .callList { margin-top: 12px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .callRow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 14px 16px; border-top: 1px solid var(--line); }
+  .callRow:first-child { border-top: 0; }
+  .callRow .cInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .callRow .cInfo b { font-size: 17px; } .callRow .cInfo small { color: var(--mute); font-size: 13px; }
+  .callNum { grid-column: 1 / -1; white-space: nowrap; font: 600 26px var(--mono); letter-spacing: .01em; font-variant-numeric: tabular-nums; margin-top: 4px; user-select: all; -webkit-user-select: all; }
+  .callBtn { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 999px;
+    background: var(--blue); color: var(--on-blue); font-weight: 700; text-decoration: none; }
+  .prow.hi small { color: var(--blue); }
   .meBtn.on { background: var(--txt); color: var(--bg); border-color: var(--txt); }
   input:disabled { opacity: .55; }
   .gBar { height: 10px; border-radius: 99px; background: var(--soft); overflow: hidden; margin-top: 8px; }
@@ -778,6 +793,7 @@
     </div>
     <div class="hActs">
       <button class="addBtn hidden" id="addBtn" aria-label="Ajouter une commande"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <button class="meBtn hidden" id="callBtn" aria-label="Appeler la desk"></button>
       <button class="meBtn" id="planBtn" aria-label="Horaire de l'équipe"></button>
       <button class="meBtn" id="meBtn" aria-label="Profil"></button>
     </div>
@@ -887,6 +903,11 @@
 <!-- ===== Choix du GPS (feuille en bas de l'écran) ===== -->
 <div class="modal sheetBottom hidden" id="gpsModal">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Choisir le GPS" style="text-align:left" id="gpsBody"></div>
+</div>
+
+<!-- ===== Appeler quelqu'un de l'équipe (feuille en bas de l'écran) ===== -->
+<div class="modal sheetBottom hidden" id="callModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Appeler" style="text-align:left" id="callBody"></div>
 </div>
 
 <!-- ===== Confirmation aux couleurs de l'app (remplace les fenêtres grises du téléphone) ===== -->
@@ -1117,7 +1138,7 @@ async function apiRaw(path, { method = 'GET', body } = {}) {
 }
 const since = () => new Date(Date.now() - 12 * 3600 * 1000).toISOString();
 
-const STAFF_Q = 'staff?select=nom,role,retour_eta,retour_min,retour_at,est_eta,est_at,service_at,off_at&order=nom.asc';
+const STAFF_Q = 'staff?select=nom,role,tel,retour_eta,retour_min,retour_at,est_eta,est_at,service_at,off_at&order=nom.asc';
 // ---- Qui travaille maintenant ? La liste se vide à 15 h (après le service de midi) et à 23 h (après le service du soir).
 // Un livreur est « en service » dès qu'il ouvre l'app pendant le service en cours.
 const RESET_MIDI = 15, RESET_SOIR = 23;
@@ -1136,7 +1157,14 @@ let planToday = [], planDay = '';
 const localDay = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const planActive = () => planDay === localDay() && planToday.length > 0;
 // Nom Shyfter ↔ nom dans l'app : sans accents ni majuscules ; « Sébastien de Gras… » (coupé) = début du nom
-const nomKey = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const nomKey = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s'’.…-]/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();   // sans accents ni emoji (« Petra ⭐️ R. » = « Petra R. »)
+// ---- Téléphone de l'équipe (Profil → Mon numéro) : la desk appelle un livreur, un livreur appelle la desk en service ----
+const normTel = s => { let t = String(s || '').replace(/[\s.\-\/()]/g, ''); if (t.startsWith('00')) t = '+' + t.slice(2); return /^\+?\d{8,15}$/.test(t) ? t : null; };
+const fmtTel = t => { let m; if (!t) return '';
+  if ((m = t.match(/^\+32(4\d\d)(\d\d)(\d\d)(\d\d)$/))) return `+32 ${m[1]} ${m[2]} ${m[3]} ${m[4]}`;
+  if ((m = t.match(/^0(4\d\d)(\d\d)(\d\d)(\d\d)$/))) return `0${m[1]} ${m[2]} ${m[3]} ${m[4]}`;
+  return t; };
+const telOf = nom => { const k = nomKey(nom), x = staff.find(s => nomKey(s.nom) === k && s.tel); return x ? x.tel : null; };
 const planIs = (p, nom) => { const a = nomKey(p.nom).replace(/(\.\.\.|…)$/, '').trim(), b = nomKey(nom); return /(\.\.\.|…)$/.test(p.nom) ? b.startsWith(a) : a === b; };
 const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
 function planNow(nom) {
@@ -1728,6 +1756,43 @@ function closeGps() {
   m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
 
+// ---- Appeler quelqu'un de l'équipe ----
+const I_PHONE_P = '<path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 5 5l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>';
+const I_PHONE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 5 5l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
+const TEL_DOT = '<svg class="telDot" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-label="numéro connu"><path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 5 5l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
+function openCallSheet(title, people, note) {   // people : [{ label, sub, tel }] ; null = chargement
+  const row = p => p.tel
+    ? `<div class="callRow"><div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</div>
+        <a class="callBtn" href="tel:${esc(p.tel)}" data-a="callClose">${I_PHONE}<span>Appeler</span></a><span class="callNum">${esc(fmtTel(p.tel))}</span></div>`
+    : `<div class="callRow off"><div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mon numéro</span></div></div>`;
+  $('callBody').innerHTML = `<div class="name" style="font-size:20px">${esc(title)}</div>
+    ${people === null ? '<div class="loading" style="padding:18px 0"><div class="spin"></div></div>'
+      : people.length ? `<div class="callList">${people.map(row).join('')}</div>` : ''}
+    ${note ? `<div class="muted" style="margin-top:10px;font-size:14px">${esc(note)}</div>` : ''}
+    <button class="ghost" style="width:100%;margin-top:12px" data-a="callClose">Fermer</button>`;
+  $('callModal').classList.remove('hidden', 'closing');
+}
+function closeCall() {
+  const m = $('callModal'); if (m.classList.contains('hidden')) return;
+  m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
+}
+async function openDeskCall() {   // livreur : la (les) desk(s) en service maintenant d'après l'horaire Shyfter
+  if (planAll === null) { openCallSheet('Appeler la desk', null); await loadPlanAll(true); }
+  const now = new Date(), t = now.getHours() * 60 + now.getMinutes(), today = localDay();
+  const seen = new Set(), on = [];
+  (planAll || []).filter(p => p.jour === today && p.role === 'desk').forEach(p => {
+    const [d, f] = span(p); if (t < d - 30 || t > f + 15) return;   // 30 min avant le début, 15 min après la fin
+    const k = nomKey(p.nom); if (seen.has(k)) return; seen.add(k);
+    const st = staff.find(x => planIs(p, x.nom) && x.tel);
+    on.push({ label: planLabel(p), sub: 'Desk · ' + hm5(p.debut) + ' – ' + hm5(p.fin), tel: st ? st.tel : null });
+  });
+  if (on.length) return openCallSheet(on.length > 1 ? 'Desks en service' : 'Desk en service', on.sort((a, b) => !!b.tel - !!a.tel));
+  const all = [...new Map(staff.filter(x => x.role === 'desk' && x.tel).map(x => [nomKey(x.nom), x])).values()]
+    .map(x => ({ label: dn(x.nom), sub: 'Desk', tel: x.tel })).sort((a, b) => a.label.localeCompare(b.label));
+  openCallSheet('Appeler la desk', all, all.length ? 'Personne en desk dans l\'horaire à cette heure-ci : voici les desks qui ont mis leur numéro.'
+    : 'Personne en desk dans l\'horaire à cette heure-ci, et aucune desk n\'a encore mis son numéro.');
+}
+
 // ================= Rendu : livreur =================
 // ---- Avant de partir : terminal Bancontact pour les CB, monnaie pour les espèces (une fois par tournée) ----
 const money = n => Number(n).toFixed(2).replace('.', ',') + ' €';
@@ -2215,7 +2280,7 @@ function tourCards(order) {
       status = left ? `Tournée ${cur} · ${left} à livrer` + eh : `Tournée ${cur ?? maxTour(n)} · tout livré` + (e ? eh : ', pas encore reparti'); }
     const tourNow = cur === null ? [] : tourRows(n, cur);
     const prog = !ret && tourNow.length ? tourProgress(cur, tourNow, n) : '';
-    return `<div class="card"><div class="name">${esc(dn(n))}</div><div style="margin-top:2px">${status}</div>
+    return `<div class="card"><div class="name nameCall">${esc(dn(n))}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div><div style="margin-top:2px">${status}</div>
       ${prog}
       ${list.map(r => `<div class="line">
         <div class="who"><b>T${esc(r.tournee ?? '?')} · ${esc(ordFem(r.sac))}</b> · ${esc(shortAddress(r))}</div>
@@ -3117,6 +3182,8 @@ let tab = localStorage.getItem('v2_tab') || 'home', lastTab = 'work';
 const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
 $('meBtn').onclick = () => setTab(tab === 'profile' ? lastTab : 'profile');
 $('planBtn').onclick = () => setTab(tab === 'horaire' ? lastTab : 'horaire');
+$('callBtn').onclick = () => openDeskCall();
+$('callModal').onclick = e => { if (e.target === $('callModal')) closeCall(); };
 function setTab(t) {
   if (t !== 'profile' && t !== 'horaire') lastTab = t;
   if (t === 'horaire') { hDay = localDay(); loadPlanAll(true); }
@@ -3166,6 +3233,7 @@ function updateTabbar() {
   const mb = $('meBtn'), onP = tab === 'profile';
   mb.classList.toggle('on', onP); mb.setAttribute('aria-label', onP ? 'Fermer le profil' : 'Profil');
   mb.innerHTML = onP ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' : esc(initials(me.nom));
+  { const cb = $('callBtn'); cb.classList.toggle('hidden', me.role !== 'livreur'); if (!cb.innerHTML) cb.innerHTML = I_PHONE; }
   { const pb = $('planBtn'), onH = tab === 'horaire';
     pb.classList.toggle('on', onH); pb.setAttribute('aria-label', onH ? 'Fermer l\'horaire' : 'Horaire de l\'équipe');
     pb.innerHTML = onH ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
@@ -3374,10 +3442,10 @@ const agoLabel = t => { const m = Math.round((Date.now() - Date.parse(t)) / 6000
 // « ~ » dessiné (centré quelle que soit la police)
 const TILDE = '<svg class="tilde" viewBox="0 0 12 6" aria-label="environ"><path d="M1 4.2C2.4 1.4 4.2 1.2 6 3s3.6 1.6 5-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 // « Au shop » : appui long sur un prénom -> le retirer du service (il s'est connecté mais ne travaille pas aujourd'hui)
-const shopChips = noms => `<div class="tshop" data-key="team-shop"><span>Au shop</span>${noms.map(n => `<b class="shopChip" data-nom="${esc(n)}">${esc(dn(n))}</b>`).join('')}</div>`;
+const shopChips = noms => `<div class="tshop" data-key="team-shop"><span>Au shop</span>${noms.map(n => `<b class="shopChip" data-a="callDrv" data-nom="${esc(n)}">${esc(dn(n))}${telOf(n) ? TEL_DOT : ''}</b>`).join('')}</div>`;
 // « Arrivent » : livreurs de l'horaire qui commencent plus tard dans ce service
 const soonChips = (skip = []) => { const L = planSoon().filter(p => !skip.includes(p.nom));
-  return L.length ? `<div class="tshop" data-key="team-soon"><span>Arrivent</span>${L.map(p => `<b class="soon">${esc(dn(p.nom))}<i>${p.h}</i></b>`).join('')}</div>` : ''; };
+  return L.length ? `<div class="tshop" data-key="team-soon"><span>Arrivent</span>${L.map(p => `<b class="soon" data-a="callDrv" data-nom="${esc(p.nom)}">${esc(dn(p.nom))}<i>${p.h}</i></b>`).join('')}</div>` : ''; };
 function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   const names = [...new Set(rows.filter(r => r.livreur && (r.statut === 'attribuee' || r.statut === 'livree')).map(r => r.livreur)
     .concat(staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)))];
@@ -3401,7 +3469,7 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
       : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
     const dots = d.returning ? '<span class="tback">temps de retour</span>'
       : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
-    return `<div class="trow"><span class="tname">${esc(dn(d.n))}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
+    return `<div class="trow tap" data-a="callDrv" data-nom="${esc(d.n)}"><span class="tname">${esc(dn(d.n))}${telOf(d.n) ? TEL_DOT : ''}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
   }).join('') + `</div>`;
   else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
   if (atShop.length) h += shopChips(atShopNoms);
@@ -3483,6 +3551,8 @@ function renderProfile() {
     <div class="avatar">${esc(initials)}</div>
     <div><div class="name" style="font-size:20px">${esc(me.role === 'admin' ? 'Administrateur' : me.nom)}</div><span class="pill">${roleLabel(me.role)}</span></div></div>`;
   h += `<div class="card" data-key="prof-rows" style="padding-top:4px;padding-bottom:4px">`;
+  if (me.role !== 'admin') { const t = telOf(me.nom);
+    h += pRow('myTel', I_PHONE_P, 'Mon numéro', t ? fmtTel(t) + ' · la desk et les livreurs peuvent t\'appeler' : 'Ajoute-le pour que la desk et les livreurs puissent t\'appeler', t ? '' : 'hi'); }
   if (me.role !== 'desk') h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons et tournées par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
   if (me.role !== 'desk') h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : 'Toutes les livraisons de l\'équipe');
   if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
@@ -3838,7 +3908,8 @@ function ask(title, text, ok = 'OK', o = {}) {
     askDone = v => { askDone = null; const m = $('askModal'); m.classList.add('closing');
       setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180); res(v); };
     $('askBody').innerHTML = `<div class="askT" id="askTitle">${esc(title)}</div>${text ? `<div class="askX">${esc(text)}</div>` : ''}
-      ${o.input ? `<input id="askIn" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${esc(o.input)}">` : ''}
+      ${o.input ? (o.tel ? `<input id="askIn" type="tel" inputmode="tel" autocomplete="tel" placeholder="${esc(o.input)}" value="${esc(o.value || '')}">`
+        : `<input id="askIn" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${esc(o.input)}">`) : ''}
       <div class="askBtns"><button class="ghost" id="askNo">Annuler</button><button class="primary ${o.danger ? 'danger' : ''}" id="askOk">${esc(ok)}</button></div>`;
     $('askNo').onclick = () => askDone(o.input ? null : false);
     $('askOk').onclick = () => askDone(o.input ? ($('askIn').value || '').trim() : true);
@@ -3918,6 +3989,22 @@ document.addEventListener('click', async e => {
       case 'stats': case 'openStats':
         tab = 'profile'; localStorage.setItem('v2_tab', 'profile'); profileView = 'stats'; resetAnimations(); render(); window.scrollTo(0, 0);
         loadStats().then(() => { if (profileView === 'stats') render(); }).catch(() => {}); break;
+      case 'callDrv': {   // desk : toucher un livreur -> son numéro en grand + Appeler (sur le PC du shop : on compose sur le téléphone du shop)
+        if (longPressed) { longPressed = false; break; }   // appui long sur « Au shop » = le retirer du service
+        const n = b.dataset.nom, st = staff.find(x => nomKey(x.nom) === nomKey(n));
+        openCallSheet('Appeler ' + dn(n), [{ label: st ? st.nom : n, sub: 'Livreur', tel: telOf(n) }]); break;
+      }
+      case 'callClose': closeCall(); break;
+      case 'myTel': {
+        const cur = telOf(me.nom), v = await ask('Mon numéro de GSM', 'Visible seulement par l\'équipe, pour que la desk ou un livreur puisse t\'appeler pendant le service. Laisse vide pour le retirer.', 'Enregistrer', { input: '0470 12 34 56', tel: true, value: fmtTel(cur) });
+        if (v === null) break;
+        const t = v === '' ? null : normTel(v);
+        if (v !== '' && !t) { toast('Numéro pas reconnu : ex. 0470 12 34 56'); break; }
+        try { await api('staff?nom=eq.' + encodeURIComponent(me.nom), { method: 'PATCH', body: { tel: t } });
+          staff.filter(x => x.nom === me.nom).forEach(x => x.tel = t); toast(t ? 'Numéro enregistré' : 'Numéro retiré'); render(); }
+        catch (e) { toast('Erreur réseau, réessaie'); }
+        break;
+      }
       case 'profBack': profileView = 'main'; resetAnimations(); render(); window.scrollTo(0, 0); break;
       case 'histDays': histDays = +b.dataset.v; loadHistory(); break;
       case 'theme': localStorage.setItem(THEME_KEY, b.dataset.v); applyTheme(); render(); break;
