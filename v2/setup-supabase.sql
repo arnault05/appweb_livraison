@@ -248,3 +248,9 @@ grant execute on function public.admin_presence(text) to anon;
 -- Estimations réglables par l'admin (Réglages > Estimations de retour) : eta_auto (calage de nuit on/off), eta_k, eta_stop,
 -- eta_marge_min (ajoutée à chaque estimation, livreur + desk + « Je rentre »), retour_marge_min (« Au shop » auto, 5 min par défaut,
 -- utilisée par auto_retour_shop). eta_calibrate ne touche plus eta_k / eta_stop quand eta_auto = false.
+
+-- Google Maps (trafic en direct) pour les heures de retour : Edge Function « eta-route » (source : v2/outils/edge-eta-route/index.ts),
+-- secret GOOGLE_MAPS_KEY. route_quota_take (code d'équipe + plafonds gmaps_cap_day 250 / gmaps_cap_month 4800 + compteur route_usage),
+-- route_report (service_role : dernier succès / erreur), admin_route_usage (compteur pour l'admin). Sans clé / au plafond / erreur :
+-- l'app calcule avec OSRM. Calcul seulement aux moments clés (départ du shop, après chaque livraison, « Je rentre », retard).
+-- eta_log.src = 'google' | 'osrm' : le facteur trajet n'est calé (et appliqué) que sur OSRM.
