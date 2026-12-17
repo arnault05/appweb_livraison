@@ -1854,7 +1854,7 @@ function renderDriver() {
     h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera dès ton retour au shop.</div></div>`;
   }
   if (cur === null && !back) {
-    h += `<div class="card empty"><div class="name">Pas de tournée</div><div class="muted">La desk t'enverra la prochaine, ou prends des commandes juste en dessous.</div></div>`;
+    h += `<div class="card empty"><div class="name">Pas de tournée</div><div class="muted">${drvCanTake() ? 'La desk t\'enverra la prochaine, ou prends des commandes juste en dessous.' : 'La desk t\'enverra la prochaine. Si elle est occupée, mets-toi tes commandes sur le PC du shop.'}</div></div>`;
   }
   if (done.length && !just) {
     h += `<h2>Livrées</h2><button class="dToggle" data-a="drvDoneToggle"><span>${done.length} livrée${done.length > 1 ? 's' : ''} · ${esc(done.map(doneNum).join(', '))}</span><span>${drvShowDone ? 'Masquer' : 'Voir ›'}</span></button>`;
@@ -1864,7 +1864,7 @@ function renderDriver() {
       <div class="who"><div class="name">${esc(it.nom || 'Client')}</div><div class="muted">${esc(ordFem(it.sac))} commande · ${esc(shortAddress(it))}</div></div>
       <button class="ghost" style="min-height:40px" data-a="undo" data-id="${it.id}">Annuler</button></div></div>`).join('') + `</div>`;
   }
-  h += drvPool();   // commandes en attente : le livreur peut les voir, les prendre et en ajouter (sous sa tournée)
+  if (drvCanTake()) h += drvPool();   // commandes en attente : le livreur peut les voir, les prendre et en ajouter (sous sa tournée)
   $('list').innerHTML = h;
   if (drvSheet) $('sendHost').innerHTML = drvMenuSheet(todo);   // hors de la liste : sinon le menu se cache sous la barre d'onglets
 }
@@ -1891,6 +1891,8 @@ const villeCourte = v => { const s = String(v || '').trim(); return s ? s.charAt
 // ---- Livreur : commandes à attribuer, qu'il peut prendre lui-même ----
 // (celles rangées par la desk dans une « tournée en attente » se prennent en bloc, au-dessus : drvLots)
 let drvPick = [];
+// Réglage admin « Les livreurs prennent les commandes sur leur téléphone » (coupé par défaut : ils passent par le PC du shop)
+const drvCanTake = () => !!(appSettings && appSettings.drv_prendre);
 function drvPool() {
   return drvLots() + drvPoolLoose();
 }
@@ -2564,6 +2566,10 @@ function renderAdminSettings() {
       <label>Shyfter : alerte après combien d'heures sans horaire reçu</label><input id="sShyH" type="number" inputmode="numeric" min="1" max="336" value="${+s.shyfter_silence_h || 48}">
       <div class="muted" style="margin-top:6px;font-size:13px">En dehors de ces plages, aucune alerte : le Mac peut être éteint.</div></div>
     <button class="primary" style="margin-top:14px;min-height:52px" data-a="setSave">Enregistrer les réglages</button>
+    <h2>Livreurs</h2><div class="card" data-key="set-drv" style="padding-top:4px;padding-bottom:4px">
+      <button class="prow" data-a="setDrvTake" role="switch" aria-checked="${!!s.drv_prendre}">${pIco('<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>')}
+        <span class="tx">Commandes sur le téléphone des livreurs<small>${s.drv_prendre ? 'Activé : ils voient les commandes à attribuer et peuvent se les mettre' : 'Coupé : ils ne voient que leur tournée et passent par le PC du shop'}</small></span>
+        <span class="switch ${s.drv_prendre ? 'on' : ''}"><i></i></span></button></div>
     <h2>Horaire Shyfter</h2><div class="card" data-key="set-shyfter">
       ${s.shyfter_at ? `<div><b>${(m => m < 2 ? 'Synchronisé à l\'instant' : m < 60 ? 'Synchronisé il y a ' + m + ' min' : 'Dernière synchro ' + new Date(s.shyfter_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + hhmm(s.shyfter_at))(Math.round((Date.now() - Date.parse(s.shyfter_at)) / 60000))}</b> · ${+s.shyfter_n || 0} shift${+s.shyfter_n > 1 ? 's' : ''} livreur à venir</div>
       <div class="muted" style="margin-top:6px;font-size:13px">Mis à jour toutes les 10 min tant que Shyfter est ouvert sur le Mac (script « Shyfter → Sushi Drive »).${Date.now() - Date.parse(s.shyfter_at) > (+s.shyfter_silence_h || 48) * 3600000 ? ' <b style="color:var(--warn)">Plus de synchro depuis ' + (+s.shyfter_silence_h || 48) + ' h : vérifie que le Mac est allumé et l\'onglet Shyfter ouvert.</b>' : ''}</div>`
@@ -3626,6 +3632,7 @@ document.addEventListener('click', async e => {
         break;
       case 'aPushTest': try { adminPushN = await rpc('admin_push_test', {}); render(); toast(adminPushN ? 'Test envoyé à ' + plural(adminPushN, 'téléphone') : 'Aucun téléphone admin inscrit : touche « Réactiver »'); } catch (err) { toast('Envoi impossible, réessaie'); } break;
       case 'setAlertOn': try { appSettings = await rpc('admin_settings_set', { p: { alertes_on: !appSettings.alertes_on } }); render(); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
+      case 'setDrvTake': try { appSettings = await rpc('admin_settings_set', { p: { drv_prendre: !appSettings.drv_prendre } }); render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setSave': {
         const v = id => ($(id) || {}).value;
         const p = { midi_debut: v('sMidiA'), midi_fin: v('sMidiB'), soir_debut: v('sSoirA'), soir_fin: v('sSoirB'), geoloc_silence_min: +v('sSilence') || 7, shyfter_silence_h: +v('sShyH') || 48, shop_radius_m: appSettings.shop_radius_m || 50 };

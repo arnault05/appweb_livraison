@@ -241,3 +241,6 @@ grant execute on function public.admin_presence(text) to anon;
 -- Horaire de l'équipe (bouton calendrier à côté du profil) : planning.role ('livreur' | 'desk') + planning.poste.
 -- planning_sync v5 : garde aussi les desks (poste desk/caisse/accueil… ou personne avec un compte desk) ; cuisine et autres postes jetés.
 -- « Au shop » / « Arrivent » ne lisent que role = 'livreur'. Script Shyfter 1.3 : envoie le nom du poste.
+
+-- app_settings.drv_prendre (défaut false) : les livreurs voient-ils « Tournées prêtes » / « À attribuer » sur leur téléphone ?
+-- Coupé : ils ne voient que leur tournée et se mettent les commandes sur le PC du shop (mode desk). Interrupteur dans Réglages.
