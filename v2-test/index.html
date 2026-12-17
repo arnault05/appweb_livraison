@@ -178,6 +178,12 @@
   .meBtn { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--soft); color: var(--txt); border: 1px solid var(--line);
     font-weight: 700; font-size: 15px; letter-spacing: -.02em; display: flex; align-items: center; justify-content: center; padding: 0; }
   .meBtn.on { background: var(--txt); color: var(--bg); border-color: var(--txt); }
+  input:disabled { opacity: .55; }
+  .eRow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .eRow .tx { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; } .eRow .tx small { display: block; font-weight: 400; font-size: 12px; color: var(--mute); }
+  .eRow b { min-width: 72px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .eBtn { flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); color: var(--txt); font-size: 22px; font-weight: 600; }
+  .eBtn:disabled { opacity: .35; } .eRow.off b { color: var(--mute); }
   .hDays { display: flex; gap: 8px; overflow-x: auto; margin: 2px -18px 14px; padding: 2px 18px 6px; scrollbar-width: none; }
   .hDays::-webkit-scrollbar { display: none; }
   .hDay { flex: none; width: 58px; min-height: 70px; padding: 8px 0 6px; border-radius: 16px; background: var(--card); border: 1.5px solid var(--line); color: var(--txt);
@@ -1324,7 +1330,7 @@ async function computeMinutes() {
   if (!j.routes || !j.routes[0]) throw new Error('route');
   const osrm = j.routes[0].duration / 60;
   etaSnap(osrm, 0, distM({ lat: pos.coords.latitude, lon: pos.coords.longitude }, shop));
-  return Math.max(1, Math.round(osrm * etaK()));   // trajet OSRM × facteur calé sur les vrais retours (app_settings.eta_k)
+  return Math.max(1, Math.round(osrm * etaK() + etaMarge()));   // trajet OSRM × facteur calé sur les vrais retours (app_settings.eta_k) + marge admin
 }
 // ---- Coordonnées des adresses (Nominatim, 1 requête à la fois) ----
 let geoQueue = Promise.resolve();
@@ -1355,7 +1361,9 @@ const STOP_MIN = 3;          // minutes passées à chaque remise de commande (v
 // Estimations calées sur les vrais retours : le serveur recalcule chaque nuit (eta_calibrate) le facteur trajet (× OSRM)
 // et les minutes par arrêt à partir des arrivées au shop détectées par GPS. Avant : +20 % + 1 min -> retours ~3 min en avance.
 const etaK = () => { const k = +(appSettings && appSettings.eta_k); return k > 0 ? k : 1; };
-const etaStop = () => { const v = +(appSettings && appSettings.eta_stop); return v > 0 ? v : STOP_MIN; };
+const etaStop = () => { const v = appSettings && appSettings.eta_stop; return v != null && +v >= 0 ? +v : STOP_MIN; };
+const etaMarge = () => +(appSettings && appSettings.eta_marge_min) || 0;   // marge ajoutée à toutes les estimations (réglable par l'admin)
+const retMarge = () => { const v = appSettings && appSettings.retour_marge_min; return v != null ? +v : 5; };   // « Au shop » auto : marge après l'heure estimée
 // Journal local (sur le téléphone) des estimations de la tournée en cours : à l'arrivée au shop, on envoie
 // « OSRM disait X min avec N arrêts, il a fallu Y min » (aucune donnée client). Pas d'estimation prise au shop (attente avant départ).
 const SNAP_KEY = 'v2_eta_snap';
@@ -1397,7 +1405,7 @@ async function updateEstimate(force) {
     if (!j.routes || !j.routes[0]) throw new Error('route');
     const osrm = j.routes[0].duration / 60;
     etaSnap(osrm, todo.length, distM({ lat: pos.coords.latitude, lon: pos.coords.longitude }, shop));
-    const min = Math.max(1, Math.round(osrm * etaK() + todo.length * etaStop()));   // trajet × facteur calé + minutes par arrêt (calées aussi)
+    const min = Math.max(1, Math.round(osrm * etaK() + todo.length * etaStop() + etaMarge()));   // trajet × facteur + minutes par arrêt + marge admin
     const f = { est_eta: new Date(Date.now() + min * 60000).toISOString(), est_at: new Date().toISOString() };
     const old = staffRec(me.nom);   // on n'envoie que si l'heure bouge d'au moins 1 min (ou si l'ancienne estimation n'est plus valable)
     if (old && hasEstimate(old) && Math.abs(Date.parse(f.est_eta) - Date.parse(old.est_eta)) < 60000 && Date.now() - Date.parse(old.est_at) < 20 * 60000) { estBusy = false; return; }
@@ -1414,7 +1422,7 @@ function tourStartAt(nom) {
   return t.length ? Math.min(...t) : 0;
 }
 const hasEstimate = rec => !!(rec && rec.est_eta && rec.est_at && Date.now() - Date.parse(rec.est_at) < 90 * 60000
-  && Date.parse(rec.est_eta) + 5 * 60000 > Date.now() && Date.parse(rec.est_at) >= tourStartAt(rec.nom) - 1000);
+  && Date.parse(rec.est_eta) + retMarge() * 60000 > Date.now() && Date.parse(rec.est_at) >= tourStartAt(rec.nom) - 1000);
 
 const DEMI_KEY = 'v2_demi';   // retour_at du « demi-tour » en cours (retour au shop en pleine tournée)
 const RET_PENDING_KEY = 'v2_ret_pending';   // « Je rentre au shop » touché mais la desk pas encore prévenue (app coupée entre-temps)
@@ -2549,6 +2557,10 @@ function renderAdminAlerts() {
 }
 
 // ---- Réglages ----
+// Estimations de retour : valeurs en cours de modification (− / +), envoyées par « Enregistrer les estimations »
+let etaDraft = null;
+const etaDraftOf = st => etaDraft || (etaDraft = { eta_k: +st.eta_k || 1, eta_stop: st.eta_stop != null ? +st.eta_stop : STOP_MIN,
+  eta_marge_min: +st.eta_marge_min || 0, retour_marge_min: st.retour_marge_min != null ? +st.retour_marge_min : 5 });
 function renderAdminSettings() {
   loadAppSettings();
   $('hello').textContent = 'Réglages'; $('count').textContent = 'Pour toute l\'équipe';
@@ -2574,9 +2586,20 @@ function renderAdminSettings() {
       ${s.shyfter_at ? `<div><b>${(m => m < 2 ? 'Synchronisé à l\'instant' : m < 60 ? 'Synchronisé il y a ' + m + ' min' : 'Dernière synchro ' + new Date(s.shyfter_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + hhmm(s.shyfter_at))(Math.round((Date.now() - Date.parse(s.shyfter_at)) / 60000))}</b> · ${+s.shyfter_n || 0} shift${+s.shyfter_n > 1 ? 's' : ''} livreur à venir</div>
       <div class="muted" style="margin-top:6px;font-size:13px">Mis à jour toutes les 10 min tant que Shyfter est ouvert sur le Mac (script « Shyfter → Sushi Drive »).${Date.now() - Date.parse(s.shyfter_at) > (+s.shyfter_silence_h || 48) * 3600000 ? ' <b style="color:var(--warn)">Plus de synchro depuis ' + (+s.shyfter_silence_h || 48) + ' h : vérifie que le Mac est allumé et l\'onglet Shyfter ouvert.</b>' : ''}</div>`
       : '<div class="muted">Pas encore connecté. Installe le script « Shyfter → Sushi Drive » sur le Mac où Shyfter reste ouvert.</div>'}</div>
-    <h2>Estimations de retour</h2><div class="card" data-key="set-eta">
-      <div><b>Trajet × ${String((+s.eta_k || 1).toFixed(2)).replace('.', ',')}</b> · <b>${String(+s.eta_stop || STOP_MIN).replace('.', ',')} min</b> par commande à livrer</div>
-      <div class="muted" style="margin-top:6px;font-size:13px">${+s.eta_n >= 15 ? 'Calé sur ' + s.eta_n + ' retours mesurés (3 dernières semaines).' : 'Valeurs de départ : ' + (+s.eta_n || 0) + ' retour' + (+s.eta_n > 1 ? 's' : '') + ' mesuré' + (+s.eta_n > 1 ? 's' : '') + ' pour l\'instant, calage dès 15.'} Recalculé chaque nuit à partir des arrivées au shop vues par le GPS des livreurs.</div></div>
+    <h2>Estimations de retour</h2><div class="card" data-key="set-eta" style="padding-top:4px">
+      <button class="prow" data-a="setEtaAuto" role="switch" aria-checked="${s.eta_auto !== false}">${pIco('<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>')}
+        <span class="tx">Calage automatique chaque nuit<small>${s.eta_auto !== false ? (+s.eta_n >= 15 ? 'Activé : calé sur ' + s.eta_n + ' retours mesurés (3 dernières semaines)' : 'Activé : ' + (+s.eta_n || 0) + ' retour' + (+s.eta_n > 1 ? 's' : '') + ' mesuré' + (+s.eta_n > 1 ? 's' : '') + ', calage dès 15') : 'Coupé : tes valeurs ci-dessous restent telles quelles'}</small></span>
+        <span class="switch ${s.eta_auto !== false ? 'on' : ''}"><i></i></span></button>
+      ${(() => { const d = etaDraftOf(s), auto = s.eta_auto !== false, f = (v, n) => String(+v.toFixed(n)).replace('.', ',');
+        const row = (k, lbl, val, step, off) => `<div class="eRow ${off ? 'off' : ''}"><span class="tx">${lbl}</span>
+          <button class="eBtn" data-a="etaStep" data-k="${k}" data-d="${-step}" ${off ? 'disabled' : ''} aria-label="Moins">−</button><b>${val}</b>
+          <button class="eBtn" data-a="etaStep" data-k="${k}" data-d="${step}" ${off ? 'disabled' : ''} aria-label="Plus">+</button></div>`;
+        return row('eta_k', 'Facteur trajet<small>× temps du calcul d\'itinéraire</small>', '× ' + f(d.eta_k, 2), 0.05, auto)
+          + row('eta_stop', 'Par commande à livrer<small>temps de remise au client</small>', f(d.eta_stop, 1) + ' min', 0.5, auto)
+          + row('eta_marge_min', 'Marge ajoutée<small>sur chaque estimation</small>', (d.eta_marge_min > 0 ? '+' : d.eta_marge_min < 0 ? '−' : '') + f(Math.abs(d.eta_marge_min), 0) + ' min', 1, false)
+          + row('retour_marge_min', '« Au shop » auto<small>attente si commandes pas cochées « Livré »</small>', '+' + d.retour_marge_min + ' min', 1, false); })()}
+      <div class="muted" style="margin-top:10px;font-size:13px">Heure de retour = trajet calculé × facteur + minutes × commandes restantes + marge.${(() => { const d = etaDraftOf(s), k = d.eta_k, st = d.eta_stop, m = d.eta_marge_min; return ' Exemple, 12 min de trajet et 2 commandes : ' + String(+k.toFixed(2)).replace('.', ',') + ' × 12 + 2 × ' + String(st).replace('.', ',') + (m ? (m > 0 ? ' + ' : ' − ') + Math.abs(m) : '') + ' = ' + Math.max(1, Math.round(12 * k + 2 * st + m)) + ' min.'; })()}${s.eta_auto !== false ? ' Coupe le calage automatique pour changer le facteur et les minutes par commande.' : ''}</div>
+      <button class="primary" style="margin-top:12px;min-height:52px" data-a="setEtaSave">Enregistrer les estimations</button></div>
     <h2>Données</h2><div class="card" data-key="set-data">
       <div class="muted">Efface toutes les livraisons et les heures de retour (par exemple après des tests). Les profils et les stats sont gardés.</div>
       <div class="small" style="grid-template-columns:1fr"><button style="color:var(--warn)" data-a="aReset">Effacer toutes les livraisons</button></div></div>
@@ -2794,7 +2817,7 @@ $('planBtn').onclick = () => setTab(tab === 'horaire' ? lastTab : 'horaire');
 function setTab(t) {
   if (t !== 'profile' && t !== 'horaire') lastTab = t;
   if (t === 'horaire') { hDay = localDay(); loadPlanAll(true); }
-  profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null;
+  profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null; etaDraft = null;
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'stats' && me) loadAdminStats(true);
   if (t === 'alerts' && me) { loadAdminAlerts(true); geoStatusAt = 0; loadGeoStatus(); }
@@ -3019,7 +3042,7 @@ function deskFallback(n, inTour) {
     const pts = [from, ...stops, [shop.lon, shop.lat]];
     const j = await (await fetch('https://router.project-osrm.org/route/v1/driving/' + pts.map(p => p.join(',')).join(';') + '?overview=false')).json();
     if (!j.routes || !j.routes[0]) throw new Error('route');
-    const min = Math.max(1, Math.round(j.routes[0].duration / 60 * etaK() + todo.length * etaStop()));   // mêmes règles que l'estimation du livreur
+    const min = Math.max(1, Math.round(j.routes[0].duration / 60 * etaK() + todo.length * etaStop() + etaMarge()));   // mêmes règles que l'estimation du livreur
     fbEta[key] = { eta: t0 + min * 60000, t0 }; requestRender();
   })().catch(() => { fbEta[key] = { fail: Date.now() }; });
   return null;
@@ -3633,6 +3656,18 @@ document.addEventListener('click', async e => {
       case 'aPushTest': try { adminPushN = await rpc('admin_push_test', {}); render(); toast(adminPushN ? 'Test envoyé à ' + plural(adminPushN, 'téléphone') : 'Aucun téléphone admin inscrit : touche « Réactiver »'); } catch (err) { toast('Envoi impossible, réessaie'); } break;
       case 'setAlertOn': try { appSettings = await rpc('admin_settings_set', { p: { alertes_on: !appSettings.alertes_on } }); render(); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setDrvTake': try { appSettings = await rpc('admin_settings_set', { p: { drv_prendre: !appSettings.drv_prendre } }); render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
+      case 'setEtaAuto': try { appSettings = await rpc('admin_settings_set', { p: { eta_auto: appSettings.eta_auto === false } }); etaDraft = null; render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
+      case 'etaStep': {
+        const d = etaDraftOf(appSettings), k = b.dataset.k, lim = { eta_k: [0.5, 2], eta_stop: [0, 15], eta_marge_min: [-10, 20], retour_marge_min: [0, 30] }[k];
+        d[k] = Math.min(lim[1], Math.max(lim[0], Math.round((d[k] + +b.dataset.d) * 100) / 100)); render(); break;
+      }
+      case 'setEtaSave': {
+        const d = etaDraftOf(appSettings), p = { eta_marge_min: d.eta_marge_min, retour_marge_min: d.retour_marge_min };
+        if (appSettings.eta_auto === false) { p.eta_k = d.eta_k; p.eta_stop = d.eta_stop; }
+        try { appSettings = await rpc('admin_settings_set', { p }); etaDraft = null; render(); toast('Réglages enregistrés'); }
+        catch (err) { toast('Enregistrement impossible, réessaie'); }
+        break;
+      }
       case 'setSave': {
         const v = id => ($(id) || {}).value;
         const p = { midi_debut: v('sMidiA'), midi_fin: v('sMidiB'), soir_debut: v('sSoirA'), soir_fin: v('sSoirB'), geoloc_silence_min: +v('sSilence') || 7, shyfter_silence_h: +v('sShyH') || 48, shop_radius_m: appSettings.shop_radius_m || 50 };

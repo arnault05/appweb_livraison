@@ -244,3 +244,7 @@ grant execute on function public.admin_presence(text) to anon;
 
 -- app_settings.drv_prendre (défaut false) : les livreurs voient-ils « Tournées prêtes » / « À attribuer » sur leur téléphone ?
 -- Coupé : ils ne voient que leur tournée et se mettent les commandes sur le PC du shop (mode desk). Interrupteur dans Réglages.
+
+-- Estimations réglables par l'admin (Réglages > Estimations de retour) : eta_auto (calage de nuit on/off), eta_k, eta_stop,
+-- eta_marge_min (ajoutée à chaque estimation, livreur + desk + « Je rentre »), retour_marge_min (« Au shop » auto, 5 min par défaut,
+-- utilisée par auto_retour_shop). eta_calibrate ne touche plus eta_k / eta_stop quand eta_auto = false.
