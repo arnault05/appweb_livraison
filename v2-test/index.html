@@ -1067,10 +1067,14 @@ async function geoFixPool() {
   setTimeout(geoFixPool, 50);
 }
 // « Avenue de l Equinoxe » -> « Avenue de l'Equinoxe » (GeoLoc perd parfois l'apostrophe, et la carte ne trouve plus la rue)
-const fixRue = rue => String(rue || '').replace(/(^|\s)([ldLD])\s+(?=[aeiouyhàâéèêëîïôûAEIOUYHÀÂÉÈÊËÎÏÔÛ])/g, "$1$2'");
+// « 87 N239 avenue albert premier » : le code de route (N239, R0, E411) perd le GPS -> retiré
+const fixRue = rue => String(rue || '').replace(/(^|\s)([ldLD])\s+(?=[aeiouyhàâéèêëîïôûAEIOUYHÀÂÉÈÊËÎÏÔÛ])/g, "$1$2'")
+  .replace(/^\s*[NRE]\d{1,3}[\s,]+|[\s,]+[NRE]\d{1,3}\s*$/g, ' ').replace(/\s{2,}/g, ' ').trim();   // seulement au début ou à la fin du nom de rue
+// « 1340 ottignies » / « 1300 - wavre » : le code postal déjà dans la localité n'est pas répété
+const fixVille = (cp, v) => String(v || '').replace(new RegExp('^\\s*' + (String(cp || '').trim() || '\\d{4}') + '\\s*[-–,]?\\s*'), '').trim();
 function fullAddress(it) {
   const street = [fixRue(it.rue), it.numero].filter(Boolean).join(' ');
-  const city = [it.code_postal, it.ville].filter(Boolean).join(' ');
+  const city = [it.code_postal, fixVille(it.code_postal, it.ville)].filter(Boolean).join(' ');
   return [street, city, (street || city) ? 'Belgique' : ''].filter(Boolean).join(', ');
 }
 // Prénom seul ; l'initiale du nom seulement si un autre membre de l'équipe a le même prénom (ex. 2 Antoine -> « Antoine D. »)
@@ -1721,8 +1725,20 @@ const smsText = () => (localStorage.getItem(SMS_KEY) || '').trim() || SMS_TEXT;
 
 const GPS_KEY = 'v2_gps';   // '' = demander à chaque fois, sinon 'waze' | 'plans' | 'gmaps'
 const GPS_APPS = { waze: 'Waze', plans: 'Plans', gmaps: 'Google Maps' };
+// Une commande avec sa position (GeoLoc ou carte) part au GPS en coordonnées : le texte seul laissait Waze choisir
+// une rue du même nom dans une autre commune (« avenue Albert Ier » 1342 Limelette -> Genval).
+const navLL = {};
+function navAddr(r) {   // adresse texte de la commande ; retient ses coordonnées pour gpsUrl
+  const a = fullAddress(r);
+  if (r.lat != null && r.lon != null && isFinite(+r.lat) && isFinite(+r.lon) && +r.lat > 49.4 && +r.lat < 51.6 && +r.lon > 2.5 && +r.lon < 6.5) navLL[a] = { lat: +r.lat, lon: +r.lon };
+  else delete navLL[a];
+  return a;
+}
 function gpsUrl(app, address) {
-  const enc = encodeURIComponent(address);
+  const ll = navLL[address], c = ll && ll.lat.toFixed(6) + ',' + ll.lon.toFixed(6), enc = encodeURIComponent(address);
+  if (c) return app === 'waze' ? 'https://waze.com/ul?ll=' + c + '&navigate=yes'
+    : app === 'plans' ? 'https://maps.apple.com/?daddr=' + c + '&dirflg=d'
+    : 'https://www.google.com/maps/dir/?api=1&destination=' + c + '&travelmode=driving';
   return app === 'waze' ? 'https://waze.com/ul?q=' + enc + '&navigate=yes'
     : app === 'plans' ? 'https://maps.apple.com/?daddr=' + enc + '&dirflg=d'
     : 'https://www.google.com/maps/dir/?api=1&destination=' + enc + '&travelmode=driving';
@@ -1738,14 +1754,13 @@ function goGps(address, label) {
 }
 function openGps(address, label) {
   gpsTargetKey = gpsKeyFor(address);
-  const enc = encodeURIComponent(address);
   const opt = (href, logo, name) => `<a class="gpsOpt" href="${href}" data-a="gpsClose" data-app="${{ Waze: 'waze', Plans: 'plans', 'Google Maps': 'gmaps' }[name]}">${logo}<span>${name}</span><i>›</i></a>`;
   $('gpsBody').innerHTML = `<div class="name" style="font-size:20px">Ouvrir avec…</div>
     <div class="muted" style="margin-top:2px">${esc(label || address)}</div>
     <div class="gpsList">
-      ${opt('https://waze.com/ul?q=' + enc + '&navigate=yes', LOGO_WAZE, 'Waze')}
-      ${opt('https://maps.apple.com/?daddr=' + enc + '&dirflg=d', LOGO_PLANS, 'Plans')}
-      ${opt('https://www.google.com/maps/dir/?api=1&destination=' + enc + '&travelmode=driving', LOGO_GMAPS, 'Google Maps')}
+      ${opt(gpsUrl('waze', address), LOGO_WAZE, 'Waze')}
+      ${opt(gpsUrl('plans', address), LOGO_PLANS, 'Plans')}
+      ${opt(gpsUrl('gmaps', address), LOGO_GMAPS, 'Google Maps')}
     </div>
     <button class="ghost" style="width:100%;margin-top:10px" data-a="gpsClose">Annuler</button>
     <div class="muted" style="text-align:center;margin-top:10px;font-size:13px">L'app retient ton choix : la prochaine fois, elle s'ouvre directement. Pour changer : Profil → Préférences.</div>`;
@@ -4156,17 +4171,17 @@ document.addEventListener('click', async e => {
         await patch(id, { statut: 'attribuee', livree_at: null }); render(); break;
       case 'tourStart': {   // DÉMARRER : la tournée est lancée, GPS vers la 1re
         const cur = currentTour(me.nom); if (cur !== null) localStorage.setItem(STARTED_KEY, tourKey(cur));
-        const r = rows.find(x => x.id === id); render(); if (r) goGps(fullAddress(r), 'vers la ' + ordFem(r.sac ?? 1) + ' commande');
+        const r = rows.find(x => x.id === id); render(); if (r) goGps(navAddr(r), 'vers la ' + ordFem(r.sac ?? 1) + ' commande');
         break;
       }
       case 'nextGo': {   // SUIVANTE : on passe à la commande suivante et son GPS s'ouvre
         localStorage.removeItem(JUST_KEY);
         const cur = currentTour(me.nom), nx = cur === null ? null : tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 99) - (b.sac || 99))[0];
-        render(); window.scrollTo(0, 0); if (nx) goGps(fullAddress(nx), 'vers la commande ' + numOf(nx));
+        render(); window.scrollTo(0, 0); if (nx) goGps(navAddr(nx), 'vers la commande ' + numOf(nx));
         break;
       }
-      case 'gpsPick': { const r = rows.find(x => x.id === id); if (r) openGps(fullAddress(r), 'commande ' + numOf(r)); break; }
-      case 'gpsAgain': { const r = rows.find(x => x.id === id); if (r) goGps(fullAddress(r), 'commande ' + numOf(r)); break; }
+      case 'gpsPick': { const r = rows.find(x => x.id === id); if (r) openGps(navAddr(r), 'commande ' + numOf(r)); break; }
+      case 'gpsAgain': { const r = rows.find(x => x.id === id); if (r) goGps(navAddr(r), 'commande ' + numOf(r)); break; }
       case 'gpsShop': openGps(SHOP_ADDRESS, 'vers le shop'); break;   // relancer ou changer d'app
       case 'endTour':
         if (await ask('Terminer ta tournée ?', 'Les livraisons faites disparaissent de ton écran.', 'Terminer')) {
@@ -4204,7 +4219,7 @@ document.addEventListener('click', async e => {
       case 'backStart': {   // revenu au shop + nouvelle tournée : on le compte arrivé et on lance la 1re commande
         const cur = currentTour(me.nom); if (cur !== null) localStorage.setItem(STARTED_KEY, tourKey(cur));
         const first = cur === null ? null : tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 99) - (b.sac || 99))[0];
-        if (first) goGps(fullAddress(first), 'vers la 1re commande');   // GPS d'abord, dans l'appui (voir gpsNow)
+        if (first) goGps(navAddr(first), 'vers la 1re commande');   // GPS d'abord, dans l'appui (voir gpsNow)
         await markArrived(false); render(); window.scrollTo(0, 0);
         break;
       }
