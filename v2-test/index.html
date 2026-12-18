@@ -1759,12 +1759,13 @@ const smsText = () => (localStorage.getItem(SMS_KEY) || '').trim() || SMS_TEXT;
 
 const GPS_KEY = 'v2_gps';   // '' = demander à chaque fois, sinon 'waze' | 'plans' | 'gmaps'
 const GPS_APPS = { waze: 'Waze', plans: 'Plans', gmaps: 'Google Maps' };
-// Une commande avec sa position (GeoLoc ou carte) part au GPS en coordonnées : le texte seul laissait Waze choisir
-// une rue du même nom dans une autre commune (« avenue Albert Ier » 1342 Limelette -> Genval).
+// Le GPS reçoit l'ADRESSE EN TEXTE (rue, n°, CP, commune). L'envoi en coordonnées (GPS_COORDS = true) a été essayé
+// le 18/12 puis coupé : plus d'erreurs sur le terrain (positions de commande parfois fausses).
+const GPS_COORDS = false;
 const navLL = {};
-function navAddr(r) {   // adresse texte de la commande ; retient ses coordonnées pour gpsUrl
+function navAddr(r) {   // adresse texte de la commande ; retient ses coordonnées pour gpsUrl (si GPS_COORDS)
   const a = fullAddress(r);
-  if (r.lat != null && r.lon != null && isFinite(+r.lat) && isFinite(+r.lon) && +r.lat > 49.4 && +r.lat < 51.6 && +r.lon > 2.5 && +r.lon < 6.5) navLL[a] = { lat: +r.lat, lon: +r.lon };
+  if (GPS_COORDS && r.lat != null && r.lon != null && isFinite(+r.lat) && isFinite(+r.lon) && +r.lat > 49.4 && +r.lat < 51.6 && +r.lon > 2.5 && +r.lon < 6.5) navLL[a] = { lat: +r.lat, lon: +r.lon };
   else delete navLL[a];
   return a;
 }
