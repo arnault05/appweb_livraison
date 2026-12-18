@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Sushi Drive · Takeaway",
+  "version": "0.1",
+  "description": "Lit les commandes Takeaway affichées sur ce PC et complète Sushi Drive (adresse, téléphone, remarque, paiement). Lecture seule : rien n'est modifié sur Takeaway.",
+  "minimum_chrome_version": "88",
+  "permissions": ["storage"],
+  "content_scripts": [
+    { "matches": ["https://*/*"], "js": ["content.js"], "run_at": "document_start", "all_frames": true }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["page.js"], "matches": ["https://*/*"] }
+  ]
+}

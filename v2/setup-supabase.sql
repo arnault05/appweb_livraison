@@ -268,3 +268,7 @@ grant execute on function public.admin_presence(text) to anon;
 -- « Je viens au shop » (début de service, renfort…) : heure d'arrivée annoncée par le livreur, visible par la desk dans « Arrivent ».
 alter table public.staff add column if not exists vient_eta timestamptz, add column if not exists vient_at timestamptz;
 grant select (vient_eta, vient_at), update (vient_eta, vient_at) on public.staff to anon;
+
+-- ===== Takeaway (lecture seule, extension du PC du shop) : tables takeaway_orders / takeaway_diag / takeaway_status, deliveries.tk_annulee,
+-- fonctions takeaway_apply / takeaway_find / takeaway_sync / takeaway_diag_add, trigger takeaway_on_delivery, cron purge_takeaway.
+-- Migration complète : takeaway_lecture_v1 (voir l'historique des migrations Supabase).

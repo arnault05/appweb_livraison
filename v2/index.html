@@ -148,6 +148,7 @@
   .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .badge { padding: 5px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; }
   .b-paye { background: var(--soft); color: var(--txt); border: 1px solid var(--line); }
+  .b-annul { background: var(--warn); color: #fff; }
   .b-paye::before { content: "✓ "; color: var(--blue); }
   .b-cb { background: var(--blue-l); color: var(--blue); }
   .b-especes { background: var(--inv-bg); color: var(--inv-tx); }
@@ -362,6 +363,7 @@
   .ntile small { font: 500 12px var(--mono); color: var(--mute); }
   .ntile.late { border-color: var(--warn); color: var(--warn); } .ntile.soon { border-color: var(--blue); } .ntile.late small { color: var(--warn); font-weight: 700; }
   .ntile.soon small { color: var(--blue); font-weight: 700; }
+  .ntile small.gone.annul { color: var(--warn); }
   .ntile small.gone { display: block; font-size: 10px; font-weight: 600; color: var(--mute); margin-top: -2px; letter-spacing: 0; }
   .shopChip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
   .ntile.diff { border-color: #6f9bd8; border-width: 2px; background: color-mix(in srgb, #6f9bd8 7%, var(--card)); }
@@ -1676,7 +1678,7 @@ function payBadge(it) {   // pas de montant : le livreur lit le ticket si besoin
 }
 function badges(it) {
   // le livreur voit seulement le paiement, + la note si la desk en a ajouté une
-  const pay = payBadge(it);
+  const pay = payBadge(it) + (it.tk_annulee ? '<span class="badge b-annul">Annulée sur Takeaway</span>' : '');
   return `${pay ? `<div class="badges">${pay}</div>` : ''}
     ${it.notes ? `<div class="notes"><b>Commentaire :</b> ${esc(it.notes)}</div>` : ''}`;
 }
@@ -1915,7 +1917,7 @@ function focusCard(it, started) {   // la commande en cours : tout ce qu'il faut
     ${badges(it)}
     ${tel ? `<div class="grid" style="margin-top:8px">
       ${it.canal === 'takeaway'
-        ? `<a class="btn call" style="grid-column:1 / -1" href="tel:${tel}">Appeler Takeaway</a>`
+        ? `<a class="btn call" style="grid-column:1 / -1" href="tel:${tel}">Appeler le client</a>`
         : `<a class="btn call" href="tel:${tel}">Appeler</a>
            <a class="btn sms" href="sms:${tel}&body=${encodeURIComponent(smsText())}">SMS « là »</a>`}
     </div>` : ''}
@@ -2117,6 +2119,7 @@ function deskCard(it) {
   const num = it.commande ? String(it.commande).replace(/^#/, '') : '';
   const warn = [];
   if (!it.telephone) warn.push('pas de tél.');
+  if (it.tk_annulee) warn.unshift('ANNULÉE sur Takeaway');
   if (!it.rue) warn.push('adresse manquante');
   const first = deskDriver ? dn(deskDriver) : '';
   // case à cocher : le chiffre = l'ordre de livraison dans la tournée (1re cochée = 1re livrée)
@@ -2259,7 +2262,7 @@ function numTile(r) {
   const cls = d !== null && d < 0 ? 'late' : orderKind(r) === 'differe' ? 'diff' : d === null ? '' : d <= 20 ? 'soon' : '';
   return `<button class="ntile ${cls} ${gi >= 0 ? 'on' : ''}" data-a="selOrd" data-id="${r.id}">
     ${gi >= 0 ? `<span class="ord">${gi + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn" title="Problème de lecture de l\'adresse">!</span>' : ''}
-    <b>${esc(numOf(r))}</b>${r.geoloc_gone_at ? '<small class="gone">hors GeoLoc</small>' : ''}</button>`;
+    <b>${esc(numOf(r))}</b>${r.tk_annulee ? '<small class="gone annul">annulée Takeaway</small>' : r.geoloc_gone_at ? '<small class="gone">hors GeoLoc</small>' : ''}</button>`;
 }
 function renderDeskDriver(pool) {   // étape 2 : choisir le livreur
   const items = deskLot != null ? (lotsOf(pool).find(l => l.n === deskLot) || { items: [] }).items : group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
@@ -2804,6 +2807,9 @@ function detPay({ L, PL }, chips) {
     ${tileH('Espèces', eurT(pa.especes.eur), plural(pa.especes.n, 'commande'))}${tileH('Carte', eurT(pa.cb.eur), plural(pa.cb.n, 'commande'))}
     ${tileH('En ligne', pa.paye.n, pa.paye.nm ? eur(pa.paye.eur) + ' connus' : 'déjà payées')}${tileH('Pas indiqué', pa.inconnu.n, eur(pa.inconnu.eur))}</div>`;
   if (unk > .2) h += `<div class="warnBox">${Math.round(unk * 100)} % des commandes n'ont pas de type de paiement : celles qui arrivent par GeoLoc ne le donnent pas. Les montants sont justes, mais pas la répartition espèces / carte. La desk peut le corriger sur la commande.</div>`;
+  { const cs = [['direct', 'Direct (shop, téléphone)', '#3d5a45'], ['takeaway', 'Takeaway', '#e8833a']].map(([k, l, c]) => { const x = L.filter(r => (r.canal === 'takeaway' ? 'takeaway' : 'direct') === k);
+      const e = x.reduce((s, r) => s + (mnt(r) || 0), 0); return { l, c, v: e, t: eur(e) + ' · ' + plural(x.length, 'cmd') }; });
+    h += card('Chiffre par canal', shareBar(cs), 'ad-y0', 'Commandes livrées par Takeaway ou en direct, en euros'); }
   h += card('Répartition (nombre de commandes)', shareBar(payParts(pa, 'n')), 'ad-y1');
   h += card('Répartition (montants)', shareBar(payParts(pa, 'eur')), 'ad-y2');
   h += card('Caisse des livreurs', caisseHTML(), 'ad-y3', 'Par soirée : montant et nombre de commandes. Espèces = ce que le livreur doit remettre (sans la monnaie qu\'il avait au départ).');
