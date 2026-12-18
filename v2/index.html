@@ -313,6 +313,9 @@
   .chips { display: flex; gap: 6px; margin-top: 8px; }
   .chips button { flex: 1; min-height: 46px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 16px; }
   .chips button.on { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
+  .chips.aChips { gap: 5px; }
+  .chips.aChips button { min-width: 0; padding: 0 3px; font-size: clamp(13px, 4vw, 15px); white-space: nowrap; }
+  .chips.aChips button:first-child { flex: 1.25; }
   .give { margin-top: 12px; }
   .give .lbl { font-size: 13px; font-weight: 600; color: var(--mute); margin-bottom: 6px; }
   .give .drv { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2562,22 +2565,24 @@ function tourMetrics(list) {
   return { n, ok, late, lateAvg: late ? lateSum / late : null, wait: waitN ? waitSum / waitN : null, ride: rideN ? rideSum / rideN : null };
 }
 function renderAdminStats() {
-  $('hello').textContent = 'Stats'; $('count').textContent = 'Livraisons du shop · ' + aStatsDays + ' derniers jours';
-  let h = `<div class="chips">${[7, 30, 90].map(n => `<button data-a="aDays" data-v="${n}" class="${aStatsDays === n ? 'on' : ''}">${n} jours</button>`).join('')}</div>`;
+  const today1 = aStatsDays === 1;
+  $('hello').textContent = 'Stats'; $('count').textContent = 'Livraisons du shop · ' + (today1 ? 'aujourd\'hui' : aStatsDays + ' derniers jours');
+  let h = `<div class="chips aChips">${[1, 7, 30, 90].map(n => `<button data-a="aDays" data-v="${n}" class="${aStatsDays === n ? 'on' : ''}">${n === 1 ? 'Aujourd\'hui' : n + ' jours'}</button>`).join('')}</div>`;
   if (aLog === null) { $('list').innerHTML = h + '<div class="card" data-key="as-load"><div class="loading"><div class="spin"></div><div>Chargement des stats…</div></div></div>'; loadAdminStats(); return; }
   if (aDetail) { $('list').innerHTML = adminDetailHTML(aDetail, h); return; }
-  const now = new Date(), from = new Date(now); from.setDate(from.getDate() - aStatsDays + 1);
+  const from = soireeNow(); from.setDate(from.getDate() - aStatsDays + 1);   // « aujourd'hui » = la soirée en cours (après minuit aussi)
   const pfrom = new Date(from); pfrom.setDate(pfrom.getDate() - aStatsDays);
   const F = ymd(from), PF = ymd(pfrom);
   const S = statsData.filter(r => r.soiree >= F), P = statsData.filter(r => r.soiree >= PF && r.soiree < F);
   const a = agg(S), p = agg(P), L = aLog.filter(r => r.soiree >= F), T = (aTours || []).filter(t => t.soiree >= F);
   const tm = tourMetrics(T);
-  const delta = (c, o) => o ? `${c >= o ? '+' : ''}${Math.round((c - o) / o * 100)} % vs ${aStatsDays} j avant` : 'pas de comparaison';
+  const delta = (c, o) => today1 ? (o ? 'hier : ' + fmt1(o) : 'en direct') : o ? `${c >= o ? '+' : ''}${Math.round((c - o) / o * 100)} % vs ${aStatsDays} j avant` : 'pas de comparaison';
   const perSoir = a.nbSoirees ? a.livraisons / a.nbSoirees : 0, pPerSoir = p.nbSoirees ? p.livraisons / p.nbSoirees : 0;
   const ca = L.reduce((s, r) => s + (+r.montant || 0), 0);
   h += `<div class="tiles">
     ${tileH('Livraisons', a.livraisons, delta(a.livraisons, p.livraisons), ['aDet', 'livr'])}
-    ${tileH('Par soirée', a.nbSoirees ? fmt1(perSoir) : '–', delta(perSoir, pPerSoir), ['aDet', 'soir'])}
+    ${today1 ? tileH('Livreurs', new Set(S.map(r => r.livreur)).size, 'ont livré aujourd\'hui', ['aDet', 'livr'])
+      : tileH('Par soirée', a.nbSoirees ? fmt1(perSoir) : '–', delta(perSoir, pPerSoir), ['aDet', 'soir'])}
     ${tileH('Par tournée', a.tournees ? fmt1(a.livraisons / a.tournees) : '–', 'commandes en moyenne', ['aDet', 'tour'])}
     ${tileH('À l\'heure', pct(tm.ok, tm.n), tm.n ? `livrées ≤ ${LATE_MIN} min après l'heure prévue` : 'données depuis le 14 déc.', ['aDet', 'ponct'])}
   </div><div class="muted" style="margin-top:8px;font-size:13px">Touche une case pour le détail.</div>`;
@@ -2585,7 +2590,7 @@ function renderAdminStats() {
     ${tileH('Attente au shop', fmtDur(tm.wait), 'de l\'arrivée de la commande au départ', ['aDet', 'wait'])}
     ${tileH('Trajet', fmtDur(tm.ride), 'du départ à la remise au client', ['aDet', 'ride'])}
     ${tileH('Retard moyen', tm.late ? fmtDur(tm.lateAvg) : '–', tm.late ? plural(tm.late, 'commande') + ' en retard' : 'aucun retard', ['aDet', 'ponct'])}
-    ${tileH('Soirées', a.nbSoirees, plural(a.tournees, 'tournée'), ['aDet', 'soir'])}
+    ${today1 ? tileH('Tournées', a.tournees, 'aujourd\'hui', ['aDet', 'tour']) : tileH('Soirées', a.nbSoirees, plural(a.tournees, 'tournée'), ['aDet', 'soir'])}
   </div>`;
   h += presenceCard();
   // livraisons par soirée (7/30 j) ou par semaine (90 j)
@@ -2594,12 +2599,13 @@ function renderAdminStats() {
   if (aStatsDays <= 30) series = Object.keys(byDay).sort().map(d => ({ label: new Date(d + 'T12:00').toLocaleDateString('fr-BE', aStatsDays <= 7 ? { weekday: 'short' } : { day: 'numeric' }), v: byDay[d], tip: dayLabel(d) + ' : ' + plural(byDay[d], 'livraison'), go: 'day:' + d }));
   else { const wk = {}; Object.keys(byDay).forEach(d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); const k = ymd(x); wk[k] = (wk[k] || 0) + byDay[d]; });
     series = Object.keys(wk).sort().map(k => ({ label: new Date(k + 'T12:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'numeric' }), v: wk[k], tip: 'Semaine du ' + dayLabel(k) + ' : ' + plural(wk[k], 'livraison') })); }
-  h += `<h2>${aStatsDays <= 30 ? 'Livraisons par soirée' : 'Livraisons par semaine'}</h2><div class="card" data-key="as-days">${barChart(series, 'livraisons')}</div>`;
+  if (today1) h += `<button class="dmore" data-a="aDet" data-v="day:${F}" style="margin-top:12px">Détail de la soirée : tournées, caisse, livreurs</button>`;
+  else h += `<h2>${aStatsDays <= 30 ? 'Livraisons par soirée' : 'Livraisons par semaine'}</h2><div class="card" data-key="as-days">${barChart(series, 'livraisons')}</div>`;
   // jour de la semaine : moyenne par soirée
   const wd = [0, 0, 0, 0, 0, 0, 0], wn = [0, 0, 0, 0, 0, 0, 0];
   Object.keys(byDay).forEach(d => { const i = (new Date(d + 'T12:00').getDay() + 6) % 7; wd[i] += byDay[d]; wn[i]++; });
   const WD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-  h += `<h2>Jours les plus chargés</h2><div class="card" data-key="as-wd">${barChart(WD.map((l, i) => ({ label: l, v: wn[i] ? wd[i] / wn[i] : 0, tip: `${l} : ${wn[i] ? fmt1(wd[i] / wn[i]) : 0} livraisons en moyenne (${plural(wn[i], 'soirée')})` })).filter((x, i) => wn[i]), 'livraisons en moyenne')}</div>`;
+  if (!today1) h += `<h2>Jours les plus chargés</h2><div class="card" data-key="as-wd">${barChart(WD.map((l, i) => ({ label: l, v: wn[i] ? wd[i] / wn[i] : 0, tip: `${l} : ${wn[i] ? fmt1(wd[i] / wn[i]) : 0} livraisons en moyenne (${plural(wn[i], 'soirée')})` })).filter((x, i) => wn[i]), 'livraisons en moyenne')}</div>`;
   // heures de pointe
   const hr = {}; L.forEach(r => { if (r.livree_at) { const k = new Date(r.livree_at).getHours(); hr[k] = (hr[k] || 0) + 1; } });
   const hk = Object.keys(hr).map(Number).sort((x, y) => x - y), hs = [];
@@ -2660,13 +2666,14 @@ function shareBar(parts) {   // barre empilée + légende chiffrée : la couleur
 }
 const payParts = (pa, by) => PAYS.map(([k, l, c]) => ({ l, c, v: by === 'eur' ? pa[k].eur : pa[k].n, t: by === 'eur' ? eur(pa[k].eur) : String(pa[k].n) }));
 function aPer() {
-  const from = new Date(); from.setDate(from.getDate() - aStatsDays + 1);
+  const from = soireeNow(); from.setDate(from.getDate() - aStatsDays + 1);
   const pf = new Date(from); pf.setDate(pf.getDate() - aStatsDays);
   const F = ymd(from), PF = ymd(pf);
   return { F, S: statsData.filter(r => r.soiree >= F), P: statsData.filter(r => r.soiree >= PF && r.soiree < F),
     L: aLog.filter(r => r.soiree >= F), PL: aLog.filter(r => r.soiree >= PF && r.soiree < F), T: (aTours || []).filter(t => t.soiree >= F) };
 }
-function tSeries(rows, red, tipFn, vt) {   // par soirée (7/30 j, la barre ouvre la soirée) ou par semaine (90 j) ; red() → valeur ou null
+function tSeries(rows, red, tipFn, vt) {   // par soirée (7/30 j, la barre ouvre la soirée), par semaine (90 j) ou par heure (aujourd'hui) ; red() → valeur ou null
+  if (aStatsDays === 1) return byHour(rows, 'livree_at', red, tipFn, vt);
   const wk = aStatsDays > 30, g = {};
   rows.forEach(r => { let k = r.soiree; if (wk) { const x = new Date(k + 'T12:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); k = ymd(x); } (g[k] = g[k] || []).push(r); });
   return Object.keys(g).sort().map(k => { const v = red(g[k]); if (v == null) return null;
@@ -2687,6 +2694,8 @@ function byHour(rows, at, red, tipFn, vt) {
   return out;
 }
 const WD7 = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'], wdOf = d => (new Date(d + 'T12:00').getDay() + 6) % 7;
+const perL = () => aStatsDays > 30 ? 'semaine' : aStatsDays === 1 ? 'heure' : 'soirée';   // regroupement des courbes : semaine (90 j), soirée (7/30 j), heure (aujourd'hui)
+const avantL = () => aStatsDays === 1 ? 'hier' : `les ${aStatsDays} j d'avant`;
 const card = (title, body, key, note) => `<h2>${title}</h2><div class="card" data-key="${key}">${body}${note ? `<div class="muted" style="margin-top:8px;font-size:13px">${note}</div>` : ''}</div>`;
 const detHead = (title, sub) => `<button class="dBack" data-a="aBack">‹ Retour</button><h2 style="margin-top:12px">${title}</h2>${sub ? `<div class="muted" style="font-size:14px;margin-bottom:4px">${sub}</div>` : ''}`;
 const toursOf = L => Object.values(grp(L, r => r.soiree + '|' + r.livreur + '|' + r.tournee));
@@ -2702,10 +2711,10 @@ function detLivr({ L, PL }, chips) {
   const midi = L.filter(r => r.livree_at && new Date(r.livree_at).getHours() < 16).length, take = L.filter(r => r.canal === 'takeaway').length;
   const drv = grp(L, r => r.livreur);
   let h = detHead('Livraisons', 'Toutes les commandes livrées sur la période') + chips;
-  h += `<div class="tiles">${tileH('Livraisons', L.length, PL.length ? `${PL.length} les ${aStatsDays} j d'avant` : '')}${tileH('Livreurs', Object.keys(drv).length, 'ont livré au moins une fois')}
+  h += `<div class="tiles">${tileH('Livraisons', L.length, PL.length ? PL.length + ' ' + avantL() : '')}${tileH('Livreurs', Object.keys(drv).length, 'ont livré au moins une fois')}
     ${tileH('Midi', midi, pct(midi, L.length) + ' des livraisons')}${tileH('Soir', L.length - midi, pct(L.length - midi, L.length) + ' des livraisons')}</div>`;
   if (take) h += `<div class="muted" style="margin-top:8px;font-size:13px">Dont ${plural(take, 'commande')} takeaway.</div>`;
-  h += card(aStatsDays > 30 ? 'Par semaine' : 'Par soirée', barChart(tSeries(L, l => l.length, v => plural(v, 'livraison')), 'livraisons'), 'ad-l1');
+  if (aStatsDays !== 1) h += card('Par ' + perL(), barChart(tSeries(L, l => l.length, v => plural(v, 'livraison')), 'livraisons'), 'ad-l1');   // aujourd'hui : déjà dans « Heures de pointe »
   h += card('Heures de pointe', barChart(byHour(L, 'livree_at', l => l.length, v => plural(v, 'livraison')), 'livraisons'), 'ad-l2');
   h += card('Part de chaque livreur', hBars(Object.entries(drv).sort((x, y) => y[1].length - x[1].length).map(([n, l]) => ({ label: dn(n), v: l.length, t: l.length + ' · ' + pct(l.length, L.length) }))), 'ad-l3');
   const vc = grp(L, r => villeN(r.ville));
@@ -2732,7 +2741,7 @@ function detTour({ L }, chips) {
   h += `<div class="tiles">${tileH('Par tournée', tr.length ? fmt1(avg(sz)) : '–', 'commandes en moyenne')}${tileH('Tournées', tr.length, 'sur la période')}
     ${tileH('Seules', pct(solo, tr.length), plural(solo, 'tournée') + ' à 1 commande')}${tileH('Plus grosse', sz.length ? Math.max(...sz) : '–', 'commandes d\'un coup')}</div>`;
   h += card('Taille des tournées', barChart(buckets(sz, [2, 3, 4, 5], 'commandes', ['1', '2', '3', '4', '5+']), 'tournées'), 'ad-t1', 'Nombre de tournées selon le nombre de commandes emportées');
-  h += card(aStatsDays > 30 ? 'Moyenne par semaine' : 'Moyenne par soirée', barChart(tSeries(L, l => { const t = toursOf(l); return t.length ? l.length / t.length : null; }, v => fmt1(v) + ' commandes par tournée'), 'commandes'), 'ad-t2');
+  h += card('Moyenne par ' + perL(), barChart(tSeries(L, l => { const t = toursOf(l); return t.length ? l.length / t.length : null; }, v => fmt1(v) + ' commandes par tournée'), 'commandes'), 'ad-t2');
   const first = tr.map(t => ({ soiree: t[0].soiree, at: t.map(r => r.livree_at).filter(Boolean).sort()[0], n: t.length })).filter(x => x.at);
   h += card('Selon l\'heure', barChart(byHour(first, 'at', l => avg(l.map(x => x.n)), v => fmt1(v) + ' commandes par tournée'), 'commandes'), 'ad-t3', 'Heure de la 1re livraison de la tournée');
   const by = grp(tr, t => t[0].livreur);
@@ -2747,7 +2756,7 @@ function detPonct({ T }, chips) {
     ${tileH('Retard moyen', late.length ? fmtDur(avg(late)) : '–', 'quand il y a retard')}${tileH('Pire retard', late.length ? fmtDur(Math.max(...late)) : '–', '')}</div>`;
   h += card('Écart avec l\'heure prévue', barChart(buckets(lv, [-10, 0, 10, 20, 30], 'min', Object.assign(['-10', '-10–0', '0–10', '10–20', '20–30', '30+'],
     { full: ['Plus de 10 min d\'avance', 'Jusqu\'à 10 min d\'avance', 'Retard de 0 à 10 min (à l\'heure)', 'Retard de 10 à 20 min', 'Retard de 20 à 30 min', 'Retard de 30 min ou plus'] })), 'commandes'), 'ad-p1', 'En minutes. Négatif = livrée en avance.');
-  h += card(aStatsDays > 30 ? 'À l\'heure, par semaine' : 'À l\'heure, par soirée', barChart(tSeries(T, okPct, (v, l) => v + ' % à l\'heure (' + plural(vals(l, lateOf).length, 'commande') + ')', v => v + '%'), '%'), 'ad-p2');
+  h += card('À l\'heure, par ' + perL(), barChart(tSeries(T, okPct, (v, l) => v + ' % à l\'heure (' + plural(vals(l, lateOf).length, 'commande') + ')', v => v + '%'), '%'), 'ad-p2');
   const due = T.filter(t => dueAt(t)).map(t => Object.assign({}, t, { due_at: new Date(dueAt(t)).toISOString() }));
   h += card('Selon l\'heure prévue', barChart(byHour(due, 'due_at', okPct, (v, l) => v + ' % à l\'heure (' + plural(l.length, 'commande') + ')', v => v + '%'), '%'), 'ad-p3');
   const by = grp(T, t => t.livreur);
@@ -2765,7 +2774,7 @@ function detWait({ T }, chips) {
   h += `<div class="tiles">${tileH('Moyenne', fmtDur(avg(ws)), plural(ws.length, 'commande'))}${tileH('Médiane', fmtDur(median(ws)), 'la moitié attend moins')}
     ${tileH('Plus de 20 min', long, pct(long, ws.length) + ' des commandes')}${tileH('La plus longue', fmtDur(Math.max(...ws)), '')}</div>`;
   h += card('Répartition', barChart(buckets(ws, [5, 10, 15, 20, 30, 45], 'min'), 'commandes'), 'ad-w1', 'Minutes d\'attente au shop');
-  h += card(aStatsDays > 30 ? 'Par semaine' : 'Par soirée', barChart(tSeries(T, l => avg(vals(l, waitOf)), v => fmtDur(v) + ' d\'attente en moyenne', v => Math.round(v)), 'min'), 'ad-w2', 'Minutes en moyenne');
+  h += card('Par ' + perL(), barChart(tSeries(T, l => avg(vals(l, waitOf)), v => fmtDur(v) + ' d\'attente en moyenne', v => Math.round(v)), 'min'), 'ad-w2', 'Minutes en moyenne');
   h += card('Selon l\'heure d\'arrivée', barChart(byHour(T.filter(t => waitOf(t) != null), 'arrivee_at', l => avg(vals(l, waitOf)), (v, l) => fmtDur(v) + ' en moyenne (' + plural(l.length, 'commande') + ')', v => Math.round(v)), 'min'), 'ad-w3');
   const g = grp(T.filter(t => waitOf(t) != null && t.livreurs_au_shop != null), t => Math.min(3, t.livreurs_au_shop));
   const it = [0, 1, 2, 3].filter(i => g[i]).map(i => ({ label: i === 3 ? '3+' : String(i), v: avg(vals(g[i], waitOf)), vt: Math.round(avg(vals(g[i], waitOf))), tip: `${i === 3 ? '3 livreurs ou plus' : plural(i, 'livreur')} au shop : ${fmtDur(avg(vals(g[i], waitOf)))} d'attente (${plural(g[i].length, 'commande')})` }));
@@ -2779,7 +2788,7 @@ function detRide({ T }, chips) {
   h += `<div class="tiles">${tileH('Moyenne', fmtDur(avg(rs)), plural(rs.length, 'commande'))}${tileH('Médiane', fmtDur(median(rs)), '')}
     ${tileH('Plus de 30 min', rs.filter(x => x > 30).length, pct(rs.filter(x => x > 30).length, rs.length) + ' des commandes')}${tileH('Le plus long', fmtDur(Math.max(...rs)), '')}</div>`;
   h += card('Répartition', barChart(buckets(rs, [10, 15, 20, 30, 45, 60], 'min'), 'commandes'), 'ad-r1', 'Minutes de trajet');
-  h += card(aStatsDays > 30 ? 'Par semaine' : 'Par soirée', barChart(tSeries(T, l => avg(vals(l, rideOf)), v => fmtDur(v) + ' de trajet en moyenne', v => Math.round(v)), 'min'), 'ad-r2', 'Minutes en moyenne');
+  h += card('Par ' + perL(), barChart(tSeries(T, l => avg(vals(l, rideOf)), v => fmtDur(v) + ' de trajet en moyenne', v => Math.round(v)), 'min'), 'ad-r2', 'Minutes en moyenne');
   const by = grp(T.filter(t => rideOf(t) != null), t => t.livreur);
   h += card('Par livreur', hBars(Object.entries(by).filter(([, l]) => l.length >= 3).map(([n, l]) => ({ label: dn(n), v: avg(vals(l, rideOf)), t: fmtDur(avg(vals(l, rideOf))) + ' · ' + l.length })).sort((x, y) => x.v - y.v)), 'ad-r3', 'Trajet moyen · nombre de commandes (3 min.). Dépend aussi des communes livrées.');
   return h + `<button class="dmore" data-a="aDet" data-v="ville" style="margin-top:12px">Trajet par commune</button>`;
@@ -2810,7 +2819,7 @@ function caisseHTML() {   // ce que chaque livreur a encaissé sur une soirée
 function detPay({ L, PL }, chips) {
   const pa = payAgg(L), pp = payAgg(PL), unk = pa.tot.n ? pa.inconnu.n / pa.tot.n : 0, tk = pa.tot.nm ? pa.tot.eur / pa.tot.nm : null;
   let h = detHead('Paiements et comptabilité', 'Montants des commandes livrées, par type de paiement') + chips;
-  h += `<div class="tiles">${tileH('Chiffre livré', eurT(pa.tot.eur), pp.tot.eur ? eur(pp.tot.eur) + ` les ${aStatsDays} j d'avant` : plural(pa.tot.nm, 'commande') + ' avec montant')}${tileH('Ticket moyen', eur2T(tk), 'par commande')}
+  h += `<div class="tiles">${tileH('Chiffre livré', eurT(pa.tot.eur), pp.tot.eur ? eur(pp.tot.eur) + ' ' + avantL() : plural(pa.tot.nm, 'commande') + ' avec montant')}${tileH('Ticket moyen', eur2T(tk), 'par commande')}
     ${tileH('Espèces', eurT(pa.especes.eur), plural(pa.especes.n, 'commande'))}${tileH('Carte', eurT(pa.cb.eur), plural(pa.cb.n, 'commande'))}
     ${tileH('En ligne', pa.paye.n, pa.paye.nm ? eur(pa.paye.eur) + ' connus' : 'déjà payées')}${tileH('Pas indiqué', pa.inconnu.n, eur(pa.inconnu.eur))}</div>`;
   if (unk > .2) h += `<div class="warnBox">${Math.round(unk * 100)} % des commandes n'ont pas de type de paiement : celles qui arrivent par GeoLoc ne le donnent pas. Les montants sont justes, mais pas la répartition espèces / carte. La desk peut le corriger sur la commande.</div>`;
@@ -2820,8 +2829,8 @@ function detPay({ L, PL }, chips) {
   h += card('Répartition (nombre de commandes)', shareBar(payParts(pa, 'n')), 'ad-y1');
   h += card('Répartition (montants)', shareBar(payParts(pa, 'eur')), 'ad-y2');
   h += card('Caisse des livreurs', caisseHTML(), 'ad-y3', 'Par soirée : montant et nombre de commandes. Espèces = ce que le livreur doit remettre (sans la monnaie qu\'il avait au départ).');
-  h += card(aStatsDays > 30 ? 'Chiffre par semaine' : 'Chiffre par soirée', barChart(tSeries(L, l => l.reduce((s, r) => s + (mnt(r) || 0), 0), (v, l) => eur(v) + ' (' + plural(l.length, 'commande') + ')', v => Math.round(v)), '€'), 'ad-y4', 'En euros');
-  h += card(aStatsDays > 30 ? 'Ticket moyen par semaine' : 'Ticket moyen par soirée', barChart(tSeries(L, l => avg(vals(l, mnt)), v => eur2(v) + ' par commande', v => Math.round(v)), '€'), 'ad-y5', 'En euros');
+  h += card('Chiffre par ' + perL(), barChart(tSeries(L, l => l.reduce((s, r) => s + (mnt(r) || 0), 0), (v, l) => eur(v) + ' (' + plural(l.length, 'commande') + ')', v => Math.round(v)), '€'), 'ad-y4', 'En euros');
+  h += card('Ticket moyen par ' + perL(), barChart(tSeries(L, l => avg(vals(l, mnt)), v => eur2(v) + ' par commande', v => Math.round(v)), '€'), 'ad-y5', 'En euros');
   const wd = grp(L.filter(r => mnt(r) != null), r => wdOf(r.soiree));
   h += card('Ticket moyen par jour', barChart(WD7.map((l, i) => wd[i] ? { label: l, v: avg(wd[i].map(mnt)), vt: Math.round(avg(wd[i].map(mnt))), tip: `${l} : ${eur2(avg(wd[i].map(mnt)))} par commande (${plural(wd[i].length, 'commande')})` } : null).filter(Boolean), '€'), 'ad-y6');
   h += card('Montant des commandes', barChart(buckets(vals(L, mnt), [20, 30, 40, 50, 70, 100], '€'), 'commandes'), 'ad-y7', 'Nombre de commandes par tranche de montant, en euros');
@@ -4125,7 +4134,7 @@ document.addEventListener('click', async e => {
         try { await enablePush(); render(); toast('Notifications activées'); }
         catch (err) { render(); toast(err.message === 'refus' ? 'Autorise les notifications dans Réglages → Notifications → Sushi Drive' : 'Activation impossible, réessaie'); }
         break;
-      case 'aDays': aStatsDays = +b.dataset.v; render(); break;
+      case 'aDays': aStatsDays = +b.dataset.v; if (aStatsDays === 1) loadAdminStats(true); render(); break;
       case 'aPresAll': aPresAll = !aPresAll; render(); break;
       case 'barTip': { const c = b.closest('.card'), t = c && c.querySelector('.barTip');
         if (t) { t.textContent = b.dataset.v; if (b.dataset.go) t.insertAdjacentHTML('beforeend', ` <button class="tipGo" data-a="aDet" data-v="${esc(b.dataset.go)}">Ouvrir la soirée</button>`); }
