@@ -193,6 +193,12 @@
   .callBtn { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 999px;
     background: var(--blue); color: var(--on-blue); font-weight: 700; text-decoration: none; }
   .prow.hi small { color: var(--blue); }
+  .codeLine { grid-column: 1 / -1; margin-top: 6px; padding: 8px 12px; border-radius: 12px; background: var(--soft); font-size: 15px; }
+  .codeLine b { font: 700 20px var(--mono); letter-spacing: .08em; margin-left: 6px; }
+  .codeLine.off { color: var(--mute); font-size: 14px; }
+  .codeRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .codeRow:first-child { border-top: 0; }
+  .codeRow small { font-size: 12px; } .codeRow b { font: 700 20px var(--mono); letter-spacing: .08em; } .codeRow em { font-style: normal; color: var(--mute); font-size: 14px; }
   .meBtn.on { background: var(--txt); color: var(--bg); border-color: var(--txt); }
   input:disabled { opacity: .55; }
   .gBar { height: 10px; border-radius: 99px; background: var(--soft); overflow: hidden; margin-top: 8px; }
@@ -1772,14 +1778,16 @@ function closeGps() {
 }
 
 // ---- Appeler quelqu'un de l'équipe ----
+const I_KEY = '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>';
 const I_PHONE_P = '<path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 5 5l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>';
 const I_PHONE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 5 5l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
 const TEL_DOT = '<svg class="telDot" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-label="numéro connu"><path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 5 5l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
-function openCallSheet(title, people, note) {   // people : [{ label, sub, tel }] ; null = chargement
-  const row = p => p.tel
+function openCallSheet(title, people, note) {   // people : [{ label, sub, tel, code }] ; null = chargement
+  const codeLine = p => p.code === undefined ? '' : p.code ? `<div class="codeLine">Code caisse <b>${esc(p.code)}</b></div>` : '<div class="codeLine off">Pas de code caisse encodé</div>';
+  const row = p => (p.tel
     ? `<div class="callRow"><div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</div>
-        <a class="callBtn" href="tel:${esc(p.tel)}" data-a="callClose">${I_PHONE}<span>Appeler</span></a><span class="callNum">${esc(fmtTel(p.tel))}</span></div>`
-    : `<div class="callRow off"><div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mon numéro</span></div></div>`;
+        <a class="callBtn" href="tel:${esc(p.tel)}" data-a="callClose">${I_PHONE}<span>Appeler</span></a><span class="callNum">${esc(fmtTel(p.tel))}</span>${codeLine(p)}</div>`
+    : `<div class="callRow off"><div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mon numéro</span></div>${codeLine(p)}</div>`);
   $('callBody').innerHTML = `<div class="name" style="font-size:20px">${esc(title)}</div>
     ${people === null ? '<div class="loading" style="padding:18px 0"><div class="spin"></div></div>'
       : people.length ? `<div class="callList">${people.map(row).join('')}</div>` : ''}
@@ -1790,6 +1798,26 @@ function openCallSheet(title, people, note) {   // people : [{ label, sub, tel }
 function closeCall() {
   const m = $('callModal'); if (m.classList.contains('hidden')) return;
   m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
+}
+// ---- Code caisse des livreurs (« départ en livraison » sur le PC) : encodé dans le profil, lu seulement par l'écran desk ----
+let deskCodes = null, deskCodesAt = 0, myCodeSet = null;
+async function loadDeskCodes(force) {
+  if (!force && deskCodes && Date.now() - deskCodesAt < 120000) return deskCodes;
+  try { const r = await api('rpc/codes_caisse', { method: 'POST', body: {} }); deskCodes = {}; (r || []).forEach(x => deskCodes[nomKey(x.nom)] = x.code); deskCodesAt = Date.now(); }
+  catch (e) { if (!deskCodes) deskCodes = {}; }
+  return deskCodes;
+}
+const codeOf = nom => deskCodes ? (deskCodes[nomKey(nom)] || null) : undefined;
+async function openCodesList() {   // desk : tous les codes caisse, livreurs en service d'abord
+  openCallSheet('Codes caisse des livreurs', null); await loadDeskCodes(true);
+  const L = [...new Map(staff.filter(x => x.role === 'livreur').map(x => [nomKey(x.nom), x])).values()];
+  const on = x => onShift(x) || isReturning(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');
+  L.sort((a, b) => on(b) - on(a) || !!codeOf(b.nom) - !!codeOf(a.nom) || a.nom.localeCompare(b.nom));
+  $('callBody').innerHTML = `<div class="name" style="font-size:20px">Codes caisse des livreurs</div>
+    <div class="muted" style="margin-top:2px;font-size:14px">Pour mettre un livreur en départ sur le PC quand il a oublié. Chacun l'encode dans son profil.</div>
+    <div class="callList">${L.map(x => { const c = codeOf(x.nom);
+      return `<div class="codeRow"><span>${esc(x.nom)}${on(x) ? ' <small class="blue">en service</small>' : ''}</span>${c ? `<b>${esc(c)}</b>` : '<em>pas encodé</em>'}</div>`; }).join('')}</div>
+    <button class="ghost" style="width:100%;margin-top:12px" data-a="callClose">Fermer</button>`;
 }
 async function openDeskCall() {   // livreur : la (les) desk(s) en service maintenant d'après l'horaire Shyfter
   if (planAll === null) { openCallSheet('Appeler la desk', null); await loadPlanAll(true); }
@@ -3567,6 +3595,10 @@ function renderProfile() {
     <div><div class="name" style="font-size:20px">${esc(me.role === 'admin' ? 'Administrateur' : me.nom)}</div><span class="pill">${roleLabel(me.role)}</span></div></div>`;
   h += `<div class="card" data-key="prof-rows" style="padding-top:4px;padding-bottom:4px">`;
   if (me.role !== 'admin') { const t = telOf(me.nom);
+    if (me.role === 'livreur') {
+      if (myCodeSet === null) { myCodeSet = false; api('rpc/code_caisse_a', { method: 'POST', body: { p_nom: me.nom } }).then(x => { myCodeSet = x === true; requestRender(); }).catch(() => { myCodeSet = null; }); }
+      h += pRow('myCode', I_KEY, 'Mon code caisse', myCodeSet ? 'Encodé · la desk peut te mettre en départ si tu oublies' : 'Encode-le une fois : la desk pourra te mettre en départ si tu oublies', myCodeSet ? '' : 'hi'); }
+    if (me.role === 'desk') h += pRow('deskCodes', I_KEY, 'Codes caisse des livreurs', 'Pour mettre un livreur en départ quand il a oublié');
     h += pRow('myTel', I_PHONE_P, 'Mon numéro', t ? fmtTel(t) + ' · la desk et les livreurs peuvent t\'appeler' : 'Ajoute-le pour que la desk et les livreurs puissent t\'appeler', t ? '' : 'hi'); }
   if (me.role !== 'desk') h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons et tournées par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
   if (me.role !== 'desk') h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : 'Toutes les livraisons de l\'équipe');
@@ -4006,10 +4038,20 @@ document.addEventListener('click', async e => {
         loadStats().then(() => { if (profileView === 'stats') render(); }).catch(() => {}); break;
       case 'callDrv': {   // desk : toucher un livreur -> son numéro en grand + Appeler (sur le PC du shop : on compose sur le téléphone du shop)
         if (longPressed) { longPressed = false; break; }   // appui long sur « Au shop » = le retirer du service
-        const n = b.dataset.nom, st = staff.find(x => nomKey(x.nom) === nomKey(n));
-        openCallSheet('Appeler ' + dn(n), [{ label: st ? st.nom : n, sub: 'Livreur', tel: telOf(n) }]); break;
+        const n = b.dataset.nom, st = staff.find(x => nomKey(x.nom) === nomKey(n)), desk = me.role === 'desk' || me.role === 'admin';
+        if (desk && !deskCodes) { openCallSheet(dn(n), null); await loadDeskCodes(); }
+        openCallSheet(dn(n), [{ label: st ? st.nom : n, sub: 'Livreur', tel: telOf(n), code: desk ? codeOf(n) : undefined }]); break;
       }
       case 'callClose': closeCall(); break;
+      case 'deskCodes': openCodesList(); break;
+      case 'myCode': {
+        const v = await ask('Mon code caisse', 'Le code que tu tapes sur le PC du shop pour te mettre en départ en livraison. Seules les desks le voient, pour le faire à ta place si tu oublies. Laisse vide pour le retirer.', 'Enregistrer', { input: myCodeSet ? 'Nouveau code' : 'Code' });
+        if (v === null) break;
+        if (v !== '' && !/^[0-9A-Za-z]{2,12}$/.test(v)) { toast('Code pas valable : chiffres ou lettres, 2 à 12'); break; }
+        try { myCodeSet = await api('rpc/code_caisse_set', { method: 'POST', body: { p_nom: me.nom, p_code: v } }) === true; toast(myCodeSet ? 'Code enregistré' : 'Code retiré'); render(); }
+        catch (e) { toast('Erreur réseau, réessaie'); }
+        break;
+      }
       case 'myTel': {
         const cur = telOf(me.nom), v = await ask('Mon numéro de GSM', 'Visible seulement par l\'équipe, pour que la desk ou un livreur puisse t\'appeler pendant le service. Laisse vide pour le retirer.', 'Enregistrer', { input: '0470 12 34 56', tel: true, value: fmtTel(cur) });
         if (v === null) break;
