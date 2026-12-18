@@ -91,6 +91,8 @@
   .tshop b { background: var(--soft); border-radius: 999px; padding: 5px 11px; font-weight: 600; }
   .tshop b.soon { background: none; border: 1px dashed var(--field-line); padding: 4px 10px; }
   .tshop b.soon i { font-style: normal; font-weight: 400; color: var(--mute); margin-left: 4px; }
+  .tshop b.soon.live { border: 1.5px solid var(--blue); background: var(--blue-l); }
+  .tshop b.soon.live i { color: var(--blue); font-weight: 700; }
   .card.team .top { align-items: center; }
   .card.team.first { border: 1.5px solid var(--blue); }
   .rank { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 12px; background: var(--soft); color: var(--txt); font-weight: 800;
@@ -590,6 +592,11 @@
   .prow .tx small { display: block; color: var(--mute); font-size: 13px; font-weight: 400; margin-top: 2px; }
   .prow .go { color: var(--mute); }
   .prow.danger { color: var(--warn); }
+  .comeBtn { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 12px 14px; background: var(--card); color: var(--txt);
+    border: 1.5px solid var(--blue); border-radius: 18px; justify-content: flex-start; text-align: left; font-size: 16px; font-weight: 600; min-height: 60px; }
+  .comeBtn .ic { width: 38px; height: 38px; border-radius: 12px; background: var(--blue-l); color: var(--blue); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .comeBtn .tx { flex: 1; } .comeBtn .tx small { display: block; color: var(--mute); font-size: 13px; font-weight: 400; margin-top: 2px; }
+  .comeBtn .go { color: var(--mute); } .comeBtn:disabled { opacity: .6; }
   .switch { flex: 0 0 auto; width: 52px; height: 32px; border-radius: 999px; background: var(--line); position: relative; transition: background .2s ease; }
   .switch i { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s ease; }
   .switch.on { background: var(--blue); }
@@ -1131,7 +1138,7 @@ async function apiRaw(path, { method = 'GET', body } = {}) {
 }
 const since = () => new Date(Date.now() - 12 * 3600 * 1000).toISOString();
 
-const STAFF_Q = 'staff?select=nom,role,tel,retour_eta,retour_min,retour_at,est_eta,est_at,service_at,off_at&order=nom.asc';
+const STAFF_Q = 'staff?select=nom,role,tel,retour_eta,retour_min,retour_at,vient_eta,vient_at,est_eta,est_at,service_at,off_at&order=nom.asc';
 // ---- Qui travaille maintenant ? La liste se vide à 15 h (après le service de midi) et à 23 h (après le service du soir).
 // Un livreur est « en service » dès qu'il ouvre l'app pendant le service en cours.
 const RESET_MIDI = 15, RESET_SOIR = 23;
@@ -1327,6 +1334,9 @@ function ownerFields(slot) {
 }
 const staffRec = nom => staff.find(x => x.nom === nom && x.role === 'livreur');
 const isReturning = rec => !!(rec && rec.retour_at && rec.retour_eta && Date.now() - Date.parse(rec.retour_at) < 3 * 3600 * 1000 && Date.parse(rec.retour_eta) + 20 * 60000 > Date.now());
+// « Je viens au shop » (début de service, renfort…) : la desk voit le livreur dans « Arrivent » avec son heure d'arrivée.
+// Même calcul que « Je rentre au shop » (position -> trajet), arrivée détectée à 300 m ; la position n'est jamais envoyée.
+const isComing = rec => !!(rec && rec.vient_at && rec.vient_eta && Date.now() - Date.parse(rec.vient_at) < 3 * 3600 * 1000 && Date.parse(rec.vient_eta) + 20 * 60000 > Date.now());
 const hhmm = d => new Date(d).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
 const minsLeft = d => Math.round((Date.parse(d) - Date.now()) / 60000);
 const minsTo = t => Math.round((new Date(t).getTime() - Date.now()) / 60000);   // ms ou date texte
@@ -1361,11 +1371,11 @@ function geoCard() {
       <li><strong>Android</strong> : dans Chrome, ⋮ → Paramètres → Paramètres des sites → Position → <strong>Autoriser</strong></li></ol>
     <button class="primary" style="margin-top:12px" data-a="geoRetry">J'ai activé, réessayer</button></div>`;
 }
-async function computeMinutes() {
+async function computeMinutes(snap = true) {
   const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(p => { geoOk(); res(p); }, e => { geoFail(e); rej(e); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }));
   const shop = await shopCoords();
   const r = await routeMin([[pos.coords.longitude, pos.coords.latitude], [shop.lon, shop.lat]]);
-  etaSnap(r.min, 0, distM({ lat: pos.coords.latitude, lon: pos.coords.longitude }, shop), r.src);
+  if (snap) etaSnap(r.min, 0, distM({ lat: pos.coords.latitude, lon: pos.coords.longitude }, shop), r.src);
   return Math.max(1, Math.round(r.min * routeK(r.src) + etaMarge()));   // trajet (Google avec trafic, sinon OSRM × facteur calé) + marge admin
 }
 // ---- Temps de trajet : Google Maps avec trafic (fonction serveur eta-route, clé cachée, plafond mensuel),
@@ -1498,6 +1508,18 @@ async function announceReturn(min, demi) {
   homeError = false; render(); toast('La desk est prévenue : arrivée ' + hhmm(eta));
 }
 let homeError = false;
+async function announceComing(min) {
+  const now = new Date(), eta = new Date(now.getTime() + min * 60000);
+  const f = { vient_eta: eta.toISOString(), vient_at: now.toISOString() };
+  await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
+  Object.assign(staffRec(me.nom) || {}, f); render(); toast('La desk est prévenue : arrivée ' + hhmm(eta));
+}
+async function markCame(auto) {   // arrivé : plus dans « Arrivent », mis en service (« Au shop »)
+  const f = { vient_eta: null, vient_at: null, service_at: new Date().toISOString(), off_at: null };
+  await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
+  Object.assign(staffRec(me.nom) || {}, f); render(); window.scrollTo(0, 0);
+  toast(auto ? 'Arrivé au shop : la desk est prévenue' : 'Bien arrivé');
+}
 
 // Pendant le retour au shop : l'heure d'arrivée est recalculée depuis la position actuelle à chaque réouverture de l'app
 // (et toutes les 2 min tant qu'elle est ouverte). La position sert au calcul sur le téléphone puis est oubliée ;
@@ -1505,15 +1527,15 @@ let homeError = false;
 let retBusy = false, retAt = 0;
 async function refreshReturn(force) {
   if (!me || me.role !== 'livreur' || retBusy || document.visibilityState !== 'visible' || !navigator.geolocation) return;
-  const rec = staffRec(me.nom); if (!isReturning(rec)) return;
+  const rec = staffRec(me.nom), come = !isReturning(rec) && isComing(rec); if (!isReturning(rec) && !come) return;
   if (Date.now() - retAt < (force ? 10000 : 45000)) return;
   retBusy = true; retAt = Date.now();
   try {
-    const min = await computeMinutes();
-    if (!isReturning(staffRec(me.nom))) return;
+    const min = await computeMinutes(!come);
+    if (!(come ? isComing : isReturning)(staffRec(me.nom))) return;
     const eta = new Date(Date.now() + min * 60000);
-    if (Math.abs(eta - Date.parse(rec.retour_eta)) >= 60000) {   // on n'envoie que si ça change d'au moins 1 min
-      const f = { retour_eta: eta.toISOString(), retour_min: min };
+    if (Math.abs(eta - Date.parse(come ? rec.vient_eta : rec.retour_eta)) >= 60000) {   // on n'envoie que si ça change d'au moins 1 min
+      const f = come ? { vient_eta: eta.toISOString() } : { retour_eta: eta.toISOString(), retour_min: min };
       await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
       Object.assign(staffRec(me.nom) || {}, f); requestRender();
     }
@@ -1545,12 +1567,13 @@ function doneToClear() {
   if (fresh) return [];
   return mine.filter(r => r.statut === 'livree' && !mine.some(x => x.statut === 'attribuee' && (x.tournee || 0) === (r.tournee || 0)));
 }
-const wantsArrival = () => !!(me && me.role === 'livreur') && (isReturning(staffRec(me.nom)) || doneToClear().length > 0);
+const wantsArrival = () => !!(me && me.role === 'livreur') && (isReturning(staffRec(me.nom)) || isComing(staffRec(me.nom)) || doneToClear().length > 0);
 async function arriveNow(live) {
   sendEtaLog(live);
   const done = doneToClear();
   for (const r of done) await patch(r.id, { statut: 'archivee' });
   if (isReturning(staffRec(me.nom))) await markArrived(true);
+  else if (isComing(staffRec(me.nom))) await markCame(true);
   else if (done.length) { render(); window.scrollTo(0, 0); toast('Arrivé au shop : livraisons faites effacées'); }
   setTimeout(maybeKmEnd, 1500);
 }
@@ -1930,6 +1953,8 @@ function drvMenuSheet(todo) {   // menu « ··· » : les actions rares, rangé
 }
 const STARTED_KEY = 'v2_started', JUST_KEY = 'v2_justdone';
 const tourKey = t => me.nom + '|' + t + '|' + tourStartAt(me.nom);   // change si la desk renvoie une nouvelle tournée
+// « Je viens au shop » : pour prévenir la desk quand on arrive (début de service, renfort…)
+const comeBtn = () => `<button class="comeBtn" data-a="comeShop">${pIco('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')}<span class="tx">Je viens au shop<small>La desk voit que tu arrives, avec ton heure d'arrivée</small></span><span class="go">›</span></button>`;
 function renderDriver() {
   const cur = currentTour(me.nom);
   const inTour = cur === null ? [] : tourRows(me.nom, cur);
@@ -1944,7 +1969,7 @@ function renderDriver() {
   // après LIVRÉ : on affiche « ✓ livrée » + SUIVANTE (ou RETOUR AU SHOP) au lieu de sauter directement à la suivante
   const just = done.find(r => r.id === localStorage.getItem(JUST_KEY));
   $('count').textContent = back ? 'Retour au shop' : finished ? `Tournée ${cur} terminée`
-    : cur !== null ? `Tournée ${cur} · ${todo.length} à livrer` : 'Pas de tournée en cours';
+    : cur !== null ? `Tournée ${cur} · ${todo.length} à livrer` : isComing(rec) ? 'En route vers le shop' : 'Pas de tournée en cours';
   let h = geoCard() + pushCard() + kmEndCard();
   if (back) {
     const m = minsLeft(rec.retour_eta);
@@ -1987,7 +2012,16 @@ function renderDriver() {
     const nt = Math.min(...later.map(r => r.tournee || 0)), n = later.filter(r => (r.tournee || 0) === nt).length;
     h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera dès ton retour au shop.</div></div>`;
   }
-  if (cur === null && !back) {
+  if (cur === null && !back && isComing(rec)) {
+    const m = minsLeft(rec.vient_eta);
+    h += `<div class="card home step" data-key="come">
+      <div class="name">En route vers le shop</div>
+      <div class="eta">Arrivée ${hhmm(rec.vient_eta)}</div>
+      <div class="muted">${m > 0 ? 'dans ' + m + ' min · ' : ''}La desk te voit dans « Arrivent ». Ton arrivée au shop est détectée toute seule.</div>
+      <button class="primary stepBtn" data-a="cameShop">Je suis au shop</button>
+      <div class="small" style="grid-template-columns:1fr 1fr"><button data-a="gpsShop">GPS vers le shop</button><button data-a="comeCancel">Annuler</button></div></div>`;
+  } else if (cur === null && !back) {
+    h += comeBtn();
     h += `<div class="card empty"><div class="name">Pas de tournée</div><div class="muted">${drvCanTake() ? 'La desk t\'enverra la prochaine, ou prends des commandes juste en dessous.' : 'La desk t\'enverra la prochaine. Si elle est occupée, mets-toi tes commandes sur le PC du shop.'}</div></div>`;
   }
   if (done.length && !just) {
@@ -2130,6 +2164,7 @@ function driverTiles() {
   const info = n => {
     const rec = staffRec(n), cur = currentTour(n);
     if (isReturning(rec)) return { k: 1, t: (rec.retour_eta || ''), txt: 'Rentre ' + hhmm(rec.retour_eta), c: '' };
+    if (cur === null && isComing(rec)) return { k: 1, t: (rec.vient_eta || ''), txt: 'Arrive ' + hhmm(rec.vient_eta), c: '' };
     if (cur === null) return { k: 0, t: '', txt: 'Disponible', c: 'free' };
     const q = quickTarget(n), left = tourRows(n, cur).filter(r => r.statut === 'attribuee').length;
     if (q.ajout && q.tour === cur) return { k: 0, t: '', txt: 'Au shop · ' + left + ' cde' + (left > 1 ? 's' : ''), c: 'free' };
@@ -3291,7 +3326,9 @@ function nowCardDriver() {
     <div class="big">Tournée ${cur} terminée</div><div class="muted" style="margin-top:4px">Avant de démarrer, appuie sur « Je rentre au shop » pour prévenir la desk.</div>${go('Je rentre au shop')}</div>`;
   if (later.length) return `<div class="card now" data-key="now-later"><span class="eyebrow light">En ce moment</span>
     <div class="big">Tournée prête au shop</div>${go('Voir')}</div>`;
-  return `<div class="card now" data-key="now-none"><span class="eyebrow light">En ce moment</span>
+  if (isComing(rec)) return `<div class="card now" data-key="now-come"><span class="eyebrow light">En ce moment</span>
+    <div class="big">En route vers le shop · arrivée ${hhmm(rec.vient_eta)}</div><div class="muted" style="margin-top:4px">La desk est prévenue.</div>${go('Voir')}</div>`;
+  return comeBtn() + `<div class="card now" data-key="now-none"><span class="eyebrow light">En ce moment</span>
     <div class="big">Pas de tournée en cours</div><div class="muted" style="margin-top:4px">Ta tournée apparaît dès que la desk te l'envoie. Tu recevras une notification.</div></div>`;
 }
 // ---- Accueil = tableau de bord : un récap de tout ce qui se passe dans les autres onglets ----
@@ -3470,8 +3507,11 @@ const TILDE = '<svg class="tilde" viewBox="0 0 12 6" aria-label="environ"><path 
 // « Au shop » : appui long sur un prénom -> le retirer du service (il s'est connecté mais ne travaille pas aujourd'hui)
 const shopChips = noms => `<div class="tshop" data-key="team-shop"><span>Au shop</span>${noms.map(n => `<b class="shopChip" data-a="callDrv" data-nom="${esc(n)}">${esc(dn(n))}${telOf(n) ? TEL_DOT : ''}</b>`).join('')}</div>`;
 // « Arrivent » : livreurs de l'horaire qui commencent plus tard dans ce service
-const soonChips = (skip = []) => { const L = planSoon().filter(p => !skip.includes(p.nom));
-  return L.length ? `<div class="tshop" data-key="team-soon"><span>Arrivent</span>${L.map(p => `<b class="soon" data-a="callDrv" data-nom="${esc(p.nom)}">${esc(dn(p.nom))}<i>${p.h}</i></b>`).join('')}</div>` : ''; };
+// + ceux qui ont touché « Je viens au shop » (début de service, renfort…), avec leur heure d'arrivée (bordure pleine)
+const soonChips = (skip = []) => {
+  const C = staff.filter(x => x.role === 'livreur' && isComing(x) && !skip.includes(x.nom)).map(x => ({ nom: x.nom, h: hhmm(x.vient_eta), live: true }));
+  const L = C.concat(planSoon().filter(p => !skip.includes(p.nom) && !C.some(c => c.nom === p.nom))).sort((a, b) => a.h.localeCompare(b.h));
+  return L.length ? `<div class="tshop" data-key="team-soon"><span>Arrivent</span>${L.map(p => `<b class="soon${p.live ? ' live' : ''}" data-a="callDrv" data-nom="${esc(p.nom)}">${esc(dn(p.nom))}<i>${p.live ? 'en route · ' : ''}${p.h}</i></b>`).join('')}</div>` : ''; };
 function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   const names = [...new Set(rows.filter(r => r.livreur && (r.statut === 'attribuee' || r.statut === 'livree')).map(r => r.livreur)
     .concat(staff.filter(x => x.role === 'livreur' && isReturning(x)).map(x => x.nom)))];
@@ -3485,7 +3525,7 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
     return a.group - b.group || a.sortKey - b.sortKey;
   });
   // au shop : ont ouvert l'app ce service, pas de tournée, ne rentrent pas
-  const atShopNoms = staff.filter(x => x.role === 'livreur' && onShift(x) && !names.includes(x.nom)).map(x => x.nom).sort((a, b) => dn(a).localeCompare(dn(b)));
+  const atShopNoms = staff.filter(x => x.role === 'livreur' && onShift(x) && !isComing(x) && !names.includes(x.nom)).map(x => x.nom).sort((a, b) => dn(a).localeCompare(dn(b)));
   const atShop = atShopNoms.map(dn);
   let h = '';
   if (list.length) h += `<div class="card tlist" data-key="team-list">` + list.map(d => {
@@ -4219,6 +4259,20 @@ document.addEventListener('click', async e => {
         Promise.all([getPos(60000), shopCoords().catch(() => null)])
           .then(([p, s]) => { if (!s || distM(p, s) < 1500) localStorage.setItem(SHOP_HERE_KEY, JSON.stringify(p)); }).catch(() => {});
         await markArrived(false); setTimeout(maybeKmEnd, 1500); break;
+      }
+      case 'comeShop': {   // position -> heure d'arrivée ; sans position : le livreur tape les minutes
+        if (b.disabled) break;
+        b.disabled = true; const tx = b.querySelector('.tx'); if (tx) tx.firstChild.textContent = 'Calcul de ton heure d\'arrivée…';
+        let min = null;
+        try { min = await computeMinutes(false); }
+        catch (err) { const v = await ask('Position introuvable', 'Dans combien de minutes es-tu au shop ?', 'Prévenir la desk', { input: 'minutes' }); if (!v || !/^\d{1,3}$/.test(v)) { render(); break; } min = parseInt(v, 10); }
+        await announceComing(min); break;
+      }
+      case 'cameShop': await markCame(false); break;
+      case 'comeCancel': {
+        const f = { vient_eta: null, vient_at: null };
+        await api('staff?nom=eq.' + encodeURIComponent(me.nom) + '&role=eq.livreur', { method: 'PATCH', body: f });
+        Object.assign(staffRec(me.nom) || {}, f); render(); toast('Annulé : tu n\'es plus dans « Arrivent »'); break;
       }
       case 'goHome': {
         b.disabled = true; b.textContent = 'Calcul en cours…';

@@ -264,3 +264,7 @@ grant execute on function public.admin_presence(text) to anon;
 -- Code caisse des livreurs (migration « codes_pointage_livreurs ») : table public.staff_codes (RLS, aucun accès direct).
 -- code_caisse_set(nom, code) depuis le profil du livreur ; code_caisse_a(nom) = déjà encodé ? ; codes_caisse() lu seulement par l'écran desk
 -- (fiche du livreur + Profil → Codes caisse des livreurs). Jamais chargé sur le téléphone d'un livreur.
+
+-- « Je viens au shop » (début de service, renfort…) : heure d'arrivée annoncée par le livreur, visible par la desk dans « Arrivent ».
+alter table public.staff add column if not exists vient_eta timestamptz, add column if not exists vient_at timestamptz;
+grant select (vient_eta, vient_at), update (vient_eta, vient_at) on public.staff to anon;
