@@ -172,6 +172,11 @@
   .telDot { display: inline-block; margin-left: 5px; vertical-align: -1px; opacity: .55; }
   .trow.tap { cursor: pointer; } .trow.tap:active { background: var(--soft); }
   .soon[data-a] { cursor: pointer; }
+  #callBody { display: flex; flex-direction: column; overflow: hidden; max-height: 86vh; max-height: 86dvh; }
+  .cHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex: none; }
+  .cX { flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; background: var(--soft); color: var(--txt); display: grid; place-items: center; }
+  .cScroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .cFoot { flex: none; width: 100%; margin-top: 12px; }
   .callList { margin-top: 12px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
   .callRow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 14px 16px; border-top: 1px solid var(--line); }
   .callRow:first-child { border-top: 0; }
@@ -1788,17 +1793,21 @@ const I_KEY = '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2
 const I_PHONE_P = '<path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 5 5l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>';
 const I_PHONE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 5 5l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
 const TEL_DOT = '<svg class="telDot" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-label="numéro connu"><path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 5 5l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
+// Feuille du bas : titre + croix toujours visibles en haut, la liste défile au milieu, « Fermer » toujours visible en bas
+const X_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const callShell = (title, sub, inner) => `<div class="cHead"><div><div class="name" style="font-size:20px">${esc(title)}</div>${sub ? `<div class="muted" style="margin-top:2px;font-size:14px">${esc(sub)}</div>` : ''}</div>
+    <button class="cX" data-a="callClose" aria-label="Fermer">${X_SVG}</button></div>
+  <div class="cScroll">${inner}</div>
+  <button class="ghost cFoot" data-a="callClose">Fermer</button>`;
 function openCallSheet(title, people, note) {   // people : [{ label, sub, tel, code }] ; null = chargement
   const codeLine = p => p.code === undefined ? '' : p.code ? `<div class="codeLine">Code caisse <b>${esc(p.code)}</b></div>` : '<div class="codeLine off">Pas de code caisse encodé</div>';
   const row = p => (p.tel
     ? `<div class="callRow"><div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</div>
         <a class="callBtn" href="tel:${esc(p.tel)}" data-a="callClose">${I_PHONE}<span>Appeler</span></a><span class="callNum">${esc(fmtTel(p.tel))}</span>${codeLine(p)}</div>`
     : `<div class="callRow off"><div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mon numéro</span></div>${codeLine(p)}</div>`);
-  $('callBody').innerHTML = `<div class="name" style="font-size:20px">${esc(title)}</div>
-    ${people === null ? '<div class="loading" style="padding:18px 0"><div class="spin"></div></div>'
-      : people.length ? `<div class="callList">${people.map(row).join('')}</div>` : ''}
-    ${note ? `<div class="muted" style="margin-top:10px;font-size:14px">${esc(note)}</div>` : ''}
-    <button class="ghost" style="width:100%;margin-top:12px" data-a="callClose">Fermer</button>`;
+  $('callBody').innerHTML = callShell(title, '', (people === null ? '<div class="loading" style="padding:18px 0"><div class="spin"></div></div>'
+      : people.length ? `<div class="callList">${people.map(row).join('')}</div>` : '')
+    + (note ? `<div class="muted" style="margin-top:10px;font-size:14px">${esc(note)}</div>` : ''));
   $('callModal').classList.remove('hidden', 'closing');
 }
 function closeCall() {
@@ -1819,11 +1828,10 @@ async function openCodesList() {   // desk : tous les codes caisse, livreurs en 
   const L = [...new Map(staff.filter(x => x.role === 'livreur').map(x => [nomKey(x.nom), x])).values()];
   const on = x => onShift(x) || isReturning(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');
   L.sort((a, b) => on(b) - on(a) || !!codeOf(b.nom) - !!codeOf(a.nom) || a.nom.localeCompare(b.nom));
-  $('callBody').innerHTML = `<div class="name" style="font-size:20px">Codes caisse des livreurs</div>
-    <div class="muted" style="margin-top:2px;font-size:14px">Pour mettre un livreur en départ sur le PC quand il a oublié. Chacun l'encode dans son profil.</div>
-    <div class="callList">${L.map(x => { const c = codeOf(x.nom);
-      return `<div class="codeRow"><span>${esc(x.nom)}${on(x) ? ' <small class="blue">en service</small>' : ''}</span>${c ? `<b>${esc(c)}</b>` : '<em>pas encodé</em>'}</div>`; }).join('')}</div>
-    <button class="ghost" style="width:100%;margin-top:12px" data-a="callClose">Fermer</button>`;
+  if ($('callModal').classList.contains('hidden')) return;   // fermée pendant le chargement
+  $('callBody').innerHTML = callShell('Codes caisse des livreurs', 'Pour mettre un livreur en départ sur le PC quand il a oublié. Chacun l\'encode dans son profil.',
+    `<div class="callList">${L.map(x => { const c = codeOf(x.nom);
+      return `<div class="codeRow"><span>${esc(x.nom)}${on(x) ? ' <small class="blue">en service</small>' : ''}</span>${c ? `<b>${esc(c)}</b>` : '<em>pas encodé</em>'}</div>`; }).join('')}</div>`);
 }
 async function openDeskCall() {   // livreur : la (les) desk(s) en service maintenant d'après l'horaire Shyfter
   if (planAll === null) { openCallSheet('Appeler la desk', null); await loadPlanAll(true); }
