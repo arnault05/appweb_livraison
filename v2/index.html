@@ -3785,7 +3785,7 @@ function renderInner() {
   $('sendHost').innerHTML = '';   // la barre d'envoi n'existe que sur l'écran Commandes de la desk
   $('addBtn').classList.add('hidden');   // le « + » est maintenant une tuile à la suite des N° (desk) : en haut à droite, juste le profil
   if (me.role === 'admin') {   // admin : 4 onglets à lui
-    if (!ADMIN_TABS.includes(tab)) tab = { work: 'staff', team: 'alerts' }[tab] || (tab === 'profile' ? 'profile' : 'stats');
+    if (!ADMIN_TABS.includes(tab) && tab !== 'profile' && tab !== 'horaire') tab = { work: 'staff', team: 'alerts' }[tab] || 'stats';   // profil et horaire : bulles en haut à droite
     if (tab === 'profile') return renderProfile();
     if (tab === 'horaire') return renderHoraire();
     loadAppSettings();
