@@ -6,7 +6,7 @@
 // ici sur le PC : aucun nom, téléphone ni adresse ne part dans ce journal) pour pouvoir écrire la lecture exacte.
 (function () {
   'use strict';
-  const VERSION = '0.1';
+  const VERSION = '0.2';
   const HOSTS = /takeaway|just-?eat|thuisbezorgd|lieferando|pyszne|jet-?connect|jet\.com$/i;
   if (!HOSTS.test(location.hostname)) return;
   if (window.__sdTkContent) return; window.__sdTkContent = true;
@@ -145,7 +145,7 @@
   }
   function payOf(o) {
     const p = deep(o, F.pay, 2), pd = deep(o, F.paid, 2);
-    const t = p ? (typeof p.v === 'object' ? JSON.stringify(p.v) : String(p.v)) : '';
+    const t = p ? (typeof p.v === 'object' ? String(p.v.method || p.v.type || p.v.name || '') : String(p.v)) : '';
     if (/cash|contant|esp[eè]ce|bar(geld)?|on_?delivery|at_?door/i.test(t)) return 'especes';
     if (/online|ideal|bancontact|paypal|card|credit|visa|master|apple|google|payconiq|sofort|klarna|voucher|paid|prepaid/i.test(t)) return 'paye';
     if (pd && (pd.v === true || /^(true|yes|1)$/i.test(String(pd.v)))) return 'paye';
@@ -206,23 +206,47 @@
       annulee: !!(st && /cancel|annul|reject|refus|declin/i.test(String(typeof st.v === 'object' ? JSON.stringify(st.v) : st.v)))
     });
   }
+  // ===================== Lecture exacte : live-orders.takeaway.com (api/orders), vue le 20/12 =====================
+  // { id, status, public_reference, delivery_type, placed_date, requested_time, restaurant_estimated_delivery_time, remarks,
+  //   payment: { method: online|cash…, pays_with }, customer_total, customer: { street, street_number, postcode, city, phone_number, display_phone_number } }
+  // Le nom du client n'est jamais lu.
+  const isJet = x => x && typeof x === 'object' && 'public_reference' in x && x.customer && typeof x.customer === 'object' && ('delivery_type' in x || 'payment' in x);
+  function jetOrder(x) {
+    if (x.delivery_type && x.delivery_type !== 'delivery') return { skip: true };
+    const c = x.customer || {}, pm = x.payment || {};
+    const meth = String(pm.method || x.payment_type || '').toLowerCase();
+    const paiement = /cash|contant|esp/.test(meth) ? 'especes' : /online|paid|card|ideal|bancontact|paypal|payconiq|apple|google/.test(meth) ? 'paye' : null;
+    const tot = [x.customer_total, x.restaurant_total, x.subtotal].map(Number).find(n => isFinite(n) && n > 0);
+    let remarque = str(x.remarks);
+    const pw = Number(pm.pays_with);
+    if (paiement === 'especes' && isFinite(pw) && pw > 0 && tot && pw > tot) remarque = (remarque ? remarque + ' · ' : '') + 'Paie avec ' + String(Math.round(pw * 100) / 100).replace('.', ',') + ' €';
+    return Object.assign({ rue: str(c.street), code_postal: str(c.postcode) && (String(c.postcode).match(/\d{4}/) || [str(c.postcode)])[0], ville: str(c.city) }, splitHouse(str(c.street_number)), {
+      tk_id: String(x.id ?? x.public_reference).slice(0, 80), commande: str(x.public_reference),
+      heure: hhmm(x.requested_time || x.restaurant_estimated_delivery_time || x.delivery_service_delivery_time),
+      passee_at: str(x.placed_date || x.created_at),
+      telephone: phoneOf(c.display_phone_number) || phoneOf(c.phone_number),
+      remarque: remarque ? remarque.slice(0, 500) : null, paiement, montant: tot ? Math.round(tot * 100) / 100 : null,
+      annulee: /cancel|reject|declin|refus|annul/i.test(String(x.status || ''))
+    });
+  }
   const orders = new Map();   // tk_id -> commande (12 h max)
   function scan(x, d) {
     if (d > 8 || !x || typeof x !== 'object') return;
     if (Array.isArray(x)) { x.slice(0, 300).forEach(v => scan(v, d + 1)); return; }
-    const o = orderOf(x);
+    const j = isJet(x); if (j) jetSeen = true;
+    const o = j ? jetOrder(x) : orderOf(x);
     if (o && !o.skip) { const prev = orders.get(o.tk_id) || {}; const m = Object.assign({}, prev); Object.keys(o).forEach(k => { if (o[k] !== null && o[k] !== undefined) m[k] = o[k]; });
       m.annulee = !!(prev.annulee || o.annulee); m._at = Date.now(); orders.set(o.tk_id, m); return; }
     if (o && o.skip) return;
     Object.keys(x).forEach(k => scan(x[k], d + 1));
   }
 
-  let nMsg = 0;
+  let nMsg = 0, jetSeen = false;
   window.addEventListener('message', e => {
     if (e.source !== window || !e.data || e.data.__sdtk !== 1) return;
     nMsg++;
-    try { diag(e.data.kind, e.data.url, e.data.data); } catch (err) {}
     try { scan(e.data.data, 0); } catch (err) { LOG('lecture', err); }
+    if (!jetSeen) try { diag(e.data.kind, e.data.url, e.data.data); } catch (err) {}   // journal de découverte : seulement tant qu'on ne reconnaît pas les commandes
   });
 
   // ===================== Envoi =====================
@@ -254,6 +278,6 @@
   }
   ready.then(() => { if (!code && TOP) askCode(); });
   setInterval(() => flush(false), 15000);
-  setInterval(() => { try { domScan(); } catch (e) {} }, 60000);
-  setTimeout(() => { try { domScan(); } catch (e) {} flush(true); }, 8000);
+  setInterval(() => { if (!jetSeen) try { domScan(); } catch (e) {} }, 60000);
+  setTimeout(() => { if (!jetSeen) try { domScan(); } catch (e) {} flush(true); }, 8000);
 })();

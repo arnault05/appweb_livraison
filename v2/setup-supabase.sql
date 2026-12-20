@@ -272,3 +272,4 @@ grant select (vient_eta, vient_at), update (vient_eta, vient_at) on public.staff
 -- ===== Takeaway (lecture seule, extension du PC du shop) : tables takeaway_orders / takeaway_diag / takeaway_status, deliveries.tk_annulee,
 -- fonctions takeaway_apply / takeaway_find / takeaway_sync / takeaway_diag_add, trigger takeaway_on_delivery, cron purge_takeaway.
 -- Migration complète : takeaway_lecture_v1 (voir l'historique des migrations Supabase).
+-- 16. Takeaway v0.2 (migration « takeaway_v02_passee_at ») : takeaway_orders.passee_at (heure de la commande chez Takeaway) ; lien ±2 h autour de passee_at ; paiement de l'extension 0.1 ignoré.
