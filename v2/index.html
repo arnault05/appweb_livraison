@@ -556,6 +556,26 @@
   .tbl .r { text-align: right; }
   .eta { font: 400 42px/1.1 var(--mono); letter-spacing: -.04em; margin-top: 8px; }
   .etaDesk { color: var(--blue); font-weight: 700; font-size: 18px; }
+  .tcHead { display: flex; align-items: center; gap: 10px; }
+  .tcHead .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tcWhen { font: 800 22px var(--mono); color: var(--blue); white-space: nowrap; }
+  .tcHead .telMini { margin-left: auto; }
+  .tcProg, .tcMore { display: block; width: 100%; position: relative; text-align: left; background: none; padding: 0; border: 0; color: inherit; }
+  .tcProg .progDesk { margin-bottom: 0; padding-right: 40px; }
+  .tcProg .progDesk .ptrack { margin-top: 2px; }
+  .tcProg .progDesk .pdot { width: 38px; height: 38px; font-size: 16px; font-weight: 800; }
+  .tcProg .progDesk .pdot.long { font-size: 13px; }
+  .tcProg .progDesk .pline { top: 17px; left: 19px; right: 19px; }
+  .tcProg .tcChev { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+  .tcChev { color: var(--mute); display: inline-grid; place-items: center; transition: transform .2s; }
+  .tcProg .tcChev.open { transform: translateY(-50%) rotate(180deg); }
+  .tcMore { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--soft); font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .tcMore .tcChev.open { transform: rotate(180deg); }
+  .tcLine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .tcLine:first-of-type { margin-top: 10px; }
+  .tcNum { font: 800 26px var(--mono); min-width: 3ch; }
+  .tcAddr { flex: 1; min-width: 0; font-size: 15px; }
+  .tcLine .acts { width: 100%; display: flex; justify-content: flex-end; gap: 8px; }
   .etaDesk small { font-weight: 500; font-size: 14px; }
   .wa { display: none; }
   .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: var(--soft); border-radius: 999px; }
@@ -1880,7 +1900,7 @@ function changeInfo(r) {   // « paie avec 50 » + montant 30,40 -> 19,60 € à
 
 // ---- Frise de progression de la tournée (sacs 1, 2, 3… puis retour au shop) ----
 let progPrev = {};    // largeur précédente de la ligne, pour l'animer quand un sac est livré
-function tourProgress(cur, inTour, who) {   // who : nom du livreur (vue desk), sinon vue livreur
+function tourProgress(cur, inTour, who, noLabel) {   // who : nom du livreur (vue desk), sinon vue livreur ; noLabel : sans la phrase « 1re commande en cours… »
   const list = [...inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0));
   const nDone = list.filter(r => r.statut === 'livree').length, total = list.length;
   const steps = total + 1;                                  // + le retour au shop
@@ -1898,7 +1918,7 @@ function tourProgress(cur, inTour, who) {   // who : nom du livreur (vue desk), 
   // > 13 étapes : la ligne défile horizontalement dans la carte (sinon les bulles se chevauchent)
   const lots = steps > 13, size = steps > 7 ? ' many' : '';
   const track = (lots ? '<div class="pscroll">' : '') + `<div class="ptrack${size}"${lots ? ` style="min-width:${steps * 32}px"` : ''}>`, endT = lots ? '</div>' : '';
-  if (who) return `<div class="progDesk${who === me.nom ? ' mine' : ''}">${who === me.nom ? '' : `<div class="muted">${label}</div>`}${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
+  if (who) return `<div class="progDesk${who === me.nom ? ' mine' : ''}">${who === me.nom || noLabel ? '' : `<div class="muted">${label}</div>`}${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
       ${list.map(node).join('')}
       <div class="pstep ${nDone === total ? 'curr' : ''} shop"><div class="pdot"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg></div><small>Shop</small></div>
     </div>${endT}</div>`;
@@ -2348,6 +2368,7 @@ function renderDesk() {
   $('sendHost').innerHTML = driverSheet();
 }
 // Détail des tournées (onglet Livreurs) : ordre, adresses, flèches, retirer, changer de livreur
+let tcOpen = new Set();   // livreurs dont le détail des commandes est déroulé (onglet En livraison)
 function tourCards(order) {
   const active = rows.filter(r => r.statut === 'attribuee' || r.statut === 'livree');
   const pos = n => { const i = (order || []).indexOf(n); return i < 0 ? 999 : i; };   // ordre de retour au shop d'abord
@@ -2358,28 +2379,28 @@ function tourCards(order) {
     const list = active.filter(r => r.livreur === n).sort((a, b) => (a.tournee || 0) - (b.tournee || 0) || (a.sac || 99) - (b.sac || 99));
     const left = cur === null ? 0 : list.filter(r => r.statut === 'attribuee' && (r.tournee || 0) === cur).length;
     const ret = isReturning(rec) && !list.some(r => (r.tournee || 0) === cur && r.statut === 'livree');
-    let status;
-    if (ret) {
-      const m = minsLeft(rec.retour_eta);
-      status = m > 0 ? `<span class="etaDesk">Rentre · arrivée ${hhmm(rec.retour_eta)} <small>(dans ${m} min)</small></span>`
-                     : `<span class="etaDesk">Devrait être au shop (${hhmm(rec.retour_eta)})</span>`;
-    } else { const e = estFor(n), me2 = e ? minsTo(e) : 0, eh = e ? ` · <span class="etaDesk" style="font-size:16px">retour estimé ~${hhmm(e)}${me2 > 0 ? ` <small>(dans ${me2} min)</small>` : ''}</span>` : '';
-      status = left ? `Tournée ${cur} · ${left} à livrer` + eh : `Tournée ${cur ?? maxTour(n)} · tout livré` + (e ? eh : ', pas encore reparti'); }
+    // à côté du prénom : l'heure de retour, c'est tout (réelle si annoncée, sinon estimée « ~ »)
+    const e = ret ? null : estFor(n);
+    const when = ret ? `<span class="tcWhen">${hhmm(rec.retour_eta)}</span>` : e ? `<span class="tcWhen">${TILDE}${hhmm(e)}</span>` : '';
     const tourNow = cur === null ? [] : tourRows(n, cur);
-    const prog = !ret && tourNow.length ? tourProgress(cur, tourNow, n) : '';
-    return `<div class="card"><div class="name nameCall">${esc(dn(n))}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div><div style="margin-top:2px">${status}</div>
-      ${prog}
-      ${list.map(r => `<div class="line">
-        <div class="who"><b>T${esc(r.tournee ?? '?')} · ${esc(ordFem(r.sac))}</b> · ${esc(shortAddress(r))}</div>
-        ${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ""))}</span>` : ''}
+    const open = tcOpen.has(n), nAct = list.filter(r => r.statut === 'attribuee').length;
+    const chev = `<span class="tcChev${open ? ' open' : ''}" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>`;
+    // le petit schéma : on le touche pour dérouler les commandes et les actions (monter, descendre, retirer…)
+    const prog = !ret && tourNow.length
+      ? `<button class="tcProg" data-a="tcToggle" data-nom="${esc(n)}" aria-expanded="${open}">${tourProgress(cur, tourNow, n, true)}${chev}</button>`
+      : list.length ? `<button class="tcMore" data-a="tcToggle" data-nom="${esc(n)}" aria-expanded="${open}">${ret ? 'Rentre au shop' : 'Tout livré'} · ${plural(list.length, 'commande')}${chev}</button>` : '';
+    const lines = !open ? '' : list.map(r => `<div class="tcLine">
+        <span class="tcNum">${esc(String(r.commande || '').replace(/^#/, '') || '–')}</span>
+        <span class="tcAddr">${esc(shortAddress(r))}</span>
         <span class="st st-${r.statut}">${r.statut === 'livree' ? 'Livré' : ((r.tournee || 0) > cur || ret ? 'Prête' : 'En route')}</span>
         ${r.statut === 'attribuee' ? `<div class="acts">
           <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="-1" aria-label="Monter">${ICON_UP}</button>
           <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="1" aria-label="Descendre">${ICON_DN}</button>
           <button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button>
           <button class="mini arrow trash" data-a="delTour" data-id="${r.id}" aria-label="Supprimer cette commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>` : ''}
-      </div>`).join('')}
-      ${movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur · tournée ${t.tour} (${plural(t.n, 'commande')})</button>`).join('')}</div>`;
+      </div>`).join('') + movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur${t.tour !== cur ? ' · suivantes' : ''} (${plural(t.n, 'commande')})</button>`).join('');
+    return `<div class="card tcCard"><div class="tcHead"><span class="name">${esc(dn(n))}</span>${when}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div>
+      ${prog}${lines}</div>`;
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
 }
 
@@ -4403,6 +4424,7 @@ document.addEventListener('click', async e => {
         const sa = r.sac, sb = o.sac;
         await Promise.all([patch(r.id, { sac: sb }), patch(o.id, { sac: sa })]); render(); toast('Ordre modifié'); break;
       }
+      case 'tcToggle': { const n = b.dataset.nom; tcOpen.has(n) ? tcOpen.delete(n) : tcOpen.add(n); render(); break; }
       case 'swapSac': {   // tournée déjà envoyée : échanger avec le sac voisin
         const r = rows.find(x => x.id === id); if (!r) break;
         const list = tourRows(r.livreur, r.tournee || 0).sort((a, c) => (a.sac || 0) - (c.sac || 0));
