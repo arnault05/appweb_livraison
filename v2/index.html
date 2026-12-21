@@ -3032,6 +3032,10 @@ function renderAdminSettings() {
       <button class="prow" data-a="setDrvTake" role="switch" aria-checked="${!!s.drv_prendre}">${pIco('<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>')}
         <span class="tx">Commandes sur le téléphone des livreurs<small>${s.drv_prendre ? 'Activé : ils voient les commandes à attribuer et peuvent se les mettre' : 'Coupé : ils ne voient que leur tournée et passent par le PC du shop'}</small></span>
         <span class="switch ${s.drv_prendre ? 'on' : ''}"><i></i></span></button></div>
+    <h2>Takeaway</h2><div class="card" data-key="set-tk" style="padding-top:4px;padding-bottom:4px">
+      <button class="prow" data-a="setTkNotif" role="switch" aria-checked="${s.tk_notif !== false}">${pIco('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>')}
+        <span class="tx">Notification à chaque commande Takeaway<small>${s.tk_notif !== false ? 'Activée : commune, montant, paiement, puis « liée » quand GeoLoc l\'a reçue' : 'Coupée : aucune notification Takeaway'}</small></span>
+        <span class="switch ${s.tk_notif !== false ? 'on' : ''}"><i></i></span></button></div>
     <h2>Horaire Shyfter</h2><div class="card" data-key="set-shyfter">
       ${s.shyfter_at ? `<div><b>${(m => m < 2 ? 'Synchronisé à l\'instant' : m < 60 ? 'Synchronisé il y a ' + m + ' min' : 'Dernière synchro ' + new Date(s.shyfter_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + hhmm(s.shyfter_at))(Math.round((Date.now() - Date.parse(s.shyfter_at)) / 60000))}</b> · ${+s.shyfter_n || 0} shift${+s.shyfter_n > 1 ? 's' : ''} livreur à venir</div>
       <div class="muted" style="margin-top:6px;font-size:13px">Mis à jour toutes les 10 min tant que Shyfter est ouvert sur le Mac (script « Shyfter → Sushi Drive »).${Date.now() - Date.parse(s.shyfter_at) > (+s.shyfter_silence_h || 48) * 3600000 ? ' <b style="color:var(--warn)">Plus de synchro depuis ' + (+s.shyfter_silence_h || 48) + ' h : vérifie que le Mac est allumé et l\'onglet Shyfter ouvert.</b>' : ''}</div>`
@@ -4152,6 +4156,7 @@ document.addEventListener('click', async e => {
         break;
       case 'aPushTest': try { adminPushN = await rpc('admin_push_test', {}); render(); toast(adminPushN ? 'Test envoyé à ' + plural(adminPushN, 'téléphone') : 'Aucun téléphone admin inscrit : touche « Réactiver »'); } catch (err) { toast('Envoi impossible, réessaie'); } break;
       case 'setAlertOn': try { appSettings = await rpc('admin_settings_set', { p: { alertes_on: !appSettings.alertes_on } }); render(); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
+      case 'setTkNotif': try { appSettings = await rpc('admin_settings_set', { p: { tk_notif: appSettings.tk_notif === false } }); render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setDrvTake': try { appSettings = await rpc('admin_settings_set', { p: { drv_prendre: !appSettings.drv_prendre } }); render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setEtaAuto': try { appSettings = await rpc('admin_settings_set', { p: { eta_auto: appSettings.eta_auto === false } }); etaDraft = null; render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'etaStep': {
