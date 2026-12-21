@@ -6,7 +6,7 @@
 // ici sur le PC : aucun nom, téléphone ni adresse ne part dans ce journal) pour pouvoir écrire la lecture exacte.
 (function () {
   'use strict';
-  const VERSION = '0.2';
+  const VERSION = '0.3';
   const HOSTS = /takeaway|just-?eat|thuisbezorgd|lieferando|pyszne|jet-?connect|jet\.com$/i;
   if (!HOSTS.test(location.hostname)) return;
   if (window.__sdTkContent) return; window.__sdTkContent = true;
@@ -208,7 +208,7 @@
   }
   // ===================== Lecture exacte : live-orders.takeaway.com (api/orders), vue le 20/12 =====================
   // { id, status, public_reference, delivery_type, placed_date, requested_time, restaurant_estimated_delivery_time, remarks,
-  //   payment: { method: online|cash…, pays_with }, customer_total, customer: { street, street_number, postcode, city, phone_number, display_phone_number } }
+  //   payment: { method: online|cash…, pays_with }, customer_total, customer: { street, street_number, postcode, city, phone_number, display_phone_number, phone_masking_code } }
   // Le nom du client n'est jamais lu.
   const isJet = x => x && typeof x === 'object' && 'public_reference' in x && x.customer && typeof x.customer === 'object' && ('delivery_type' in x || 'payment' in x);
   function jetOrder(x) {
@@ -225,6 +225,7 @@
       heure: hhmm(x.requested_time || x.restaurant_estimated_delivery_time || x.delivery_service_delivery_time),
       passee_at: str(x.placed_date || x.created_at),
       telephone: phoneOf(c.display_phone_number) || phoneOf(c.phone_number),
+      tel_code: (String(c.phone_masking_code || '').replace(/\D/g, '') || null),   // numéro relais : code à taper après l'appel
       remarque: remarque ? remarque.slice(0, 500) : null, paiement, montant: tot ? Math.round(tot * 100) / 100 : null,
       annulee: /cancel|reject|declin|refus|annul/i.test(String(x.status || ''))
     });

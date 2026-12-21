@@ -329,6 +329,9 @@
   .chips button { flex: 1; min-height: 46px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 16px; }
   .chips button.on { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
   .chips.aChips { gap: 5px; }
+  .tkCode { grid-column: 1 / -1; font-size: 15px; background: var(--soft); border-radius: 12px; padding: 10px 12px; }
+  .tkCode b { font-size: 18px; letter-spacing: .5px; white-space: nowrap; }
+  .tkCode small { display: block; color: var(--mute); font-size: 13px; margin-top: 2px; }
   .chips.aChips button { min-width: 0; padding: 0 3px; font-size: clamp(13px, 4vw, 15px); white-space: nowrap; }
   .chips.aChips button:first-child { flex: 1.25; }
   .give { margin-top: 12px; }
@@ -1104,6 +1107,10 @@ const dn = n => { const p = String(n || '').trim().split(/\s+/), first = (p[0] |
   return p[0] + (twin && p[1] ? ' ' + p[1][0].toUpperCase() + '.' : ''); };
 function shortAddress(it) { return [[it.numero, it.rue].filter(Boolean).join(' '), it.ville].filter(Boolean).join(', ') || 'Adresse manquante'; }
 const cleanPhone = p => String(p || '').replace(/[^\d+]/g, '');
+// Takeaway donne un numéro RELAIS + un code à taper : « , » = pause, le téléphone compose le code tout seul après la connexion
+const telCode = it => String(it.tel_code || '').replace(/\D/g, '');
+const telHref = it => 'tel:' + cleanPhone(it.telephone) + (telCode(it) ? ',' + telCode(it) : '');
+const telCodeLine = it => telCode(it) ? `<div class="tkCode">Code client à taper après l'appel : <b>${telCode(it).replace(/(\d{3})(?=\d)/g, '$1 ')}</b><small>Le téléphone le compose tout seul. Sinon, tape-le quand la voix le demande.</small></div>` : '';
 const euro = n => (n !== null && n !== '' && !isNaN(n)) ? Number(n).toFixed(2).replace('.', ',') + ' €' : '';
 
 // ================= Supabase (API REST) =================
@@ -1944,7 +1951,7 @@ function focusCard(it, started) {   // la commande en cours : tout ce qu'il faut
     ${badges(it)}
     ${tel ? `<div class="grid" style="margin-top:8px">
       ${it.canal === 'takeaway'
-        ? `<a class="btn call" style="grid-column:1 / -1" href="tel:${tel}">Appeler le client</a>`
+        ? `<a class="btn call" style="grid-column:1 / -1" href="${telHref(it)}">Appeler le client</a>${telCodeLine(it)}`
         : `<a class="btn call" href="tel:${tel}">Appeler</a>
            <a class="btn sms" href="sms:${tel}&body=${encodeURIComponent(smsText())}">SMS « là »</a>`}
     </div>` : ''}
@@ -1969,7 +1976,7 @@ function drvMenuSheet(todo) {   // menu « ··· » : les actions rares, rangé
     <div class="opts">
       ${k === 0 && addr ? o('gpsAgain', 'Relancer le GPS') : ''}
       ${k > 0 ? o('drvMove', 'Livrer celle-ci maintenant', 'data-to="first"') : ''}
-      ${k > 0 && tel ? `<a href="tel:${tel}">Appeler le client</a>` : ''}
+      ${k > 0 && tel ? `<a href="${telHref(it)}">Appeler le client${telCode(it) ? ' · code ' + telCode(it) : ''}</a>` : ''}
       ${k > 1 ? o('drvSwap', 'Monter d\'une place', 'data-d="-1"') : ''}
       ${k > 0 && k < n - 1 ? o('drvSwap', 'Descendre d\'une place', 'data-d="1"') : ''}
       ${k === 0 && n > 1 ? o('drvMove', 'Livrer plus tard (à la fin)', 'data-to="last"') : ''}
