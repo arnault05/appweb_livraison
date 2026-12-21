@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoLoc → Livro
 // @namespace    livro
-// @version      1.7
+// @version      1.8
 // @description  Envoie automatiquement les commandes en attente de GeoLoc vers Livro (lecture seule, rien n'est modifié dans GeoLoc).
 // @match        http://192.168.1.31:8081/*
 // @match        http://*/geoloc.html*
@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   const LOG = (...a) => console.log('[Sushi Drive]', ...a);   // visible dans la console (F12) pour dépanner
-  LOG('script 1.7 chargé sur', location.href, window === window.top ? '(page)' : '(cadre)');
+  LOG('script 1.8 chargé sur', location.href, window === window.top ? '(page)' : '(cadre)');
   // GeoLoc s'ouvre soit sur …/geoloc.html (Mac), soit directement à la racine du port 8081 (PC du shop)
   if (!/geoloc\.html/.test(location.pathname) && location.port !== '8081') { LOG('pas une page GeoLoc, arrêt'); return; }
   if (window.__livroGeoloc) return; window.__livroGeoloc = true;
@@ -37,13 +37,14 @@
   badge.append(mark, label);
   (document.body && document.body.tagName !== 'FRAMESET' ? document.body : document.documentElement).appendChild(badge);
   LOG('badge ajouté');
-  // compact quand tout va bien (juste l'heure du dernier envoi, détail au survol), texte complet en rouge en cas de souci
+  // caché quand tout va bien (les admins sont prévenus si GeoLoc se tait) ; en rouge seulement en cas de souci
   const show = (txt, ok = true) => {
     const t = (txt.match(/(\d{1,2}:\d{2})$/) || [])[1];
     const n = (txt.match(/(\d+) en attente/) || [])[1];
     label.textContent = ok ? (t ? (n ? n + ' · ' : '') + t : txt) : 'Sushi Drive · ' + txt;
     badge.title = 'Sushi Drive · ' + txt + '\nClic : renvoyer maintenant. Double-clic : changer le code d\'équipe.';
-    badge.style.background = ok ? '#3d5a45' : '#d93b3b'; };
+    badge.style.background = ok ? '#3d5a45' : '#d93b3b';
+    badge.style.display = ok ? 'none' : 'flex'; };   // invisible quand tout va bien : il n'apparaît (en rouge) qu'en cas de souci
 
   // "30 A Rue de Fontenelle,1325 DION-VALMONT" → n° "30 A", rue "Rue de Fontenelle"
   // "13-, bt Rue du Béguinage,1300 WAVRE" (boîte vide) → n° "13", rue "Rue du Béguinage" ; "13-2, bt Rue …" → boîte "2"

@@ -6,7 +6,7 @@
 // ici sur le PC : aucun nom, téléphone ni adresse ne part dans ce journal) pour pouvoir écrire la lecture exacte.
 (function () {
   'use strict';
-  const VERSION = '0.4';
+  const VERSION = '0.5';
   const HOSTS = /takeaway|just-?eat|thuisbezorgd|lieferando|pyszne|jet-?connect|jet\.com$/i;
   if (!HOSTS.test(location.hostname)) return;
   if (window.__sdTkContent) return; window.__sdTkContent = true;
@@ -36,7 +36,8 @@
 
   // ---- badge (comme celui de GeoLoc) ----
   let badge = null, label = null;
-  function show(txt, ok = true) {
+  function show(txt, ok = true) {   // invisible quand tout va bien : il n'apparaît (en rouge) qu'en cas de souci
+    if (ok) { if (badge) badge.style.display = 'none'; return; }
     if (!badge) {
       if (!document.body) return;
       badge = document.createElement('div');
@@ -48,7 +49,7 @@
     }
     label.textContent = 'Takeaway · ' + txt;
     badge.title = 'Sushi Drive · Takeaway ' + VERSION + ' · ' + txt + '\nClic : renvoyer maintenant. Double-clic : changer le code d\'équipe.';
-    badge.style.background = ok ? '#3d5a45' : '#d93b3b';
+    badge.style.background = ok ? '#3d5a45' : '#d93b3b'; badge.style.display = 'flex';
   }
 
   // ===================== Découverte : forme des données, valeurs masquées =====================
@@ -276,7 +277,8 @@
       for (const [k, v] of orders) if (v._at < cut) orders.delete(k);
       const list = [...orders.values()].sort((a, b) => b._at - a._at).slice(0, 150).map(o => { const c = Object.assign({}, o); delete c._at; return c; });
       const sig = JSON.stringify(list), now = Date.now();
-      if (list.length && (force || sig !== lastSig || now - lastAt > 300000)) {
+      // la page principale envoie au moins toutes les 5 min, même sans commande : signe de vie pour l'alerte admin
+      if ((list.length || TOP) && (force || sig !== lastSig || now - lastAt > 300000)) {
         lastOut = await rpc('takeaway_sync', { p_orders: list, p_version: VERSION }); lastSig = sig; lastAt = now;
       }
       const t = new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
