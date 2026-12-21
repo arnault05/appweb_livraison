@@ -1295,7 +1295,7 @@ async function refresh() {
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe();
+    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeTelAsk();
     offline = false; banner(''); saveCache();
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -4796,7 +4796,38 @@ function closeTip() {
   const m = $('tipModal'); m.classList.add('closing');
   setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
-$('tipModal').onclick = e => { if (e.target === $('tipModal')) closeTip(); };
+$('tipModal').onclick = e => { if (e.target === $('tipModal')) { if (telAskOpen) $('telAskLater').click(); else closeTip(); } };
+// ---- Nouveauté « Mon numéro » : fenêtre pour les livreurs sans numéro (une fois par service, jamais en tournée) ----
+const TEL_ASK_KEY = 'v2_tel_ask';   // date du dernier « Plus tard »
+let telAskOpen = false;
+function maybeTelAsk() {
+  if (telAskOpen || !me || me.role !== 'livreur' || !rowsLoaded || offline) return;
+  if (!staff.some(x => nomKey(x.nom) === nomKey(me.nom)) || telOf(me.nom)) return;
+  if (localStorage.getItem(TEL_ASK_KEY) === ymd(soireeNow())) return;
+  if (rows.some(r => r.livreur === me.nom && r.statut === 'attribuee')) return;   // en tournée : on ne dérange pas
+  if (['tipModal', 'kmModal', 'askModal'].some(id => !$(id).classList.contains('hidden')) || document.querySelector('.drvSheet')) return;
+  telAskOpen = true; tipRole = null;
+  $('tipBody').innerHTML = `<div class="eyebrow">Nouveauté</div>
+    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Ajoute ton numéro de GSM</div>
+    <p class="tipText">La desk peut maintenant <b>t'appeler en un geste</b> depuis l'app pendant ton service, et toi l'appeler aussi. Plus besoin de chercher ton numéro.</p>
+    <p class="tipText muted">Visible seulement par l'équipe. Tu peux le changer ou le retirer quand tu veux dans Profil → Mon numéro.</p>
+    <input id="telAskIn" type="tel" inputmode="tel" autocomplete="tel" placeholder="0470 12 34 56" style="margin-top:12px;font-size:22px;text-align:center">
+    <button class="primary" style="margin-top:12px" id="telAskOk">Enregistrer mon numéro</button>
+    <button class="ghost" style="margin-top:8px;width:100%" id="telAskLater">Plus tard</button>`;
+  const done = later => { if (later) localStorage.setItem(TEL_ASK_KEY, ymd(soireeNow())); telAskOpen = false;
+    const m = $('tipModal'); m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180); };
+  $('telAskLater').onclick = () => done(true);
+  $('telAskIn').onkeydown = e => { if (e.key === 'Enter') $('telAskOk').click(); };
+  $('telAskOk').onclick = async () => {
+    const t = normTel($('telAskIn').value);
+    if (!t) { toast('Numéro pas reconnu : ex. 0470 12 34 56'); $('telAskIn').focus(); return; }
+    $('telAskOk').disabled = true;
+    try { await api('staff?nom=eq.' + encodeURIComponent(me.nom), { method: 'PATCH', body: { tel: t } });
+      staff.filter(x => x.nom === me.nom).forEach(x => x.tel = t); toast('Numéro enregistré, merci'); done(false); render(); }
+    catch (e) { $('telAskOk').disabled = false; toast('Erreur réseau, réessaie'); }
+  };
+  $('tipModal').classList.remove('hidden', 'closing');
+}
 $('newClose').onclick = closeNewModal;
 $('newModal').onclick = e => { if (e.target === $('newModal')) closeNewModal(); };
 ['newFirst', 'newLast'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); id === 'newFirst' ? $('newLast').focus() : $('newSave').click(); } }));
