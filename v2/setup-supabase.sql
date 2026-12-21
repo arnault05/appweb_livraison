@@ -5,6 +5,9 @@
 -- ============================================================
 
 -- 1. Code d'équipe : toute requête doit envoyer l'en-tête x-team-code avec la bonne valeur.
+--    (Depuis déc. 2026 en prod : le code est lu dans private.config (k = 'team_code') et l'admin peut le changer
+--     depuis Réglages → Sécurité (rpc admin_team_code_rotate). Le code admin exige aussi le code d'équipe et se
+--     bloque 15 min après 10 essais ratés. Le webhook n8n des tickets vérifie le code via rpc/team_ok.)
 create or replace function public.team_ok() returns boolean
 language sql stable as $$
   select coalesce(current_setting('request.headers', true)::json->>'x-team-code', '') = 'CODE_EQUIPE'
