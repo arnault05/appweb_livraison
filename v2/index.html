@@ -1106,8 +1106,10 @@ function fullAddress(it) {
   return [street, city, (street || city) ? 'Belgique' : ''].filter(Boolean).join(', ');
 }
 // Prénom seul ; l'initiale du nom seulement si un autre membre de l'équipe a le même prénom (ex. 2 Antoine -> « Antoine D. »)
-const dn = n => { const p = String(n || '').trim().split(/\s+/), first = (p[0] || '').toLowerCase();
-  const twin = [...new Set(staff.map(x => x.nom))].some(o => o !== n && String(o).trim().split(/\s+/)[0].toLowerCase() === first);
+// noms de l'équipe : jamais de caractères HTML (un nom piégé ne peut pas injecter de code), 60 caractères max
+const nomSafe = s => String(s ?? '').replace(/[<>"&`\\]/g, '').slice(0, 60);
+const dn = n => { n = nomSafe(n); const p = n.trim().split(/\s+/), first = (p[0] || '').toLowerCase();
+  const twin = [...new Set(staff.map(x => nomSafe(x.nom)))].some(o => o !== n && String(o).trim().split(/\s+/)[0].toLowerCase() === first);
   return p[0] + (twin && p[1] ? ' ' + p[1][0].toUpperCase() + '.' : ''); };
 function shortAddress(it) { return [[it.numero, it.rue].filter(Boolean).join(' '), it.ville].filter(Boolean).join(', ') || 'Adresse manquante'; }
 const cleanPhone = p => String(p || '').replace(/[^\d+]/g, '');
@@ -4239,7 +4241,7 @@ document.addEventListener('click', async e => {
         const [nom, role] = b.dataset.k.split('|');
         const f = capName($('aeFirst').value), l = capName($('aeLast').value), nr = b.closest('.line').querySelector('[data-a=aeRole].on').dataset.v;
         if (!f || !l) return toast('Prénom et nom');
-        const nn = f + ' ' + l;
+        const nn = nomSafe(f + ' ' + l);
         await rpc('admin_update_staff', { p_nom: nom, p_role: role, p_new_nom: nn, p_new_role: nr });
         adminEdit = null; await reloadStaff(); render(); toast('Profil modifié'); break;
       }
@@ -4855,10 +4857,10 @@ $('newClose').onclick = closeNewModal;
 $('newModal').onclick = e => { if (e.target === $('newModal')) closeNewModal(); };
 ['newFirst', 'newLast'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); id === 'newFirst' ? $('newLast').focus() : $('newSave').click(); } }));
 $('newSave').onclick = async () => {
-  const cap = v => v.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  const cap = v => nomSafe(v).trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   const first = cap($('newFirst').value), last = cap($('newLast').value);
   if (!first || !last) return toast('Écris ton prénom et ton nom');
-  const nom = first + ' ' + last;
+  const nom = (first + ' ' + last).slice(0, 60);
   try {
     if (!namesFor(loginRole).includes(nom)) await api('staff', { method: 'POST', body: { nom, role: loginRole } });
     staff = await api(STAFF_Q);
