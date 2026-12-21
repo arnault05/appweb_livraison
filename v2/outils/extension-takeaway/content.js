@@ -6,7 +6,7 @@
 // ici sur le PC : aucun nom, téléphone ni adresse ne part dans ce journal) pour pouvoir écrire la lecture exacte.
 (function () {
   'use strict';
-  const VERSION = '0.3';
+  const VERSION = '0.4';
   const HOSTS = /takeaway|just-?eat|thuisbezorgd|lieferando|pyszne|jet-?connect|jet\.com$/i;
   if (!HOSTS.test(location.hostname)) return;
   if (window.__sdTkContent) return; window.__sdTkContent = true;
@@ -211,12 +211,20 @@
   //   payment: { method: online|cash…, pays_with }, customer_total, customer: { street, street_number, postcode, city, phone_number, display_phone_number, phone_masking_code } }
   // Le nom du client n'est jamais lu.
   const isJet = x => x && typeof x === 'object' && 'public_reference' in x && x.customer && typeof x.customer === 'object' && ('delivery_type' in x || 'payment' in x);
+  // ce qui est vendu (pour les stats de ventes / promos) : produits, options, prix. Jamais le client ni les remarques.
+  const nb = v => { const n = Number(v); return isFinite(n) ? Math.round(n * 100) / 100 : null; };
+  const ventesOf = (x, paiement, tot) => ({ sous_total: nb(x.subtotal), frais: nb(x.delivery_fee), remises: nb(x.discounts_total), total: tot ?? null, paiement,
+    produits: (Array.isArray(x.products) ? x.products : []).slice(0, 100).map(p => ({ code: str(p.code), nom: str(p.name), cat: str(p.category_name),
+      qte: Number.isInteger(p.quantity) ? p.quantity : 1, pu: nb(p.amount), total: nb(p.total_amount),
+      options: (Array.isArray(p.specifications) ? p.specifications : []).slice(0, 30).map(o => ({ nom: str(o.name), prix: nb(o.amount) })) })) });
   function jetOrder(x) {
-    if (x.delivery_type && x.delivery_type !== 'delivery') return { skip: true };
     const c = x.customer || {}, pm = x.payment || {};
     const meth = String(pm.method || x.payment_type || '').toLowerCase();
     const paiement = /cash|contant|esp/.test(meth) ? 'especes' : /online|paid|card|ideal|bancontact|paypal|payconiq|apple|google/.test(meth) ? 'paye' : null;
     const tot = [x.customer_total, x.restaurant_total, x.subtotal].map(Number).find(n => isFinite(n) && n > 0);
+    // retrait au shop : seulement pour les ventes (aucune adresse ni téléphone envoyé)
+    if (x.delivery_type && x.delivery_type !== 'delivery') return { tk_id: String(x.id ?? x.public_reference).slice(0, 80), commande: str(x.public_reference), retrait: true,
+      passee_at: str(x.placed_date || x.created_at), annulee: /cancel|reject|declin|refus|annul/i.test(String(x.status || '')), ventes: ventesOf(x, paiement, tot) };
     let remarque = str(x.remarks);
     const pw = Number(pm.pays_with);
     if (paiement === 'especes' && isFinite(pw) && pw > 0 && tot && pw > tot) remarque = (remarque ? remarque + ' · ' : '') + 'Paie avec ' + String(Math.round(pw * 100) / 100).replace('.', ',') + ' €';
@@ -227,7 +235,7 @@
       telephone: phoneOf(c.display_phone_number) || phoneOf(c.phone_number),
       tel_code: (String(c.phone_masking_code || '').replace(/\D/g, '') || null),   // numéro relais : code à taper après l'appel
       remarque: remarque ? remarque.slice(0, 500) : null, paiement, montant: tot ? Math.round(tot * 100) / 100 : null,
-      annulee: /cancel|reject|declin|refus|annul/i.test(String(x.status || ''))
+      annulee: /cancel|reject|declin|refus|annul/i.test(String(x.status || '')), ventes: ventesOf(x, paiement, tot ? Math.round(tot * 100) / 100 : null)
     });
   }
   const orders = new Map();   // tk_id -> commande (12 h max)
