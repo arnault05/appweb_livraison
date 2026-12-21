@@ -274,3 +274,4 @@ grant select (vient_eta, vient_at), update (vient_eta, vient_at) on public.staff
 -- Migration complète : takeaway_lecture_v1 (voir l'historique des migrations Supabase).
 -- 16. Takeaway v0.2 (migration « takeaway_v02_passee_at ») : takeaway_orders.passee_at (heure de la commande chez Takeaway) ; lien ±2 h autour de passee_at ; paiement de l'extension 0.1 ignoré.
 -- 17. Notification admin Takeaway (migration « takeaway_notif_admin ») : app_settings.tk_notif (Réglages), takeaway_notify : nouvelle commande (commune, montant, paiement, heure ; jamais nom/rue/téléphone) puis « liée à GeoLoc ».
+-- 18. Lien par code (migration « takeaway_lien_code ») : la caisse met la référence Takeaway devant le nom du client (deliveries.nom) ; tk_code_of(nom) = takeaway_orders.commande -> lien sûr, prioritaire, et n°/boîte de Takeaway appliqués (sauf n° choisi à la main par la desk).
