@@ -638,6 +638,7 @@
   .prow .tx small { display: block; color: var(--mute); font-size: 13px; font-weight: 400; margin-top: 2px; }
   .prow .go { color: var(--mute); }
   .prow.danger { color: var(--warn); }
+  .ghost.danger { color: var(--warn); }
   .comeBtn { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 12px 14px; background: var(--card); color: var(--txt);
     border: 1.5px solid var(--blue); border-radius: 18px; justify-content: flex-start; text-align: left; font-size: 16px; font-weight: 600; min-height: 60px; }
   .comeBtn .ic { width: 38px; height: 38px; border-radius: 12px; background: var(--blue-l); color: var(--blue); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
@@ -1286,6 +1287,11 @@ function geoAlert() {   // carte rouge en haut de l'écran desk quand GeoLoc n'e
   return `<div class="card geoAlert" data-key="geo-alert"><b>GeoLoc ne répond plus${m !== null ? ' depuis ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min') : ''}</b>
     <div>Les nouvelles commandes n'arrivent plus dans l'app. Vérifie le Mac du shop : allumé, pas en veille, onglet GeoLoc ouvert, badge vert « Sushi Drive » en bas à gauche.</div></div>`;
 }
+function codeRefused() {   // le code d'équipe a été changé (quelqu'un a quitté l'équipe) : cet appareil doit recevoir le nouveau lien
+  localStorage.removeItem(CODE_KEY);
+  if ($('vCode').classList.contains('hidden')) show('vCode');
+  banner("Le code d'équipe a changé : ouvre le nouveau lien d'installation (demande-le à la desk ou à Loïc).");
+}
 async function refresh() {
   try {
     if (outbox().length && !(await flushOutbox())) {   // encore hors ligne : on garde l'écran tel quel (ou la tournée gardée en mémoire)
@@ -1294,6 +1300,7 @@ async function refresh() {
       api(STAFF_Q),
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
     ]);
+    if (Array.isArray(s) && !s.length) return codeRefused();   // aucun nom = code d'équipe changé par l'admin
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
     staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeTelAsk();
     offline = false; banner(''); saveCache();
@@ -3087,6 +3094,11 @@ function renderAdminSettings() {
       <button class="prow" data-a="setTkNotif" role="switch" aria-checked="${s.tk_notif !== false}">${pIco('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>')}
         <span class="tx">Notification à chaque commande Takeaway<small>${s.tk_notif !== false ? 'Activée : commune, montant, paiement, puis « liée » quand GeoLoc l\'a reçue' : 'Coupée : aucune notification Takeaway'}</small></span>
         <span class="switch ${s.tk_notif !== false ? 'on' : ''}"><i></i></span></button></div>
+    <h2>Sécurité</h2><div class="card" data-key="set-sec">
+      <div><b>Code d'équipe</b></div>
+      <div class="muted" style="margin-top:6px;font-size:14px">Quand quelqu'un quitte l'équipe, change le code : son GSM perd l'accès tout de suite. Toute l'équipe et les PC du shop reçoivent ensuite le nouveau lien.</div>
+      <button class="ghost" style="margin-top:12px;min-height:52px;width:100%" data-a="teamLink">Partager le lien d'installation</button>
+      <button class="ghost danger" style="margin-top:8px;min-height:52px;width:100%" data-a="teamRotate">Changer le code d'équipe</button></div>
     <h2>Horaire Shyfter</h2><div class="card" data-key="set-shyfter">
       ${s.shyfter_at ? `<div><b>${(m => m < 2 ? 'Synchronisé à l\'instant' : m < 60 ? 'Synchronisé il y a ' + m + ' min' : 'Dernière synchro ' + new Date(s.shyfter_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + hhmm(s.shyfter_at))(Math.round((Date.now() - Date.parse(s.shyfter_at)) / 60000))}</b> · ${+s.shyfter_n || 0} shift${+s.shyfter_n > 1 ? 's' : ''} livreur à venir</div>
       <div class="muted" style="margin-top:6px;font-size:13px">Mis à jour toutes les 10 min tant que Shyfter est ouvert sur le Mac (script « Shyfter → Sushi Drive »).${Date.now() - Date.parse(s.shyfter_at) > (+s.shyfter_silence_h || 48) * 3600000 ? ' <b style="color:var(--warn)">Plus de synchro depuis ' + (+s.shyfter_silence_h || 48) + ' h : vérifie que le Mac est allumé et l\'onglet Shyfter ouvert.</b>' : ''}</div>`
@@ -4207,6 +4219,14 @@ document.addEventListener('click', async e => {
         break;
       case 'aPushTest': try { adminPushN = await rpc('admin_push_test', {}); render(); toast(adminPushN ? 'Test envoyé à ' + plural(adminPushN, 'téléphone') : 'Aucun téléphone admin inscrit : touche « Réactiver »'); } catch (err) { toast('Envoi impossible, réessaie'); } break;
       case 'setAlertOn': try { appSettings = await rpc('admin_settings_set', { p: { alertes_on: !appSettings.alertes_on } }); render(); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
+      case 'teamLink': openTeamLink(false); break;
+      case 'teamRotate': {
+        if (!await ask('Changer le code d\'équipe ?', 'À faire quand quelqu\'un quitte l\'équipe. L\'ancien lien arrête de marcher tout de suite : chaque GSM de l\'équipe et les PC du shop (GeoLoc, Takeaway, Shyfter) devront recevoir le nouveau lien. Fais-le de préférence hors service.', 'Changer le code', { danger: true })) break;
+        try { const c = await rpc('admin_team_code_rotate', {}); if (typeof c !== 'string' || c.length < 12) throw new Error('vide');
+          localStorage.setItem(CODE_KEY, c); openTeamLink(true); }
+        catch (err) { toast(/trop d/i.test(err.message) ? 'Trop d\'essais du code admin : réessaie dans 15 min' : 'Changement impossible, réessaie'); }
+        break;
+      }
       case 'setTkNotif': try { appSettings = await rpc('admin_settings_set', { p: { tk_notif: appSettings.tk_notif === false } }); render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setDrvTake': try { appSettings = await rpc('admin_settings_set', { p: { drv_prendre: !appSettings.drv_prendre } }); render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setEtaAuto': try { appSettings = await rpc('admin_settings_set', { p: { eta_auto: appSettings.eta_auto === false } }); etaDraft = null; render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
@@ -4700,7 +4720,7 @@ $('adminEnter').onclick = async () => {
     if (ok !== true) return toast('Code admin incorrect');
     localStorage.setItem(ADMIN_KEY, c); me = { nom: 'Admin', role: 'admin' }; localStorage.setItem(ME_KEY, JSON.stringify(me));
     $('adminCode').value = ''; $('adminBox').classList.add('hidden'); tab = 'home'; localStorage.setItem('v2_tab', 'home'); show('vApp'); render(); refresh(); loadStats().then(() => requestRender()).catch(() => {});
-  } catch (e) { toast('Erreur réseau'); }
+  } catch (e) { toast(/trop d/i.test(e.message) ? 'Trop d\'essais ratés : code admin bloqué 15 min' : 'Erreur réseau'); }
 };
 
 // ================= Code d'équipe & connexion =================
@@ -4797,6 +4817,25 @@ function closeTip() {
   setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
 $('tipModal').onclick = e => { if (e.target === $('tipModal')) { if (telAskOpen) $('telAskLater').click(); else closeTip(); } };
+// ---- Lien d'installation (admin → Réglages → Sécurité) : après un changement du code d'équipe ----
+function openTeamLink(fresh) {
+  const link = location.origin + location.pathname + '#code=' + encodeURIComponent(localStorage.getItem(CODE_KEY) || '');
+  tipRole = null;
+  $('tipBody').innerHTML = `<div class="eyebrow">Sécurité</div>
+    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">${fresh ? 'Nouveau code d\'équipe activé' : 'Lien d\'installation'}</div>
+    ${fresh ? `<p class="tipText">L'ancien lien ne marche plus. Envoie le nouveau :</p>
+    <p class="tipText">1. <b>Avant</b>, retire la personne qui part du groupe WhatsApp, sinon elle le reçoit aussi.</p>
+    <p class="tipText">2. Envoie le lien à l'équipe : chacun l'ouvre sur son GSM, il reste connecté sous son nom.</p>
+    <p class="tipText">3. PC du shop : double-clic sur le badge Sushi Drive de GeoLoc, puis de Takeaway, et colle le lien. Pareil pour Shyfter sur le Mac.</p>`
+    : `<p class="tipText">Le lien qui installe Sushi Drive sur un GSM ou un PC de l'équipe. Ne l'envoie qu'à l'équipe.</p>`}
+    ${navigator.share ? '<button class="primary" style="margin-top:12px" id="tlShare">Partager le lien</button>' : ''}
+    <button class="${navigator.share ? 'ghost' : 'primary'}" style="margin-top:8px;width:100%" id="tlCopy">Copier le lien</button>
+    <button class="ghost" style="margin-top:8px;width:100%" id="tlOk">Fermer</button>`;
+  if ($('tlShare')) $('tlShare').onclick = () => navigator.share({ title: 'Sushi Drive', text: 'Nouveau lien Sushi Drive (ouvre-le sur ton GSM) :', url: link }).catch(() => {});
+  $('tlCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Lien copié'); } catch (e) { toast('Copie impossible'); } };
+  $('tlOk').onclick = closeTip;
+  $('tipModal').classList.remove('hidden', 'closing');
+}
 // ---- Nouveauté « Mon numéro » : fenêtre pour les livreurs et desks sans numéro (une fois par service, jamais en tournée) ----
 const TEL_ASK_KEY = 'v2_tel_ask';   // date du dernier « Plus tard »
 let telAskOpen = false;
