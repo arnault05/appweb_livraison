@@ -1110,7 +1110,7 @@ const cleanPhone = p => String(p || '').replace(/[^\d+]/g, '');
 // Takeaway donne un numéro RELAIS + un code à taper : « , » = pause, le téléphone compose le code tout seul après la connexion
 const telCode = it => String(it.tel_code || '').replace(/\D/g, '');
 const telHref = it => 'tel:' + cleanPhone(it.telephone) + (telCode(it) ? ',' + telCode(it) : '');
-const telCodeLine = it => telCode(it) ? `<div class="tkCode">Code client à taper après l'appel : <b>${telCode(it).replace(/(\d{3})(?=\d)/g, '$1 ')}</b><small>Le téléphone le compose tout seul. Sinon, tape-le quand la voix le demande.</small></div>` : '';
+const telCodeLine = it => telCode(it) ? `<div class="tkCode">Code client à taper après l'appel : <b>${telCode(it).replace(/(\d{3})(?=\d)/g, '$1 ')}</b></div>` : '';
 const euro = n => (n !== null && n !== '' && !isNaN(n)) ? Number(n).toFixed(2).replace('.', ',') + ' €' : '';
 
 // ================= Supabase (API REST) =================
@@ -1712,10 +1712,16 @@ function badges(it) {
   return `${pay ? `<div class="badges">${pay}</div>` : ''}
     ${it.notes ? `<div class="notes"><b>Commentaire :</b> ${esc(it.notes)}</div>` : ''}`;
 }
+// nom du client tel qu'affiché : sans la référence Takeaway mise devant par la caisse (« QB69XK M … ») ni « - Particulier / - Professionnel »
+function clientNom(it) {
+  let n = String(it.nom || '').replace(/\s*-\s*(particulier|professionnel)\s*$/i, '');
+  n = n.replace(/^\s*#?(?=[A-Z0-9]*\d)[A-Z0-9]{6}\s+/, '').replace(/^\s*#?[A-Z]{6}\s+(?=(M|Mme|Mlle|Mr|Mrs|Mevr|Dhr)\.?\s)/, '');
+  return n.trim() || 'Client';
+}
 function header(it, label) {
   return `<div class="top">${label}
     <div class="who">
-      <div class="name">${esc(it.nom || 'Client')}</div>
+      <div class="name">${esc(clientNom(it))}</div>
       <div class="addr">${esc([it.numero, it.rue].filter(Boolean).join(' ') || 'Adresse manquante')}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</div>
       <div class="muted">${esc([it.code_postal, it.ville].filter(Boolean).join(' '))}</div>
     </div>
@@ -2065,7 +2071,7 @@ function renderDriver() {
   }
   if (done.length && drvShowDone && !just) {
     h += `<div class="doneList">` + done.map(it => `<div class="card"><div class="top">
-      <div class="who"><div class="name">${esc(it.nom || 'Client')}</div><div class="muted">${esc(ordFem(it.sac))} commande · ${esc(shortAddress(it))}</div></div>
+      <div class="who"><div class="name">${esc(clientNom(it))}</div><div class="muted">${esc(ordFem(it.sac))} commande · ${esc(shortAddress(it))}</div></div>
       <button class="ghost" style="min-height:40px" data-a="undo" data-id="${it.id}">Annuler</button></div></div>`).join('') + `</div>`;
   }
   if (drvCanTake()) h += drvPool();   // commandes en attente : le livreur peut les voir, les prendre et en ajouter (sous sa tournée)
@@ -2163,7 +2169,7 @@ function deskCard(it) {
       <div class="cnum ${num.length > 3 ? 'long' : ''}"><small>N°</small><b>${esc(num || '?')}</b></div>
       <div class="info">
         <div class="hr"><b>${esc(it.heure_prevue || '--:--')}</b> <span>${d === null ? 'sans heure' : fmtDelay(d)}</span> ${kindTag(it)}</div>
-        <div class="l1">${esc(it.nom || 'Client')}</div>
+        <div class="l1">${esc(clientNom(it))}</div>
         <div class="l2">${esc(shortAddress(it))}${it.appartement ? ' · Appt ' + esc(it.appartement) : ''}</div>
         <div class="l3">${[it.montant ? esc(String(it.montant).replace('.', ',')) + ' €' : '', payLabel(it), warn.length ? '<span class="w">' + warn.join(' · ') + '</span>' : '', it.notes ? esc(it.notes) : ''].filter(Boolean).join(' · ')}</div>
       </div>
@@ -2241,7 +2247,7 @@ function groupBox(pool) {
       </div>` : ''}
     ${busy !== null ? `<div class="muted" style="margin-top:6px">${esc(first)} est encore en tournée ${busy} : il verra celle-ci quand il rentrera au shop.</div>` : ''}
     ${target !== null ? `<div class="muted" style="margin-top:6px">Les commandes déjà envoyées gardent leur place (1 à ${base}). Tu pourras changer l'ordre ensuite dans « En livraison ».</div>` : ''}
-    ${items.length ? items.map((r, i) => `<div class="line"><div class="who"><b>${ordFem(base + i + 1)}</b> · ${esc(r.nom || 'Client')} · ${esc(shortAddress(r))}</div>${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ""))}</span>` : ''}
+    ${items.length ? items.map((r, i) => `<div class="line"><div class="who"><b>${ordFem(base + i + 1)}</b> · ${esc(clientNom(r))} · ${esc(shortAddress(r))}</div>${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ""))}</span>` : ''}
         <div class="acts"><button class="mini arrow ${i ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="-1" aria-label="Monter">${ICON_UP}</button><button class="mini arrow ${i < items.length - 1 ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="1" aria-label="Descendre">${ICON_DN}</button></div></div>`).join('')
       : '<div class="muted" style="margin-top:10px">Aucune commande dans la tournée. Touche « Ajouter à la tournée » sur les tickets ci-dessous.</div>'}
     <button class="primary" style="margin-top:12px;min-height:56px" data-a="sendGroup" ${group.livreur && items.length ? '' : 'disabled'}>
