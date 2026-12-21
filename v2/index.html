@@ -715,6 +715,7 @@
   .mChoice button.other { flex: 1 1 100%; min-height: 40px; border: 1px solid var(--line); font-weight: 500; font-size: 14px; color: var(--mute); }
   .fGo { background: var(--blue) !important; color: var(--on-blue) !important; }
   .step .stepBtn { margin-top: 14px; min-height: 64px; font-size: 20px; }
+  .undoBtn { width: 100%; margin-top: 10px; min-height: 50px; }
   .undoLink { display: block; width: 100%; margin-top: 10px; background: transparent; border: 0; color: var(--mute); font-size: 14px; min-height: 36px; text-decoration: underline; }
   .card.home .undoLink { color: inherit; opacity: .7; }
   .demiBtn { width: 100%; margin-top: 14px; min-height: 48px; }
@@ -1298,6 +1299,13 @@ async function refresh() {
     if (me && me.role === 'livreur' && e.network) { offline = true; if (!rows.length && loadCache()) { rowsLoaded = true; requestRender(); } showOffline(); }
     else banner('Connexion difficile, nouvel essai…');
   }
+}
+// annule « Je rentre au shop » d'un livreur (ex. « Livré » touché par erreur sur sa dernière commande)
+async function cancelReturn(nom) {
+  const rec = staffRec(nom); if (!rec || !rec.retour_at) return false;
+  const clear = { retour_eta: null, retour_min: null, retour_at: null };
+  try { await api('staff?nom=eq.' + encodeURIComponent(nom) + '&role=eq.livreur', { method: 'PATCH', body: clear }); Object.assign(rec, clear); return true; }
+  catch (e) { return false; }
 }
 async function patch(id, fields) {
   fields.updated_at = new Date().toISOString();
@@ -2022,6 +2030,9 @@ function renderDriver() {
   const started = cur !== null && (done.length > 0 || localStorage.getItem(STARTED_KEY) === tourKey(cur));
   // après LIVRÉ : on affiche « ✓ livrée » + SUIVANTE (ou RETOUR AU SHOP) au lieu de sauter directement à la suivante
   const just = done.find(r => r.id === localStorage.getItem(JUST_KEY));
+  // dernière livrée de la tournée finie (même après « Retour au shop ») : on peut encore l'annuler pendant 30 min
+  const lastDone = just || (!todo.length ? done.filter(r => Date.now() - Date.parse(r.livree_at || 0) < 30 * 60000)
+    .sort((a, b) => Date.parse(b.livree_at || 0) - Date.parse(a.livree_at || 0))[0] : null);
   $('count').textContent = back ? 'Retour au shop' : finished ? `Tournée ${cur} terminée`
     : cur !== null ? `Tournée ${cur} · ${todo.length} à livrer` : isComing(rec) ? 'En route vers le shop' : 'Pas de tournée en cours';
   let h = geoCard() + pushCard() + kmEndCard();
@@ -2057,7 +2068,7 @@ function renderDriver() {
       <div class="name">Tournée ${cur} terminée ✓</div>
       <div class="muted">${just ? esc(doneNum(just)) + ' livrée. ' : ''}Touche le bouton quand tu repars : la desk est prévenue de ton heure d'arrivée.</div>
       <button class="primary stepBtn" data-a="goHomeGps"><span>Retour au shop</span></button>
-      ${just ? `<button class="undoLink" data-a="undo" data-id="${just.id}">Annuler : pas encore livrée</button>` : ''}
+      ${lastDone ? `<button class="ghost undoBtn" data-a="undo" data-id="${lastDone.id}">Pas encore livrée ? Annuler la ${esc(doneNum(lastDone))}</button>` : ''}
       ${homeError ? `<div class="err" style="margin-top:10px">Position ou calcul impossible. Tape les minutes affichées par ton GPS :</div>
         <input id="mins" type="number" inputmode="numeric" placeholder="min" min="1" max="120">
         <button class="primary" style="margin-top:8px" data-a="goHomeManual">Prévenir la desk et ouvrir le GPS</button>` : ''}</div>`;
@@ -2402,6 +2413,7 @@ function tourCards(order) {
         <span class="tcNum">${esc(String(r.commande || '').replace(/^#/, '') || '–')}</span>
         <span class="tcAddr">${esc(shortAddress(r))}</span>
         <span class="st st-${r.statut}">${r.statut === 'livree' ? 'Livré' : ((r.tournee || 0) > cur || ret ? 'Prête' : 'En route')}</span>
+        ${r.statut === 'livree' ? `<div class="acts"><button class="mini" data-a="deskUndo" data-id="${r.id}">Pas encore livrée</button></div>` : ''}
         ${r.statut === 'attribuee' ? `<div class="acts">
           <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="-1" aria-label="Monter">${ICON_UP}</button>
           <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="1" aria-label="Descendre">${ICON_DN}</button>
@@ -4315,8 +4327,17 @@ document.addEventListener('click', async e => {
         await patch(id, { statut: 'livree', livree_at: new Date().toISOString() }); localStorage.setItem(JUST_KEY, id);
         render(); window.scrollTo({ top: 0, behavior: 'smooth' });
         updateEstimate(true); break;
-      case 'undo': if (localStorage.getItem(JUST_KEY) === id) localStorage.removeItem(JUST_KEY);
-        await patch(id, { statut: 'attribuee', livree_at: null }); render(); break;
+      case 'undo': {
+        if (localStorage.getItem(JUST_KEY) === id) localStorage.removeItem(JUST_KEY);
+        await patch(id, { statut: 'attribuee', livree_at: null });
+        const back = await cancelReturn(me.nom); localStorage.removeItem(RET_PENDING_KEY);
+        render(); window.scrollTo(0, 0); toast('Commande ' + numOf(it || {}) + ' remise à livrer' + (back ? ' · retour au shop annulé' : '')); break;
+      }
+      case 'deskUndo': {   // desk : un livreur a touché « Livré » par erreur
+        if (!it) break;
+        await patch(id, { statut: 'attribuee', livree_at: null }); await cancelReturn(it.livreur);
+        render(); toast('Commande ' + numOf(it) + ' remise à livrer pour ' + dn(it.livreur)); break;
+      }
       case 'tourStart': {   // DÉMARRER : la tournée est lancée, GPS vers la 1re
         const cur = currentTour(me.nom); if (cur !== null) localStorage.setItem(STARTED_KEY, tourKey(cur));
         const r = rows.find(x => x.id === id); render(); if (r) goGps(navAddr(r), 'vers la ' + ordFem(r.sac ?? 1) + ' commande');
