@@ -566,6 +566,13 @@
   .tcProg .progDesk .pdot { width: 38px; height: 38px; font-size: 16px; font-weight: 800; }
   .tcProg .progDesk .pdot.long { font-size: 13px; }
   .tcProg .progDesk .pline { top: 17px; left: 19px; right: 19px; }
+  /* beaucoup de commandes : bulles plus petites pour ne pas se chevaucher */
+  .tcProg .ptrack.mid .pstep { min-width: 0; }
+  .tcProg .progDesk .mid .pdot { width: 30px; height: 30px; font-size: 14px; } .tcProg .progDesk .mid .pdot.long { font-size: 12px; }
+  .tcProg .progDesk .mid .pline { top: 13px; left: 15px; right: 15px; }
+  .tcProg .progDesk .many .pdot { width: 26px; height: 26px; font-size: 12px; } .tcProg .progDesk .many .pdot.long { font-size: 10px; }
+  .tcProg .progDesk .many .pline { top: 11px; left: 13px; right: 13px; }
+  @media (max-width: 350px) { .tcProg .progDesk .mid .pdot { width: 26px; height: 26px; } .tcProg .progDesk .mid .pdot.long { font-size: 10px; } .tcProg .progDesk .mid .pline { top: 11px; left: 13px; right: 13px; } }
   .tcProg .tcChev { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
   .tcChev { color: var(--mute); display: inline-grid; place-items: center; transition: transform .2s; }
   .tcProg .tcChev.open { transform: translateY(-50%) rotate(180deg); }
@@ -1921,14 +1928,14 @@ function changeInfo(r) {   // « paie avec 50 » + montant 30,40 -> 19,60 € à
   return 'Prends un peu de monnaie avec toi.';
 }
 
-// ---- Frise de progression de la tournée (sacs 1, 2, 3… puis retour au shop) ----
+// ---- Frise de progression de la tournée (départ du shop, sacs 1, 2, 3… puis retour au shop) ----
 let progPrev = {};    // largeur précédente de la ligne, pour l'animer quand un sac est livré
 function tourProgress(cur, inTour, who, noLabel) {   // who : nom du livreur (vue desk), sinon vue livreur ; noLabel : sans la phrase « 1re commande en cours… »
   const list = [...inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0));
   const nDone = list.filter(r => r.statut === 'livree').length, total = list.length;
-  const steps = total + 1;                                  // + le retour au shop
+  const steps = total + 2;                                  // + le départ et le retour au shop
   const nextIdx = list.findIndex(r => r.statut === 'attribuee');
-  const pct = Math.round(Math.min(nDone, steps - 1) / (steps - 1) * 100);
+  const pct = Math.round((nDone + 1) / (steps - 1) * 100);   // la ligne va du départ jusqu'à l'étape en cours
   const key = (who || '') + 'T' + cur;
   const from = progPrev[key] ?? pct; progPrev[key] = pct;
   const node = (r, i) => {
@@ -1937,20 +1944,22 @@ function tourProgress(cur, inTour, who, noLabel) {   // who : nom du livreur (vu
     const num = String(r.commande || '').replace(/^#/, '').trim() || String(r.sac ?? i + 1);
     return `<div class="pstep ${st}"><div class="pdot${num.length > 2 ? ' long' : ''}">${esc(num)}</div><small>${esc(ordFem(r.sac ?? i + 1))}</small></div>`;
   };
+  const shopIco = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg>`;
+  const start = `<div class="pstep done shop"><div class="pdot">${shopIco}</div><small>Départ</small></div>`;
   const label = nDone === total ? 'Toutes les commandes sont livrées' : `${esc(ordFem(list[nextIdx].sac ?? nextIdx + 1))} commande en cours · ${nDone} sur ${total} livrée${nDone > 1 ? 's' : ''}`;
-  // > 13 étapes : la ligne défile horizontalement dans la carte (sinon les bulles se chevauchent)
-  const lots = steps > 13, size = steps > 7 ? ' many' : '';
-  const track = (lots ? '<div class="pscroll">' : '') + `<div class="ptrack${size}"${lots ? ` style="min-width:${steps * 32}px"` : ''}>`, endT = lots ? '</div>' : '';
+  // > 7 étapes : la ligne défile horizontalement dans la carte (sinon les bulles se chevauchent)
+  const lots = steps > 7, size = steps > 7 ? ' many' : steps > 5 ? ' mid' : '';
+  const track = (lots ? '<div class="pscroll">' : '') + `<div class="ptrack${size}"${lots ? ` style="min-width:${steps * 31}px"` : ''}>`, endT = lots ? '</div>' : '';
   if (who) return `<div class="progDesk${who === me.nom ? ' mine' : ''}">${who === me.nom || noLabel ? '' : `<div class="muted">${label}</div>`}${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
-      ${list.map(node).join('')}
-      <div class="pstep ${nDone === total ? 'curr' : ''} shop"><div class="pdot"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg></div><small>Shop</small></div>
+      ${start}${list.map(node).join('')}
+      <div class="pstep ${nDone === total ? 'curr' : ''} shop"><div class="pdot">${shopIco}</div><small>Shop</small></div>
     </div>${endT}</div>`;
   return `<div class="card prog" data-key="prog-${cur}">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
       <div class="name">Tournée ${cur}</div><div class="muted">${label}</div></div>
     ${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
-      ${list.map(node).join('')}
-      <div class="pstep ${nDone === total ? 'curr' : ''} shop"><div class="pdot"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg></div><small>Shop</small></div>
+      ${start}${list.map(node).join('')}
+      <div class="pstep ${nDone === total ? 'curr' : ''} shop"><div class="pdot">${shopIco}</div><small>Shop</small></div>
     </div>${endT}</div>`;
 }
 function animateProgress() {
