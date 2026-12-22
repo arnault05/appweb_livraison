@@ -723,6 +723,7 @@
   .fGo { background: var(--blue) !important; color: var(--on-blue) !important; }
   .step .stepBtn { margin-top: 14px; min-height: 64px; font-size: 20px; }
   .villeWarn { margin-top: 10px; padding: 11px 13px; border-radius: 12px; background: var(--warn-bg); color: var(--warn); font-size: 15px; line-height: 1.4; }
+  .tcEta { display: block; margin-top: 3px; font-size: 14px; color: var(--mute); } .tcEta b { color: var(--blue); }
   .undoBtn { width: 100%; margin-top: 10px; min-height: 50px; }
   .undoLink { display: block; width: 100%; margin-top: 10px; background: transparent; border: 0; color: var(--mute); font-size: 14px; min-height: 36px; text-decoration: underline; }
   .card.home .undoLink { color: inherit; opacity: .7; }
@@ -1345,7 +1346,7 @@ async function refresh() {
       return;
     }
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeTelAsk();
+    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeMoveEnd(); maybeTelAsk();
     offline = false; banner(''); saveCache();
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -1987,7 +1988,7 @@ function changeInfo(r) {   // « paie avec 50 » + montant 30,40 -> 19,60 € à
 
 // ---- Frise de progression de la tournée (départ du shop, sacs 1, 2, 3… puis retour au shop) ----
 let progPrev = {};    // largeur précédente de la ligne, pour l'animer quand un sac est livré
-function tourProgress(cur, inTour, who, noLabel) {   // who : nom du livreur (vue desk), sinon vue livreur ; noLabel : sans la phrase « 1re commande en cours… »
+function tourProgress(cur, inTour, who, noLabel, etas) {   // who : nom du livreur (vue desk), sinon vue livreur ; noLabel : sans la phrase « 1re commande en cours… » ; etas : heure d'arrivée par commande (desk)
   const list = [...inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0));
   const nDone = list.filter(r => r.statut === 'livree').length, total = list.length;
   const steps = total + 2;                                  // + le départ et le retour au shop
@@ -1995,17 +1996,19 @@ function tourProgress(cur, inTour, who, noLabel) {   // who : nom du livreur (vu
   const pct = Math.round((nDone + 1) / (steps - 1) * 100);   // la ligne va du départ jusqu'à l'étape en cours
   const key = (who || '') + 'T' + cur;
   const from = progPrev[key] ?? pct; progPrev[key] = pct;
+  // desk : l'heure de livraison (commande livrée) ou l'heure d'arrivée prévue, à la place de « 1re, 2e… »
+  const when = r => !etas ? '' : r.statut === 'livree' ? (r.livree_at ? hhmm(r.livree_at) : '') : etas[r.id] ? (total > 3 ? '' : '~') + hhmm(etas[r.id]) : '';
   const node = (r, i) => {
     const st = r.statut === 'livree' ? 'done' : i === nextIdx ? 'curr' : '';
     // dans la bulle : le numéro de commande (sinon le n° du sac) ; bulle pleine = commande livrée
     const num = String(r.commande || '').replace(/^#/, '').trim() || String(r.sac ?? i + 1);
-    return `<div class="pstep ${st}"><div class="pdot${num.length > 2 ? ' long' : ''}">${esc(num)}</div><small>${esc(ordFem(r.sac ?? i + 1))}</small></div>`;
+    return `<div class="pstep ${st}"><div class="pdot${num.length > 2 ? ' long' : ''}">${esc(num)}</div><small>${esc(when(r) || ordFem(r.sac ?? i + 1))}</small></div>`;
   };
   const shopIco = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg>`;
   const start = `<div class="pstep done shop"><div class="pdot">${shopIco}</div><small>Départ</small></div>`;
   const label = nDone === total ? 'Toutes les commandes sont livrées' : `${esc(ordFem(list[nextIdx].sac ?? nextIdx + 1))} commande en cours · ${nDone} sur ${total} livrée${nDone > 1 ? 's' : ''}`;
   // > 7 étapes : la ligne défile horizontalement dans la carte (sinon les bulles se chevauchent)
-  const lots = steps > 7, size = steps > 7 ? ' many' : steps > 5 ? ' mid' : '';
+  const lots = steps > (etas ? 6 : 7), size = steps > 7 ? ' many' : steps > 5 ? ' mid' : '';
   const track = (lots ? '<div class="pscroll">' : '') + `<div class="ptrack${size}"${lots ? ` style="min-width:${steps * 31}px"` : ''}>`, endT = lots ? '</div>' : '';
   if (who) return `<div class="progDesk${who === me.nom ? ' mine' : ''}">${who === me.nom || noLabel ? '' : `<div class="muted">${label}</div>`}${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
       ${start}${list.map(node).join('')}
@@ -2477,15 +2480,16 @@ function tourCards(order) {
     const e = ret ? null : estFor(n);
     const when = ret ? `<span class="tcWhen">${hhmm(rec.retour_eta)}</span>` : e ? `<span class="tcWhen">${TILDE}${hhmm(e)}</span>` : '';
     const tourNow = cur === null ? [] : tourRows(n, cur);
+    const etas = (driverState(n) || {}).etas || {}, inMin = t => { const m = Math.round((t - Date.now()) / 60000); return m <= 1 ? 'd\'un instant à l\'autre' : 'dans ' + m + ' min'; };
     const open = tcOpen.has(n), nAct = list.filter(r => r.statut === 'attribuee').length;
     const chev = `<span class="tcChev${open ? ' open' : ''}" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>`;
     // le petit schéma : on le touche pour dérouler les commandes et les actions (monter, descendre, retirer…)
     const prog = !ret && tourNow.length
-      ? `<button class="tcProg" data-a="tcToggle" data-nom="${esc(n)}" aria-expanded="${open}">${tourProgress(cur, tourNow, n, true)}${chev}</button>`
+      ? `<button class="tcProg" data-a="tcToggle" data-nom="${esc(n)}" aria-expanded="${open}">${tourProgress(cur, tourNow, n, true, etas)}${chev}</button>`
       : list.length ? `<button class="tcMore" data-a="tcToggle" data-nom="${esc(n)}" aria-expanded="${open}">${ret ? 'Rentre au shop' : 'Tout livré'} · ${plural(list.length, 'commande')}${chev}</button>` : '';
     const lines = !open ? '' : list.map(r => `<div class="tcLine">
         <span class="tcNum">${esc(String(r.commande || '').replace(/^#/, '') || '–')}</span>
-        <span class="tcAddr">${esc(shortAddress(r))}</span>
+        <span class="tcAddr">${esc(shortAddress(r))}${r.statut === 'livree' ? (r.livree_at ? `<small class="tcEta">Livrée à ${hhmm(r.livree_at)}</small>` : '') : etas[r.id] ? `<small class="tcEta"><b>Arrive vers ${hhmm(etas[r.id])}</b> · ${inMin(etas[r.id])}</small>` : ''}</span>
         <span class="st st-${r.statut}">${r.statut === 'livree' ? 'Livré' : ((r.tournee || 0) > cur || ret ? 'Prête' : 'En route')}</span>
         ${r.statut === 'livree' ? `<div class="acts"><button class="mini" data-a="deskUndo" data-id="${r.id}">Pas encore livrée</button></div>` : ''}
         ${r.statut === 'attribuee' ? `<div class="acts">
@@ -3642,12 +3646,15 @@ function deskFallback(n, inTour) {
   (async () => {
     const shop = await shopCoords();
     const from = last && last.lat != null ? [last.lon, last.lat] : [shop.lon, shop.lat];
-    const stops = todo.filter(r => r.lat != null).map(r => [r.lon, r.lat]);
+    const placed = todo.filter(r => r.lat != null), stops = placed.map(r => [r.lon, r.lat]);
     const pts = [from, ...stops, [shop.lon, shop.lat]];
     const j = await (await fetch('https://router.project-osrm.org/route/v1/driving/' + pts.map(p => p.join(',')).join(';') + '?overview=false')).json();
     if (!j.routes || !j.routes[0]) throw new Error('route');
     const min = Math.max(1, Math.round(j.routes[0].duration / 60 * etaK() + todo.length * etaStop() + etaMarge()));   // mêmes règles que l'estimation du livreur
-    fbEta[key] = { eta: t0 + min * 60000, t0 }; requestRender();
+    // heure d'arrivée chez chaque client : trajets cumulés + temps de remise des commandes d'avant
+    const legs = j.routes[0].legs || [], at = {}; let t = t0;
+    if (legs.length === placed.length + 1) todo.forEach((r, i) => { const k = placed.indexOf(r); if (k >= 0) { t += legs[k].duration * 1000 * etaK(); at[r.id] = t; } t += etaStop() * 60000; });
+    fbEta[key] = { eta: t0 + min * 60000, t0, at, ids: placed.map(r => r.id) }; requestRender();
   })().catch(() => { fbEta[key] = { fail: Date.now() }; });
   return null;
 }
@@ -3669,7 +3676,14 @@ function driverState(n) {
   const mine = !returning && hasEstimate(rec) && !(fb && Date.parse(rec.est_at) < fb.t0) ? Date.parse(rec.est_eta) : null;
   const est = mine || (fb && fb.eta + 15 * 60000 > Date.now() ? fb.eta : null);
   if (est && group > 0) sortKey = est;   // estimation dispo : c'est elle qui décide de l'ordre
-  return { n, rec, cur, inTour, total, done, left, returning, queued, group, sortKey, label, est };
+  // heure prévue chez chaque client, calée sur l'heure de retour affichée (Google avec trafic) ; jamais dans le passé pour une commande pas livrée
+  const etas = {};
+  if (est && fb && fb.at) {
+    const m = etaMarge() * 60000, k = fb.eta - m > fb.t0 ? Math.min(3, Math.max(0.5, (est - m - fb.t0) / (fb.eta - m - fb.t0))) : 1;
+    let prev = null, prevA = null;
+    fb.ids.forEach(id => { const A = fb.t0 + (fb.at[id] - fb.t0) * k; prev = prev === null ? Math.max(A, Date.now()) : Math.max(A, prev + (A - prevA)); prevA = A; etas[id] = prev; });
+  }
+  return { n, rec, cur, inTour, total, done, left, returning, queued, group, sortKey, label, est, etas };
 }
 const agoLabel = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? "à l'instant" : 'il y a ' + m + ' min'; };
 // « ~ » dessiné (centré quelle que soit la police)
@@ -4930,23 +4944,45 @@ function openTeamLink(fresh) {
 }
 // ---- Déménagement github.io -> sushidrive.be : à chaque ouverture de l'ancienne adresse, jamais en tournée ni en route ----
 let moveAt = 0;
+const moveOs = () => /iPhone|iPad/.test(navigator.userAgent) ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'pc';
+const moveStep = (n, t) => `<div class="inst"><span class="n">${n}</span><span>${t}</span></div>`;
+// 2e temps, sur sushidrive.be ouvert avec le lien copié : enlever l'ancienne icône PUIS ajouter la nouvelle (elles se ressemblent)
+const MOVE_KEY = 'v2_move_ok';
+function maybeMoveEnd() {
+  if (OLD_HOST || !me || !rowsLoaded || !/[#&]move=1/.test(location.hash) || isStandalone() || localStorage.getItem(MOVE_KEY) || moveAt) return;
+  if ([...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden'))) return;
+  moveAt = Date.now(); tipRole = null; const T = moveOs();
+  const share = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  $('tipBody').innerHTML = `<div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em">Tu y es presque</div>
+    ${T === 'pc' ? '<p class="tipText">Enregistre cette page dans tes favoris et supprime l\'ancien favori.</p>' : `<p class="tipText">Il reste à changer l'icône :</p>
+    ${moveStep(1, '<b>Supprime l\'ancienne</b> : sur ton écran d\'accueil, appuie longtemps sur Sushi Drive, puis « Supprimer »')}
+    ${moveStep(2, `<b>Reviens ici</b>, dans ${T === 'ios' ? 'Safari' : 'Chrome'}`)}
+    ${T === 'ios' ? moveStep(3, `Touche <span class="k">${share} Partager</span> en bas (ou <span class="k">•••</span> puis Partager)`) + moveStep(4, 'Touche <span class="k">Sur l\'écran d\'accueil</span>, puis <span class="k">Ajouter</span>')
+      : moveStep(3, 'Touche <span class="k">⋮</span> en haut à droite') + moveStep(4, 'Touche <span class="k">Ajouter à l\'écran d\'accueil</span>, puis <span class="k">Ajouter</span>')}
+    ${moveStep(5, 'Ouvre la nouvelle icône et active les notifications et la position')}`}
+    <button class="primary" style="margin-top:14px" id="moveOk">J'ai compris</button>`;
+  $('moveOk').onclick = () => { if (T === 'pc') localStorage.setItem(MOVE_KEY, '1'); closeTip(); };
+  $('tipModal').classList.remove('hidden', 'closing');
+}
 function maybeMoveAsk() {
   if (!OLD_HOST || !me || !rowsLoaded || offline || Date.now() - moveAt < 4 * 3600000) return;
   const rec = staffRec(me.nom);
   if (me.role === 'livreur' && (currentTour(me.nom) !== null || isReturning(rec) || isComing(rec))) return;
   if ([...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden')) || document.querySelector('.drvSheet')) return;
   moveAt = Date.now(); tipRole = null;
-  const ios = /iPhone|iPad/.test(navigator.userAgent), mob = ios || /Android/.test(navigator.userAgent), link = installLink(true);
-  $('tipBody').innerHTML = `<div class="eyebrow">Important</div>
-    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Sushi Drive a une nouvelle adresse</div>
-    <p class="tipText">L'app est maintenant sur <b>sushidrive.be</b>. Cette ancienne adresse va bientôt s'arrêter.</p>
-    <p class="tipText">1. Ouvre la nouvelle app${me.role === 'admin' ? ' et remets ton code admin' : ', ton nom est déjà rempli'}.</p>
-    ${mob ? `<p class="tipText">2. Ajoute-la à l'écran d'accueil${ios && isStandalone() ? ' (si une petite fenêtre s\'ouvre, touche d\'abord l\'icône Safari)' : ''}.</p>
-    <p class="tipText">3. Réactive les notifications et la position, puis supprime l'ancienne icône.</p>` : '<p class="tipText">2. Enregistre la nouvelle page dans tes favoris à la place de celle-ci.</p>'}
-    <a class="btn primary" id="moveGo" style="margin-top:14px;min-height:56px;width:100%" href="${esc(link)}" target="_blank" rel="noopener">Ouvrir la nouvelle app</a>
-    <button class="ghost" style="margin-top:8px;width:100%" id="moveCopy">Copier mon lien</button>
+  const link = installLink(true) + '&move=1', T = moveOs(), nav = T === 'ios' ? 'Safari' : T === 'android' ? 'Chrome' : 'un nouvel onglet';
+  $('tipBody').innerHTML = `<div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em">Change ton raccourci Sushi Drive</div>
+    <p class="tipText">L'app a une nouvelle adresse. 1 minute, une seule fois :</p>
+    ${moveStep(1, 'Touche <b>Copier mon lien</b>, juste en dessous')}
+    ${moveStep(2, `Ouvre <b>${nav}</b>`)}
+    ${moveStep(3, 'Colle le lien dans la barre d\'adresse et valide')}
+    <p class="tipText muted">La suite s'affichera là-bas. Garde l'ancienne icône pour l'instant.</p>
+    <button class="primary" style="margin-top:12px" id="moveCopy">Copier mon lien</button>
     <button class="ghost" style="margin-top:8px;width:100%" id="moveLater">Plus tard</button>`;
-  $('moveCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Lien copié : colle-le dans ' + (ios ? 'Safari' : 'ton navigateur')); } catch (e) { toast('Copie impossible'); } };
+  $('moveCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(link); $('moveCopy').textContent = 'Lien copié ✓'; toast('Copié ! Ouvre ' + nav + ' et colle le lien'); }
+    catch (e) { prompt('Copie ce lien :', link); }
+  };
   $('moveLater').onclick = closeTip;
   $('tipModal').classList.remove('hidden', 'closing');
 }
