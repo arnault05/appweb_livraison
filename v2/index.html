@@ -1455,7 +1455,7 @@ async function computeMinutes(snap = true) {
   const shop = await shopCoords();
   const r = await routeMin([[pos.coords.longitude, pos.coords.latitude], [shop.lon, shop.lat]]);
   if (snap) etaSnap(r.min, 0, distM({ lat: pos.coords.latitude, lon: pos.coords.longitude }, shop), r.src);
-  return Math.max(1, Math.round(r.min * routeK(r.src) + etaMarge()));   // trajet (Google avec trafic, sinon OSRM × facteur calé) + marge admin
+  return Math.max(1, Math.round(r.min * routeK(r.src) + (snap ? etaMarge() : 0)));   // trajet (Google avec trafic, sinon OSRM × facteur calé) + temps en plus réglé par l'admin (pas pour « Je viens au shop », snap = false)
 }
 // ---- Temps de trajet : Google Maps avec trafic (fonction serveur eta-route, clé cachée, plafond mensuel),
 // sinon OpenStreetMap (OSRM, gratuit, sans trafic). pts = [[lon, lat], …] : départ, arrêts, shop.
@@ -1501,7 +1501,7 @@ const STOP_MIN = 3;          // minutes passées à chaque remise de commande (v
 // et les minutes par arrêt à partir des arrivées au shop détectées par GPS. Avant : +20 % + 1 min -> retours ~3 min en avance.
 const etaK = () => { const k = +(appSettings && appSettings.eta_k); return k > 0 ? k : 1; };
 const etaStop = () => { const v = appSettings && appSettings.eta_stop; return v != null && +v >= 0 ? +v : STOP_MIN; };
-const etaMarge = () => +(appSettings && appSettings.eta_marge_min) || 0;   // marge ajoutée à toutes les estimations (réglable par l'admin)
+const etaMarge = () => +(appSettings && appSettings.eta_marge_min) || 0;   // temps en plus sur le retour au shop, compté une seule fois (réglable par l'admin)
 const retMarge = () => { const v = appSettings && appSettings.retour_marge_min; return v != null ? +v : 5; };   // « Au shop » auto : marge après l'heure estimée
 // Journal local (sur le téléphone) des estimations de la tournée en cours : à l'arrivée au shop, on envoie
 // « OSRM disait X min avec N arrêts, il a fallu Y min » (aucune donnée client). Pas d'estimation prise au shop (attente avant départ).
@@ -3150,9 +3150,9 @@ function renderAdminSettings() {
           <button class="eBtn" data-a="etaStep" data-k="${k}" data-d="${step}" ${off ? 'disabled' : ''} aria-label="Plus">+</button></div>`;
         return row('eta_k', 'Facteur trajet<small>OpenStreetMap seulement (sans trafic)</small>', '× ' + f(d.eta_k, 2), 0.05, auto)
           + row('eta_stop', 'Par commande à livrer<small>temps de remise au client</small>', f(d.eta_stop, 1) + ' min', 0.5, auto)
-          + row('eta_marge_min', 'Marge ajoutée<small>sur chaque estimation</small>', (d.eta_marge_min > 0 ? '+' : d.eta_marge_min < 0 ? '−' : '') + f(Math.abs(d.eta_marge_min), 0) + ' min', 1, false)
+          + row('eta_marge_min', 'En plus sur le retour au shop<small>compté une seule fois, pas par commande</small>', (d.eta_marge_min > 0 ? '+' : d.eta_marge_min < 0 ? '−' : '') + f(Math.abs(d.eta_marge_min), 0) + ' min', 1, false)
           + row('retour_marge_min', '« Au shop » auto<small>attente si commandes pas cochées « Livré »</small>', '+' + d.retour_marge_min + ' min', 1, false); })()}
-      <div class="muted" style="margin-top:10px;font-size:13px">Heure de retour = trajet (Google Maps avec trafic, ou OpenStreetMap × facteur) + minutes × commandes restantes + marge.${(() => { const d = etaDraftOf(s), k = d.eta_k, st = d.eta_stop, m = d.eta_marge_min; return ' Exemple OpenStreetMap, 12 min de trajet et 2 commandes : ' + String(+k.toFixed(2)).replace('.', ',') + ' × 12 + 2 × ' + String(st).replace('.', ',') + (m ? (m > 0 ? ' + ' : ' − ') + Math.abs(m) : '') + ' = ' + Math.max(1, Math.round(12 * k + 2 * st + m)) + ' min.'; })()}${s.eta_auto !== false ? ' Coupe le calage automatique pour changer le facteur et les minutes par commande.' : ''}</div>
+      <div class="muted" style="margin-top:10px;font-size:13px">Heure de retour = trajet (Google Maps avec trafic, ou OpenStreetMap × facteur) + minutes × commandes restantes + temps en plus sur le retour.${(() => { const d = etaDraftOf(s), k = d.eta_k, st = d.eta_stop, m = d.eta_marge_min; return ' Exemple OpenStreetMap, 12 min de trajet et 2 commandes : ' + String(+k.toFixed(2)).replace('.', ',') + ' × 12 + 2 × ' + String(st).replace('.', ',') + (m ? (m > 0 ? ' + ' : ' − ') + Math.abs(m) : '') + ' = ' + Math.max(1, Math.round(12 * k + 2 * st + m)) + ' min.'; })()}${s.eta_auto !== false ? ' Coupe le calage automatique pour changer le facteur et les minutes par commande.' : ''}</div>
       <button class="primary" style="margin-top:12px;min-height:52px" data-a="setEtaSave">Enregistrer les estimations</button></div>
     <h2>Données</h2><div class="card" data-key="set-data">
       <div class="muted">Efface toutes les livraisons et les heures de retour (par exemple après des tests). Les profils et les stats sont gardés.</div>
