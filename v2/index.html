@@ -1015,8 +1015,14 @@ function show(view) {
 const cmdSafe = c => String(c).replace(/[<>"'&`\\]/g, '').slice(0, 20);
 const MERGED_RE = /^(\d{4,})\s*-?\s*\/\s*(?=[^\d\s])/;   // 1000 et plus seulement : en dessous, c'est un vrai n° de maison
 const SHORT_SLASH_RE = /^(\d{1,3})\s*-?\s*\/\s*(?=[^\d\s])/;   // « 123 / Chaussée … » -> n° 123, on enlève juste le « / »
+// « 28401 boîte Boulevard Martin » : le mot « boîte » (vide) reste collé au nom de rue et la carte ne trouve rien -> retiré
+const BOITE_RE = /^\s*(?:bo[iîÎI]te|bte|bt|bus)\.?[\s,:-]+(?=[A-Za-zÀ-ÿ]{3,})/i;
 function fixMerged(r) {
   if (!r) return r;
+  if (r.source === 'geoloc' && BOITE_RE.test(r.rue || '')) {
+    r.rue = r.rue.replace(BOITE_RE, '');
+    if (r.num_colle && r.num_statut === 'doute' && mergedTried[r.id] !== Infinity) { r.num_statut = null; r.num_options = null; }   // cherchée avec un mauvais nom de rue : on recommence une fois
+  }
   if (r.commande) r.commande = cmdSafe(r.commande);
   r._merged = null; r._auto = null;
   // anciennes lignes : « 123 » marqué collé alors qu'un n° sous 1000 est un vrai n°
