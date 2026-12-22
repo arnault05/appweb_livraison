@@ -724,6 +724,13 @@
   .step .stepBtn { margin-top: 14px; min-height: 64px; font-size: 20px; }
   .villeWarn { margin-top: 10px; padding: 11px 13px; border-radius: 12px; background: var(--warn-bg); color: var(--warn); font-size: 15px; line-height: 1.4; }
   .tcEta { display: block; margin-top: 3px; font-size: 14px; color: var(--mute); } .tcEta b { color: var(--blue); }
+  .hLine { width: 100%; text-align: left; background: none; border-radius: 0; color: inherit; font: inherit; flex-wrap: nowrap; border: 0; border-top: 1px solid var(--line); } .hLine .who { flex: 1; min-width: 0; } .hLine .go { color: var(--mute); }
+  .hLine:first-child { border-top: 0; }
+  .hTags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .hTags i { font-style: normal; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--txt); } .hTags i.ko { background: var(--warn-bg); color: var(--warn); }
+  .chips.hChips { margin-top: 10px; gap: 5px; } .chips.hChips button { min-width: 0; padding: 0 6px; font-size: 14px; white-space: nowrap; } .hChips small { opacity: .65; margin-left: 5px; }
+  .hAddr { font-size: 18px; line-height: 1.35; margin-top: 6px; } .hLate { margin: 12px 0 4px; padding: 11px 13px; border-radius: 12px; background: var(--soft); font-size: 15px; } .hLate.ko { background: var(--warn-bg); color: var(--warn); }
+  .hRow { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; } .hRow span { color: var(--mute); } .hRow b { font-weight: 500; text-align: right; }
+  .hEv { display: flex; gap: 12px; padding: 8px 0; font-size: 15px; line-height: 1.35; } .hEv > span { font: 600 14px var(--mono); flex: none; width: 46px; } .hEv > div { min-width: 0; overflow-wrap: anywhere; } .hEv.ko > div { color: var(--warn); }
   .undoBtn { width: 100%; margin-top: 10px; min-height: 50px; }
   .undoLink { display: block; width: 100%; margin-top: 10px; background: transparent; border: 0; color: var(--mute); font-size: 14px; min-height: 36px; text-decoration: underline; }
   .card.home .undoLink { color: inherit; opacity: .7; }
@@ -3593,15 +3600,49 @@ function renderStatsPage() {
   $('list').innerHTML = `<button class="ghost" style="min-height:40px;margin-bottom:4px" data-a="profBack">‹ Profil</button>`
     + (statsLoaded ? statsHTML().replace(/^<h2>[^<]*<\/h2>/, '') : '<div class="card" data-key="st-load"><div class="loading"><div class="spin"></div><div>Chargement des stats…</div></div></div>');
 }
-// ---- Historique (journal anonyme : n° de commande, commune, tournée, paiement ; jamais de nom ni d'adresse) ----
+// ---- Historique : n° de commande, commune, tournée, paiement. L'admin peut ouvrir une commande : adresse + déroulé (cmd_hist, 14 jours,
+// lu avec le code admin). Jamais le nom, le téléphone ni le commentaire du client. ----
+let histInfo = {}, histFilt = 'tout', histQ = '';   // admin : retard + soucis par commande ; filtre ; recherche
+const SOUCIS = { change: 'Changement de livreur', pas_livree: '« Livré » annulé', auto: '« Livré » pas appuyé', retiree: 'Retirée d\'une tournée', position: 'Mauvaise ville corrigée', annulee_tk: 'Annulée Takeaway' };
+const histSoucis = r => ((histInfo[r.delivery_id] || {}).soucis || []).filter(x => SOUCIS[x]);
+const histLate = r => { const m = (histInfo[r.delivery_id] || {}).retard; return m != null && m >= 10 ? m : 0; };
+function histSearch() {   // filtre à l'écran, sans tout redessiner (le clavier reste ouvert)
+  if (!me || me.role !== 'admin') return;
+  const q = nomKey(histQ); document.querySelectorAll('[data-hday]').forEach(d => { let n = 0; d.querySelectorAll('[data-hq]').forEach(l => { const ok = !q || l.dataset.hq.includes(q); l.style.display = ok ? '' : 'none'; if (ok) n++; }); d.style.display = n ? '' : 'none'; });
+}
+async function openHist(id) {
+  tipRole = null; $('tipBody').innerHTML = '<div class="loading"><div class="spin"></div><div>Chargement…</div></div>'; $('tipModal').classList.remove('hidden', 'closing');
+  let d; try { d = await rpc('admin_cmd_detail', { p_id: id }); } catch (e) { d = null; }
+  if ($('tipModal').classList.contains('hidden')) return;
+  if (!d) { closeTip(); return toast('Détail indisponible, réessaie'); }
+  const mins = (a, b) => a && b ? Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000)) : null, L = n => esc(n ? dn(n) : '?');
+  const T = { recue: () => 'Reçue dans l\'app', envoyee: e => `Envoyée à <b>${L(e.l)}</b>${e.tr ? ' · tournée ' + esc(e.tr) : ''}${e.s ? ', ' + esc(ordFem(e.s)) : ''}`, change: e => `Passée de ${L(e.av)} à <b>${L(e.l)}</b>`,
+    retiree: e => `Retirée à ${L(e.av)}, remise en attente`, livree: e => `<b>Livrée</b> par ${L(e.l)}`, pas_livree: () => '« Livré » annulé : remise à livrer', adresse: e => `Adresse modifiée${e.av ? ' (avant : ' + esc(e.av) + ')' : ''}`,
+    position: e => `Position corrigée : elle était à ${esc(String(e.km).replace('.', ','))} km de là`, annulee_tk: () => 'Annulée sur Takeaway', auto: e => `Clôturée toute seule : ${L(e.l)} n'a pas appuyé sur « Livré » (heure estimée)` };
+  const ev = (d.evts || []).length ? d.evts : [d.recue_at && { t: d.recue_at, e: 'recue' }, d.envoyee_at && { t: d.envoyee_at, e: 'envoyee', l: d.livreur, tr: d.tournee, s: d.sac }, d.livree_at && { t: d.livree_at, e: 'livree', l: d.livreur }].filter(Boolean);
+  const bad = new Set(Object.keys(SOUCIS)), late = d.retard, wait = mins(d.recue_at, d.envoyee_at), road = mins(d.envoyee_at, d.livree_at);
+  const line = (k, v) => v ? `<div class="hRow"><span>${k}</span><b>${v}</b></div>` : '';
+  $('tipBody').innerHTML = `<div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em">Commande ${esc(String(d.commande || '?').replace(/^#/, ''))}</div>
+    <div class="hAddr">${d.rue ? esc([d.numero, d.rue].filter(Boolean).join(' ')) + (d.appartement ? ' · bte ' + esc(d.appartement) : '') + '<br>' : ''}${esc([d.code_postal, d.ville].filter(Boolean).join(' '))}</div>
+    ${d.rue ? '' : '<div class="muted" style="font-size:13px">Adresse plus disponible (gardée 14 jours).</div>'}
+    ${late != null ? `<div class="hLate ${late >= 10 ? 'ko' : ''}">Promise à ${esc(d.heure_prevue)}, livrée à ${hhmm(d.livree_at)} · ${late > 0 ? late + ' min de retard' : late < 0 ? -late + ' min d\'avance' : 'à l\'heure'}</div>` : ''}
+    ${line('Livreur', d.livreur ? esc(dn(d.livreur)) + (d.tournee ? ' · tournée ' + esc(d.tournee) + (d.sac ? ', ' + esc(ordFem(d.sac)) : '') : '') : '')}
+    ${line('Attente au shop', wait != null ? fmtDur(wait) : '')}${line('De l\'envoi à la livraison', road != null ? fmtDur(road) : '')}
+    ${line('Paiement', d.paiement && d.paiement !== 'inconnu' || d.montant ? [d.paiement && d.paiement !== 'inconnu' ? payShort(d.paiement) : '', d.montant ? money(d.montant) : ''].filter(Boolean).join(' · ') : '')}${line('Origine', d.canal === 'takeaway' ? 'Takeaway' : '')}
+    ${line('Écrit sur le ticket', d.num_colle ? esc(d.num_colle) + ' (n° et boîte collés)' : '')}
+    <h2 style="margin-top:16px">Déroulé</h2>${ev.slice().sort((a, b) => Date.parse(a.t) - Date.parse(b.t)).map(e => `<div class="hEv ${bad.has(e.e) ? 'ko' : ''}"><span>${hhmm(e.t)}</span><div>${T[e.e] ? T[e.e](e) : esc(e.e)}</div></div>`).join('')}
+    <button class="primary" style="margin-top:16px" id="tipOk">Fermer</button>`;
+  $('tipOk').onclick = closeTip;
+}
 let profileView = 'main', histDays = 7, histData = null, histLoading = false;
 async function loadHistory() {
   histLoading = true; render();
   const d = new Date(); d.setDate(d.getDate() - histDays);
-  let q = 'stats_log?select=soiree,livreur,tournee,sac,livree_at,paiement,canal,commande,ville&order=livree_at.desc&limit=1000&soiree=gte.' + ymd(d);
+  let q = 'stats_log?select=delivery_id,soiree,livreur,tournee,sac,livree_at,paiement,canal,commande,ville&order=livree_at.desc&limit=1000&soiree=gte.' + ymd(d);
   if (me.role === 'livreur') q += '&livreur=eq.' + encodeURIComponent(me.nom);
   try { histData = await api(q) || []; } catch (e) { histData = null; toast('Historique indisponible, réessaie'); }
-  histLoading = false; resetAnimations(); render();
+  if (me.role === 'admin' && histData) try { histInfo = {}; (await rpc('admin_cmd_list', { p_from: ymd(d) }) || []).forEach(x => histInfo[x.delivery_id] = x); } catch (e) {}
+  histLoading = false; resetAnimations(); render(); histSearch();
 }
 const payShort = p => ({ paye: 'Payé', cb: 'CB', especes: 'Espèces' }[p] || '—');
 function renderHistory() {
@@ -3612,20 +3653,26 @@ function renderHistory() {
     <div class="chips">${[7, 30, 90].map(n => `<button data-a="histDays" data-v="${n}" class="${histDays === n ? 'on' : ''}">${n} jours</button>`).join('')}</div>`;
   if (histLoading || histData === null) { $('list').innerHTML = h + '<div class="card" data-key="h-load"><div class="loading"><div class="spin"></div><div>Chargement…</div></div></div>'; return; }
   if (!histData.length) { $('list').innerHTML = h + '<div class="card" data-key="h-empty"><div class="muted">Aucune livraison sur cette période.</div></div>'; return; }
-  const by = {};
-  histData.forEach(r => (by[r.soiree] = by[r.soiree] || []).push(r));
-  const tot = histData.length, tours = new Set(histData.map(r => r.soiree + '|' + r.livreur + '|' + r.tournee)).size;
+  const by = {}, adm = me.role === 'admin', nL = histData.filter(histLate).length, nS = histData.filter(r => histSoucis(r).length).length;
+  if (adm) h += `<div class="chips hChips">${[['tout', 'Tout', histData.length], ['retard', 'En retard', nL], ['soucis', 'Problèmes', nS]].map(([k, t, n]) => `<button data-a="histFilt" data-v="${k}" class="${histFilt === k ? 'on' : ''}">${t} <small>${n}</small></button>`).join('')}</div>
+    <input id="histQ" type="search" placeholder="N° de commande, livreur ou ville" value="${esc(histQ)}" autocomplete="off" style="margin-top:10px">`;
+  const shown = !adm || histFilt === 'tout' ? histData : histData.filter(r => histFilt === 'retard' ? histLate(r) : histSoucis(r).length);
+  shown.forEach(r => (by[r.soiree] = by[r.soiree] || []).push(r));
+  const tot = shown.length, tours = new Set(shown.map(r => r.soiree + '|' + r.livreur + '|' + r.tournee)).size;
   h += `<div class="tiles"><div class="tile"><small>Livraisons</small><b>${tot}</b></div><div class="tile"><small>Tournées</small><b>${tours}</b></div></div>`;
+  if (!tot) h += '<div class="card" data-key="h-none"><div class="muted">Rien à signaler sur cette période.</div></div>';
   Object.keys(by).sort().reverse().forEach(day => {
     const list = by[day].sort((a, b) => a.livree_at < b.livree_at ? 1 : -1);
-    h += `<h2>${dayLabel(day)} · ${list.length} livraison${list.length > 1 ? 's' : ''}</h2><div class="card" data-key="h-${day}" style="padding-top:6px;padding-bottom:6px">` +
-      list.map(r => `<div class="line">
+    h += `<div data-hday="${day}"><h2>${dayLabel(day)} · ${list.length} livraison${list.length > 1 ? 's' : ''}</h2><div class="card" data-key="h-${day}" style="padding-top:6px;padding-bottom:6px">` +
+      list.map(r => { const m = adm ? histLate(r) : 0, S = adm ? histSoucis(r) : [], num = String(r.commande || '').replace(/^#/, ''); return `<${adm ? `button data-a="histOpen" data-id="${esc(r.delivery_id)}" data-hq="${esc(nomKey(num + ' ' + r.livreur + ' ' + (r.ville || '')))}"` : 'div'} class="line${adm ? ' hLine' : ''}">
         <div class="who"><b>${hhmm(r.livree_at)}</b> · T${esc(r.tournee ?? '?')}${r.sac ? ' · ' + esc(ordFem(r.sac)) : ''}${solo ? '' : ' · ' + esc(dn(r.livreur))}
-          <div class="muted">${esc(r.ville || 'Commune inconnue')} · ${payShort(r.paiement)}${r.canal === 'takeaway' ? ' · Takeaway' : ''}</div></div>
-        ${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ''))}</span>` : ''}
-      </div>`).join('') + `</div>`;
+          <div class="muted">${esc(r.ville || 'Commune inconnue')} · ${payShort(r.paiement)}${r.canal === 'takeaway' ? ' · Takeaway' : ''}</div>
+          ${m || S.length ? `<div class="hTags">${m ? `<i class="ko">+${m} min</i>` : ''}${S.map(x => `<i>${SOUCIS[x]}</i>`).join('')}</div>` : ''}</div>
+        ${num ? `<span class="cmdmini">${esc(num)}</span>` : ''}${adm ? '<span class="go">›</span>' : ''}
+      </${adm ? 'button' : 'div'}>`; }).join('') + `</div></div>`;
   });
-  h += `<div class="muted" style="margin-top:10px">L'historique ne garde aucune donnée client : ni nom, ni rue, ni téléphone. Seulement le n° de commande, la commune, l'heure, la tournée et le type de paiement.</div>`;
+  h += adm ? `<div class="muted" style="margin-top:10px">Touche une commande pour voir son adresse et son déroulé. L'adresse est gardée 14 jours, visible seulement avec le code admin. Le nom, le téléphone et le commentaire du client ne sont jamais gardés.</div>`
+    : `<div class="muted" style="margin-top:10px">Cet historique ne montre aucune donnée client : seulement le n° de commande, la commune, l'heure, la tournée et le type de paiement.</div>`;
   $('list').innerHTML = h;
 }
 
@@ -4272,6 +4319,8 @@ document.addEventListener('click', async e => {
         break;
       }
       case 'profBack': profileView = 'main'; resetAnimations(); render(); window.scrollTo(0, 0); break;
+      case 'histOpen': openHist(id); break;
+      case 'histFilt': histFilt = b.dataset.v; render(); histSearch(); break;
       case 'histDays': histDays = +b.dataset.v; loadHistory(); break;
       case 'theme': localStorage.setItem(THEME_KEY, b.dataset.v); applyTheme(); render(); break;
       case 'swapRole': {
@@ -5092,6 +5141,7 @@ function start() {
   loadStats().then(() => requestRender()).catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // aussi pour ouvrir l'app sans réseau
 }
+document.addEventListener('input', e => { if (e.target.id === 'histQ') { histQ = e.target.value; histSearch(); } });
 setInterval(() => { if (me && document.visibilityState === 'visible') refresh().catch(() => {}).then(() => { checkArrival(false); syncArrivalWatch(); refreshReturn(false); }); else syncArrivalWatch(); }, POLL_MS);
 document.addEventListener('visibilitychange', () => {
   syncArrivalWatch();
