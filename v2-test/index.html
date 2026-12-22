@@ -1327,7 +1327,7 @@ let tkStatus = null, tkStatusAt = 0;   // page Takeaway du PC du shop : signe de
 async function loadTkStatus() {
   if (!me || me.role !== 'admin' || Date.now() - tkStatusAt < 30000) return;
   tkStatusAt = Date.now();
-  try { const r = await api('takeaway_status?select=last_at,version,commandes&id=eq.1'); tkStatus = r && r[0] || null; requestRender(); } catch (e) {}
+  try { const r = await api('takeaway_status?select=*&id=eq.1'); tkStatus = r && r[0] || null; requestRender(); } catch (e) {}
 }
 async function loadGeoStatus() {
   if (!me || me.role === 'livreur' || Date.now() - geoStatusAt < 30000) return;
@@ -3101,13 +3101,15 @@ function renderAdminAlerts() {
   // Takeaway : la page des commandes envoie un signe de vie toutes les 5 min (alerte après 15 min pendant les services)
   const tkOld = tkStatus && /^0\.[0-4]$/.test(tkStatus.version || ''), tkMin = tkStatus && tkStatus.last_at ? Math.floor((Date.now() - Date.parse(tkStatus.last_at)) / 60000) : null;
   const tkDown = (adminAlerts || []).some(x => x.type === 'takeaway' && !x.ended_at) || (!tkOld && tkMin !== null && tkMin >= 15 && win);
-  h += `<div class="card ${tkDown ? 'geoAlert' : ''}" data-key="al-tk" style="margin-top:12px">
-    <div style="display:flex;align-items:center;gap:12px"><span class="dot2 ${!tkDown && tkMin !== null && tkMin < 15 ? 'on' : ''}"></span>
-    <div><div class="name" style="font-size:20px">${tkMin === null ? 'Takeaway pas connecté' : tkDown ? 'Takeaway déconnecté' : tkMin < 15 ? 'Takeaway connecté' : 'Takeaway silencieux'}</div>
-    <div class="muted">${tkMin !== null ? 'Dernier signal : ' + hhmm(tkStatus.last_at) + ' (il y a ' + fmtDur(tkMin) + ')' + (tkStatus.version ? ' · extension ' + esc(tkStatus.version) : '') : 'Aucun signal de la page Takeaway'}</div></div></div>
+  const tkVide = !tkDown && (adminAlerts || []).some(x => x.type === 'takeaway_vide' && !x.ended_at);   // page ouverte, mais plus aucune commande
+  h += `<div class="card ${tkDown || tkVide ? 'geoAlert' : ''}" data-key="al-tk" style="margin-top:12px">
+    <div style="display:flex;align-items:center;gap:12px"><span class="dot2 ${!tkDown && !tkVide && tkMin !== null && tkMin < 15 ? 'on' : ''}"></span>
+    <div><div class="name" style="font-size:20px">${tkMin === null ? 'Takeaway pas connecté' : tkDown ? 'Takeaway déconnecté' : tkVide ? 'Takeaway ne reçoit plus rien' : tkMin < 15 ? 'Takeaway connecté' : 'Takeaway silencieux'}</div>
+    <div class="muted">${tkMin !== null ? 'Dernier signal : ' + hhmm(tkStatus.last_at) + ' (il y a ' + fmtDur(tkMin) + ')' + (tkStatus.version ? ' · extension ' + esc(tkStatus.version) : '') : 'Aucun signal de la page Takeaway'}</div>${tkStatus && tkStatus.last_order_at ? `<div class="muted">Dernière commande reçue : ${new Date(tkStatus.last_order_at).toDateString() === new Date().toDateString() ? '' : new Date(tkStatus.last_order_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric' }) + ' '}${hhmm(tkStatus.last_order_at)}</div>` : ''}</div></div>
     ${tkDown ? `<div style="margin-top:10px">Vérifie le PC du shop : allumé, pas en veille, page des commandes Takeaway ouverte.</div>` : ''}
+    ${tkVide ? `<div style="margin-top:10px">Fais <b>F5</b> sur la page Takeaway du PC du shop et vérifie qu'elle est connectée au compte.</div>` : ''}
     ${tkOld ? `<div class="muted" style="margin-top:10px;font-size:13px"><b>Extension ${esc(tkStatus.version)} : pas de surveillance.</b> Installe la 0.5 sur le PC du shop pour être prévenu en cas de déconnexion.</div>` : ''}
-    <div class="muted" style="margin-top:10px;font-size:13px">Surveillance ${s.alertes_on ? 'active' : 'coupée'} · alerte après 15 min sans signal, pendant les services.</div></div>`;
+    <div class="muted" style="margin-top:10px;font-size:13px">Surveillance ${s.alertes_on ? 'active' : 'coupée'} · alerte après 15 min sans signal, ou 16 commandes GeoLoc sans aucune Takeaway, pendant les services.</div></div>`;
   // Shyfter : l'horaire des livreurs arrive-t-il encore ?
   const shAt = s.shyfter_at, shH = +s.shyfter_silence_h || 48, shMin = shAt ? (Date.now() - Date.parse(shAt)) / 60000 : null;
   const shDown = !!shAt && (shMin > shH * 60 || (adminAlerts || []).some(x => x.type === 'shyfter' && !x.ended_at));
@@ -3140,7 +3142,7 @@ function renderAdminAlerts() {
   h += `<h2>Historique des pannes</h2><div class="card" data-key="al-hist">` + (adminAlerts === null ? '<div class="loading"><div class="spin"></div><div>Chargement…</div></div>'
     : !adminAlerts.length ? '<div class="muted">Aucune panne enregistrée.</div>'
     : adminAlerts.slice(0, 15).map(x => `<div class="line"><div class="who"><b>${new Date(x.started_at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' })} · ${hhmm(x.started_at)}</b>
-        <small class="muted" style="display:block;font-size:13px">${x.type === 'shyfter' ? 'Shyfter · ' : x.type === 'takeaway' ? 'Takeaway · ' : 'GeoLoc · '}${esc(x.info || '')}</small></div>
+        <small class="muted" style="display:block;font-size:13px">${x.type === 'shyfter' ? 'Shyfter · ' : String(x.type).startsWith('takeaway') ? 'Takeaway · ' : 'GeoLoc · '}${esc(x.info || '')}</small></div>
         <span class="st ${x.ended_at ? 'st-attribuee' : 'st-late'}">${x.ended_at ? fmtDur((Date.parse(x.ended_at) - Date.parse(x.started_at)) / 60000) : 'en cours'}</span></div>`).join('')) + `</div>`;
   $('list').innerHTML = h;
 }
