@@ -1,0 +1,13 @@
+# Fichiers du dépôt à ne PAS mettre en ligne sur sushidrive.be (Cloudflare publie tout le reste)
+.git
+.gitignore
+.assetsignore
+.github
+README.md
+/docs
+/outils
+/v2/setup-supabase.sql
+/v2/outils/edge-eta-route
+/v2/outils/extension-chrome
+/v2/outils/extension-takeaway
+*.PRIVE.*

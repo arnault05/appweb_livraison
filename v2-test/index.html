@@ -982,6 +982,12 @@ const SMS_TEXT = "Bonjour, c'est votre livreur Sushi Shop Wavre, je suis devant 
 const SHOP_ADDRESS = 'Chaussée de Louvain 198, 1300 Wavre, Belgique';
 const POLL_MS = 4000;
 const CODE_KEY = 'v2_code', ME_KEY = 'v2_me';
+const HASH_KEY = 'v2_code_lien', KO_KEY = 'v2_code_ko';   // code du dernier lien ouvert ; dernier code refusé (changé par l'admin)
+// L'app a déménagé de github.io vers sushidrive.be : les liens partagés partent toujours vers la nouvelle adresse
+const OLD_HOST = /\.github\.io$/i.test(location.hostname);
+const appUrl = () => OLD_HOST ? 'https://sushidrive.be' + location.pathname.replace(/^\/appweb_livraison/, '').replace(/index\.html$/, '') : location.origin + location.pathname;
+const installLink = perso => appUrl() + '#code=' + encodeURIComponent(localStorage.getItem(CODE_KEY) || '')
+  + (perso && me && me.role !== 'admin' ? '&nom=' + encodeURIComponent(me.nom) + '&role=' + me.role : '');   // perso : garde aussi le nom (jamais le code admin)
 
 // ================= État =================
 let me = null;            // { nom, role: 'desk'|'livreur' }
@@ -1307,6 +1313,7 @@ function geoAlert() {   // carte rouge en haut de l'écran desk quand GeoLoc n'e
     <div>Les nouvelles commandes n'arrivent plus dans l'app. Vérifie le PC du shop : allumé, pas en veille, onglet GeoLoc ouvert.</div></div>`;
 }
 function codeRefused() {   // le code d'équipe a été changé (quelqu'un a quitté l'équipe) : cet appareil doit recevoir le nouveau lien
+  if (localStorage.getItem(CODE_KEY)) localStorage.setItem(KO_KEY, localStorage.getItem(CODE_KEY));
   localStorage.removeItem(CODE_KEY);
   if ($('vCode').classList.contains('hidden')) show('vCode');
   banner("Le code d'équipe a changé : ouvre le nouveau lien d'installation (demande-le à la desk ou à Loïc).");
@@ -1321,7 +1328,7 @@ async function refresh() {
     ]);
     if (Array.isArray(s) && !s.length) return codeRefused();   // aucun nom = code d'équipe changé par l'admin
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeTelAsk();
+    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeTelAsk();
     offline = false; banner(''); saveCache();
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -4175,7 +4182,7 @@ document.addEventListener('click', async e => {
       case 'install': doInstall(); break;
       case 'hDay': hDay = b.dataset.v; render(); break;
       case 'installSkip': localStorage.setItem('v2_install_skip', '1'); render(); toast('Tu peux l\'installer plus tard depuis Profil'); break;
-      case 'instCopy': { const l = location.origin + location.pathname + '#code=' + encodeURIComponent(localStorage.getItem(CODE_KEY) || ''); try { await navigator.clipboard.writeText(l); toast('Lien copié : colle-le dans Safari'); } catch (e) { toast('Copie impossible'); } break; }
+      case 'instCopy': { const l = installLink(); try { await navigator.clipboard.writeText(l); toast('Lien copié : colle-le dans Safari'); } catch (e) { toast('Copie impossible'); } break; }
       case 'aiUsage': profileView = 'ai'; aiData = null; resetAnimations(); render(); window.scrollTo(0, 0); loadAi(); break;
       case 'aiReload': loadAi(); break;
       case 'aiConsole': window.open('https://platform.claude.com/settings/billing', '_blank'); break;
@@ -4231,7 +4238,7 @@ document.addEventListener('click', async e => {
       case 'pushHelp': doInstall(); break;
       case 'showTip': openTip(me.role); break;
       case 'shareLink': {
-        const link = location.origin + location.pathname + '#code=' + encodeURIComponent(localStorage.getItem(CODE_KEY) || '');
+        const link = installLink();
         try { await navigator.clipboard.writeText(link); toast('Lien copié : envoie-le à ton collègue'); }
         catch (err) { prompt('Copie ce lien :', link); }
         break;
@@ -4802,6 +4809,7 @@ async function openLogin() {
   try { got = staff = await api(STAFF_Q); banner(''); }
   catch (e) { banner("Impossible de charger les noms. Vérifie le réseau ou le code d'équipe."); }
   if (Array.isArray(got) && !got.length) {   // aucun nom = code d'équipe faux (ou ancien) sur cet appareil
+    if (localStorage.getItem(CODE_KEY)) localStorage.setItem(KO_KEY, localStorage.getItem(CODE_KEY));
     localStorage.removeItem(CODE_KEY); show('vCode');
     return banner("Code d'équipe incorrect sur cet appareil : colle le lien d'installation ou le bon code.");
   }
@@ -4870,7 +4878,7 @@ function closeTip() {
 $('tipModal').onclick = e => { if (e.target === $('tipModal')) { if (telAskOpen) $('telAskLater').click(); else closeTip(); } };
 // ---- Lien d'installation (admin → Réglages → Sécurité) : après un changement du code d'équipe ----
 function openTeamLink(fresh) {
-  const link = location.origin + location.pathname + '#code=' + encodeURIComponent(localStorage.getItem(CODE_KEY) || '');
+  const link = installLink();
   tipRole = null;
   $('tipBody').innerHTML = `<div class="eyebrow">Sécurité</div>
     <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">${fresh ? 'Nouveau code d\'équipe activé' : 'Lien d\'installation'}</div>
@@ -4887,11 +4895,34 @@ function openTeamLink(fresh) {
   $('tlOk').onclick = closeTip;
   $('tipModal').classList.remove('hidden', 'closing');
 }
+// ---- Déménagement github.io -> sushidrive.be : à chaque ouverture de l'ancienne adresse, jamais en tournée ni en route ----
+let moveAt = 0;
+function maybeMoveAsk() {
+  if (!OLD_HOST || !me || !rowsLoaded || offline || Date.now() - moveAt < 4 * 3600000) return;
+  const rec = staffRec(me.nom);
+  if (me.role === 'livreur' && (currentTour(me.nom) !== null || isReturning(rec) || isComing(rec))) return;
+  if ([...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden')) || document.querySelector('.drvSheet')) return;
+  moveAt = Date.now(); tipRole = null;
+  const ios = /iPhone|iPad/.test(navigator.userAgent), mob = ios || /Android/.test(navigator.userAgent), link = installLink(true);
+  $('tipBody').innerHTML = `<div class="eyebrow">Important</div>
+    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Sushi Drive a une nouvelle adresse</div>
+    <p class="tipText">L'app est maintenant sur <b>sushidrive.be</b>. Cette ancienne adresse va bientôt s'arrêter.</p>
+    <p class="tipText">1. Ouvre la nouvelle app${me.role === 'admin' ? ' et remets ton code admin' : ', ton nom est déjà rempli'}.</p>
+    ${mob ? `<p class="tipText">2. Ajoute-la à l'écran d'accueil${ios && isStandalone() ? ' (si une petite fenêtre s\'ouvre, touche d\'abord l\'icône Safari)' : ''}.</p>
+    <p class="tipText">3. Réactive les notifications et la position, puis supprime l'ancienne icône.</p>` : '<p class="tipText">2. Enregistre la nouvelle page dans tes favoris à la place de celle-ci.</p>'}
+    <a class="btn primary" id="moveGo" style="margin-top:14px;min-height:56px;width:100%" href="${esc(link)}" target="_blank" rel="noopener">Ouvrir la nouvelle app</a>
+    <button class="ghost" style="margin-top:8px;width:100%" id="moveCopy">Copier mon lien</button>
+    <button class="ghost" style="margin-top:8px;width:100%" id="moveLater">Plus tard</button>`;
+  $('moveCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Lien copié : colle-le dans ' + (ios ? 'Safari' : 'ton navigateur')); } catch (e) { toast('Copie impossible'); } };
+  $('moveLater').onclick = closeTip;
+  $('tipModal').classList.remove('hidden', 'closing');
+}
 // ---- Nouveauté « Mon numéro » : fenêtre pour les livreurs et desks sans numéro (une fois par service, jamais en tournée) ----
 const TEL_ASK_KEY = 'v2_tel_ask';   // date du dernier « Plus tard »
 let telAskOpen = false;
 const TEL_ASK_SKIP = ['loic geerts'];   // comptes à qui on ne la montre jamais (gérant)
 function maybeTelAsk() {
+  if (OLD_HOST) return;   // d'abord le déménagement ; le numéro sera demandé sur la nouvelle adresse
   if (telAskOpen || !me || (me.role !== 'livreur' && me.role !== 'desk') || !rowsLoaded || offline) return;
   if (TEL_ASK_SKIP.includes(nomKey(me.nom)) || !staff.some(x => nomKey(x.nom) === nomKey(me.nom)) || telOf(me.nom)) return;
   if (localStorage.getItem(TEL_ASK_KEY) === ymd(soireeNow())) return;
@@ -4943,16 +4974,16 @@ $('loginBtn').onclick = () => {
 };
 
 // ---- Mise à jour automatique : une app laissée ouverte en fond (iPhone) garde l'ancienne version pendant des heures.
-// On compare l'en-tête de la page en ligne (ETag / date) à celui du démarrage ; si elle a changé, on recharge
+// On compare version.txt (écrit à chaque publication) à celui du démarrage ; s'il a changé, on recharge
 // au prochain retour sur l'app, ou tout de suite si personne n'est en train de taper ou de choisir quelque chose.
 let verTag = null, verNew = false, verAt = 0;
 async function checkVersion() {
   if (verNew || !navigator.onLine || Date.now() - verAt < 120000) return;
   verAt = Date.now();
   try {
-    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
-    const t = r.ok ? (r.headers.get('etag') || r.headers.get('last-modified')) : null;
-    if (!t) return;
+    const r = await fetch('version.txt', { cache: 'no-store' });
+    const t = r.ok ? (await r.text()).trim() : '';
+    if (!/^[0-9a-f]{16}$/.test(t)) return;
     if (verTag === null) { verTag = t; return; }
     if (t !== verTag) { verNew = true; maybeReload(); }
   } catch (e) {}
@@ -4969,10 +5000,20 @@ checkVersion();
 
 // ================= Démarrage =================
 let poller = null;
+// Lien d'installation (#code=…&nom=…&role=…). L'icône de l'écran d'accueil garde le lien du jour de l'installation :
+// un ancien lien ne doit jamais remettre un ancien code par-dessus le nouveau.
+function readLink() {
+  const part = k => { const m = location.hash.match(new RegExp('[#&]' + k + '=([^&]+)')); try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; } };
+  const c = part('code'); if (!c || c === localStorage.getItem(KO_KEY)) return;
+  if (c === localStorage.getItem(HASH_KEY) && localStorage.getItem(CODE_KEY)) return;
+  localStorage.setItem(CODE_KEY, c); localStorage.setItem(HASH_KEY, c);
+  const nom = nomSafe(part('nom')).trim(), role = part('role');
+  if (nom && ['livreur', 'desk'].includes(role) && !localStorage.getItem(ME_KEY)) localStorage.setItem(ME_KEY, JSON.stringify({ nom, role }));
+}
+addEventListener('hashchange', () => { if (/[#&]code=/.test(location.hash)) location.reload(); });   // nouveau lien ouvert alors que l'app est déjà affichée
 function start() {
   if (SUPABASE_URL === 'A_REMPLIR') { show('vCode'); banner('Configuration Supabase manquante (voir README).'); return; }
-  const m = location.hash.match(/code=([^&]+)/);
-  if (m) localStorage.setItem(CODE_KEY, decodeURIComponent(m[1]));
+  readLink();
   if (!localStorage.getItem(CODE_KEY)) return show('vCode');
   try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { me = null; }
   if (!me) return openLogin();

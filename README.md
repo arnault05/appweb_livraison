@@ -20,7 +20,7 @@ Web app mobile (iPhone, écran d'accueil) : je photographie les tickets avant de
 
 # v2 (dossier `v2/`) : desk + livreurs
 
-Adresse : `https://arnault05.github.io/appweb_livraison/v2/#code=<CODE_EQUIPE>`
+Adresse : `https://sushidrive.be/v2/#code=<CODE_EQUIPE>`
 
 - Accueil : « Livreur » ou « Desk », puis choisir son nom (ou « Je suis nouveau »). Pas de mot de passe.
 - Desk : photographie les tickets, choisit le livreur et le n° de sac, puis « Envoyer ». Voit qui a quoi et ce qui est livré.

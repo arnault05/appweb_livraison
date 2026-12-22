@@ -3,10 +3,11 @@
 
 - retire les blocs <!--TEST-ONLY--> ... <!--/TEST-ONLY--> (bandeau orange, réglages séparés) ;
 - remplace le bloc // ==CONFIG== ... // ==/CONFIG== par la config officielle (base de production) ;
-- remet le nom « Sushi Drive » ; copie aussi sw.js et logos/.
+- remet le nom « Sushi Drive » ; copie aussi sw.js et logos/ ;
+- écrit version.txt (v2 et v2-test) pour la mise à jour automatique de l'app.
 Usage : python3 outils/publier.py   (depuis la racine du dépôt)
 """
-import re, shutil, pathlib
+import hashlib, re, shutil, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, DST = ROOT / 'v2-test', ROOT / 'v2'
@@ -26,4 +27,7 @@ assert "localStorage.setItem('v2_code'" not in s, 'le code d\'équipe test est e
 (DST / 'index.html').write_text(s, encoding='utf-8')
 shutil.copy(SRC / 'sw.js', DST / 'sw.js')
 shutil.copytree(SRC / 'logos', DST / 'logos', dirs_exist_ok=True)
+# empreinte de la version : l'app la relit toutes les 2 min et se recharge quand elle change (sushidrive.be n'envoie pas d'ETag)
+for d in (SRC, DST):
+    (d / 'version.txt').write_text(hashlib.sha256((d / 'index.html').read_bytes()).hexdigest()[:16] + '\n', encoding='utf-8')
 print('Publié : v2-test -> v2')
