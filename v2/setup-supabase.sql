@@ -8,6 +8,8 @@
 --    (Depuis déc. 2026 en prod : le code est lu dans private.config (k = 'team_code') et l'admin peut le changer
 --     depuis Réglages → Sécurité (rpc admin_team_code_rotate). Le code admin exige aussi le code d'équipe et se
 --     bloque 15 min après 10 essais ratés. Le webhook n8n des tickets vérifie le code via rpc/team_ok.)
+--    (geoloc_sync, déc. 2026 : deux commandes au même numéro le même soir — ex. une commande programmée la veille —
+--     sont gardées séparément : autre client ET autre adresse = autre commande, ext_id « …-111-2 ».)
 create or replace function public.team_ok() returns boolean
 language sql stable as $$
   select coalesce(current_setting('request.headers', true)::json->>'x-team-code', '') = 'CODE_EQUIPE'
