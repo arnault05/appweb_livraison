@@ -15,6 +15,7 @@
   (function () { var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem;
     S.getItem = function (k) { return g.call(this, 't_' + k); }; S.setItem = function (k, v) { return s.call(this, 't_' + k, v); };
     S.removeItem = function (k) { return r.call(this, 't_' + k); }; })();
+  window.SD_TEST = true;   // base de test : ni GeoLoc, ni Takeaway, ni Shyfter -> aucune alerte de panne
   // Version TEST : pas d'écran « Code d'équipe » (la base de test n'a aucune vraie commande et accepte tout code). Retiré de la vraie app à la publication.
   if (!localStorage.getItem('v2_code')) localStorage.setItem('v2_code', 'test');   // la base de test n'exige pas de code d'équipe
 </script>
@@ -2696,6 +2697,7 @@ async function loadAppSettings(force) {
 }
 const hm2min = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return h * 60 + m; };
 function inAlertWindow(d = new Date()) {   // même règle que le serveur (check_alerts)
+  if (window.SD_TEST) return false;   // version test : rien n'est branché, donc jamais de panne à signaler
   if (!appSettings) return inServiceHours(d.getHours());
   const t = d.getHours() * 60 + d.getMinutes(), s = appSettings, g = s.geoloc_silence_min || 7;
   return (t >= hm2min(s.midi_debut) + g && t <= hm2min(s.midi_fin)) || (t >= hm2min(s.soir_debut) + g && t <= hm2min(s.soir_fin));
@@ -4155,7 +4157,7 @@ function pcRender() {
   const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel(), lots = lotsOf(pool);
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length, seen = geoStatus && geoStatus.last_at ? Math.round((Date.now() - Date.parse(geoStatus.last_at)) / 60000) : null;
-  put('pcHead', `<div><b>${free.length} en attente</b><small>${late ? late + ' en retard<br>' : ''}${seen === null ? 'GeoLoc : pas encore de signal' : seen < 1 ? 'GeoLoc à jour' : 'GeoLoc il y a ' + (seen < 60 ? seen + ' min' : seen < 1440 ? Math.floor(seen / 60) + ' h' : Math.floor(seen / 1440) + ' j')}</small></div><button data-a="pcToggle">Fermer</button>`);
+  put('pcHead', `<div><b>${free.length} en attente</b><small>${late ? late + ' en retard<br>' : ''}${window.SD_TEST ? 'Base de test' : seen === null ? 'GeoLoc : pas encore de signal' : seen < 1 ? 'GeoLoc à jour' : 'GeoLoc il y a ' + (seen < 60 ? seen + ' min' : seen < 1440 ? Math.floor(seen / 60) + ' h' : Math.floor(seen / 1440) + ' j')}</small></div><button data-a="pcToggle">Fermer</button>`);
   const row = r => {
     const d = urgency(r), k = sel.findIndex(x => x.id === r.id), w = d === null ? 0 : Math.max(0, Math.min(100, Math.round(d / 60 * 100)));
     return `<button class="pcRow u-${pcUrg(r)} ${k >= 0 ? 'on' : ''}" data-a="pcPick" data-id="${r.id}" aria-pressed="${k >= 0}">
