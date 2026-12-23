@@ -730,7 +730,7 @@
   .chips.hChips { margin-top: 10px; gap: 5px; } .chips.hChips button { min-width: 0; padding: 0 6px; font-size: 14px; white-space: nowrap; } .hChips small { opacity: .65; margin-left: 5px; }
   .hAddr { font-size: 18px; line-height: 1.35; margin-top: 6px; } .hLate { margin: 12px 0 4px; padding: 11px 13px; border-radius: 12px; background: var(--soft); font-size: 15px; } .hLate.ko { background: var(--warn-bg); color: var(--warn); }
   .hRow { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; } .hRow span { color: var(--mute); } .hRow b { font-weight: 500; text-align: right; }
-  .hEv { display: flex; gap: 12px; padding: 8px 0; font-size: 15px; line-height: 1.35; } .hEv > span { font: 600 14px var(--mono); flex: none; width: 46px; } .hEv > div { min-width: 0; overflow-wrap: anywhere; } .hEv.ko > div { color: var(--warn); }
+  .hEv { display: flex; gap: 12px; padding: 8px 0; font-size: 15px; line-height: 1.35; } .hEv > span { font: 600 14px var(--mono); flex: none; width: 46px; } .hEv > div { min-width: 0; overflow-wrap: anywhere; } .hEv.ko > div { color: var(--warn); } .hEv.ok > div { color: var(--blue); }
   .undoBtn { width: 100%; margin-top: 10px; min-height: 50px; }
   .undoLink { display: block; width: 100%; margin-top: 10px; background: transparent; border: 0; color: var(--mute); font-size: 14px; min-height: 36px; text-decoration: underline; }
   .card.home .undoLink { color: inherit; opacity: .7; }
@@ -3640,7 +3640,12 @@ async function openHist(id) {
     retiree: e => `Retirée à ${L(e.av)}, remise en attente`, livree: e => `<b>Livrée</b> par ${L(e.l)}`, pas_livree: () => '« Livré » annulé : remise à livrer', adresse: e => `Adresse modifiée${e.av ? ' (avant : ' + esc(e.av) + ')' : ''}`,
     position: e => `Position corrigée : elle était à ${esc(String(e.km).replace('.', ','))} km de là`, annulee_tk: () => 'Annulée sur Takeaway', auto: e => `Clôturée toute seule : ${L(e.l)} n'a pas appuyé sur « Livré » (heure estimée)` };
   const ev = (d.evts || []).length ? d.evts : [d.recue_at && { t: d.recue_at, e: 'recue' }, d.envoyee_at && { t: d.envoyee_at, e: 'envoyee', l: d.livreur, tr: d.tournee, s: d.sac }, d.livree_at && { t: d.livree_at, e: 'livree', l: d.livreur }].filter(Boolean);
-  const bad = new Set(Object.keys(SOUCIS)), late = d.retard, wait = mins(d.recue_at, d.envoyee_at), road = mins(d.envoyee_at, d.livree_at);
+  // le problème d'adresse et sa réparation font partie du déroulé, même si tout s'est bien fini
+  const pbAdr = ADR_PB[d.adr_souci], fixAdr = ADR_FIX[d.adr_fix], steps = ev.slice();
+  T.adr_pb = () => `Problème d'adresse : ${pbAdr.toLowerCase()}${d.adr_avant ? ' (« ' + esc(d.adr_avant) + ' »)' : ''}`;
+  T.adr_ok = () => `<b>Adresse ${esc(fixAdr.replace('réglé', 'réglée').replace('corrigé', 'corrigée'))}</b>${d.rue ? ' : ' + esc([d.numero, d.rue].filter(Boolean).join(' ')) + (d.appartement ? ', bte ' + esc(d.appartement) : '') : ''}`;
+  if (pbAdr && d.recue_at) { steps.push({ t: d.recue_at, e: 'adr_pb', o: 1 }); if (fixAdr && d.adr_fix_at) steps.push({ t: d.adr_fix_at, e: 'adr_ok', o: 2 }); }
+  const bad = new Set([...Object.keys(SOUCIS), 'adr_pb']), late = d.retard, wait = mins(d.recue_at, d.envoyee_at), road = mins(d.envoyee_at, d.livree_at);
   const line = (k, v) => v ? `<div class="hRow"><span>${k}</span><b>${v}</b></div>` : '';
   $('tipBody').innerHTML = `<div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em">Commande ${esc(String(d.commande || '?').replace(/^#/, ''))}</div>
     <div class="hAddr">${d.rue ? esc([d.numero, d.rue].filter(Boolean).join(' ')) + (d.appartement ? ' · bte ' + esc(d.appartement) : '') + '<br>' : ''}${esc([d.code_postal, d.ville].filter(Boolean).join(' '))}</div>
@@ -3649,8 +3654,8 @@ async function openHist(id) {
     ${line('Livreur', d.livreur ? esc(dn(d.livreur)) + (d.tournee ? ' · tournée ' + esc(d.tournee) + (d.sac ? ', ' + esc(ordFem(d.sac)) : '') : '') : '')}
     ${line('Attente au shop', wait != null ? fmtDur(wait) : '')}${line('De l\'envoi à la livraison', road != null ? fmtDur(road) : '')}
     ${line('Paiement', d.paiement && d.paiement !== 'inconnu' || d.montant ? [d.paiement && d.paiement !== 'inconnu' ? payShort(d.paiement) : '', d.montant ? money(d.montant) : ''].filter(Boolean).join(' · ') : '')}${line('Origine', d.canal === 'takeaway' ? 'Takeaway' : '')}
-    ${ADR_PB[d.adr_souci] ? `<div class="hLate ${ADR_FIX[d.adr_fix] ? '' : 'ko'}"><b>Problème d'adresse reçu de GeoLoc</b><br>${ADR_PB[d.adr_souci]}${d.num_colle ? ' : « ' + esc(d.num_colle) + ' » sur le ticket' : ''}.<br>${ADR_FIX[d.adr_fix] ? 'Résultat : ' + ADR_FIX[d.adr_fix] + (d.adr_fix_at ? ' à ' + hhmm(d.adr_fix_at) : '') + '.' : 'Résultat : pas réglé.'}${d.adr_fix === 'takeaway' ? '' : d.canal === 'takeaway' ? ' Reliée à Takeaway, mais ce n\'est pas Takeaway qui l\'a réglé.' : ' Pas reliée à une commande Takeaway.'}</div>` : line('Écrit sur le ticket', d.num_colle ? esc(d.num_colle) + ' (n° et boîte collés)' : '')}
-    <h2 style="margin-top:16px">Déroulé</h2>${ev.slice().sort((a, b) => Date.parse(a.t) - Date.parse(b.t)).map(e => `<div class="hEv ${bad.has(e.e) ? 'ko' : ''}"><span>${hhmm(e.t)}</span><div>${T[e.e] ? T[e.e](e) : esc(e.e)}</div></div>`).join('')}
+    ${ADR_PB[d.adr_souci] ? `<div class="hLate ${ADR_FIX[d.adr_fix] ? '' : 'ko'}"><b>Problème d'adresse reçu de GeoLoc</b><br>${ADR_PB[d.adr_souci]}${d.num_colle ? ' : « ' + esc(d.num_colle) + ' » sur le ticket' : ''}.<br>${d.adr_avant ? 'Reçue : ' + esc(d.adr_avant) + '.<br>' : ''}${ADR_FIX[d.adr_fix] ? 'Résultat : ' + ADR_FIX[d.adr_fix] + (d.adr_fix_at ? ' à ' + hhmm(d.adr_fix_at) : '') + '.' : 'Résultat : pas réglé.'}${d.adr_fix === 'takeaway' ? '' : d.canal === 'takeaway' ? ' Reliée à Takeaway, mais ce n\'est pas Takeaway qui l\'a réglé.' : ' Pas reliée à une commande Takeaway.'}</div>` : line('Écrit sur le ticket', d.num_colle ? esc(d.num_colle) + ' (n° et boîte collés)' : '')}
+    <h2 style="margin-top:16px">Déroulé</h2>${steps.sort((a, b) => Date.parse(a.t) - Date.parse(b.t) || (a.o || 0) - (b.o || 0)).map(e => `<div class="hEv ${bad.has(e.e) ? 'ko' : e.e === 'adr_ok' ? 'ok' : ''}"><span>${hhmm(e.t)}</span><div>${T[e.e] ? T[e.e](e) : esc(e.e)}</div></div>`).join('')}
     <button class="primary" style="margin-top:16px" id="tipOk">Fermer</button>`;
   $('tipOk').onclick = closeTip;
 }
