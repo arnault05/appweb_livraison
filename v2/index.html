@@ -2759,7 +2759,7 @@ function renderAdminStats() {
     ${rk.map(([n, x, m]) => `<tr><td>${esc(dn(n))}</td><td class="r"><b>${x.livraisons}</b></td><td class="r">${x.nbSoirees ? fmt1(x.livraisons / x.nbSoirees) : '–'}</td><td class="r">${x.tournees ? fmt1(x.livraisons / x.tournees) : '–'}</td><td class="r">${pct(m.ok, m.n)}</td></tr>`).join('')
       || '<tr><td colspan="5" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>`;
   // communes
-  const vc = {}; L.forEach(r => { const v = (r.ville || 'Inconnue').trim().toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()); vc[v] = (vc[v] || 0) + 1; });
+  const vc = {}; L.forEach(r => { const v = villeN(r.ville); vc[v] = (vc[v] || 0) + 1; });
   h += `<h2>Communes</h2><div class="card" data-key="as-ville">${hBars(Object.entries(vc).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([l, v]) => ({ label: l, v })), L.length ? 'Livraisons par commune, les 8 premières' : '')}</div>
   <button class="dmore" data-a="aDet" data-v="ville" style="margin-top:10px">Toutes les communes, trajet et retard</button>`;
   // paiements
@@ -2787,7 +2787,22 @@ const lateOf = t => { const due = dueAt(t); return due && t.livree_at ? (Date.pa
 const waitOf = t => { if (!t.arrivee_at || !t.attribuee_at) return null; const w = (Date.parse(t.attribuee_at) - Date.parse(t.arrivee_at)) / 60000; return w >= 0 && w < 240 ? w : null; };
 const rideOf = t => { if (!t.attribuee_at || !t.livree_at) return null; const r = (Date.parse(t.livree_at) - Date.parse(t.attribuee_at)) / 60000; return r >= 0 && r < 240 ? r : null; };
 const vals = (l, f) => l.map(f).filter(v => v != null);
-const villeN = v => (v || 'Inconnue').trim().toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase());
+// ---- Noms de villes : « 1300 - Wavre », « $Wavre », « WAVER », « Grez Doiseau »… -> un seul nom. villeN : la COMMUNE (stats ; la caisse écrit
+// tantôt « Wavre », tantôt « Limal » pour le même endroit) ; villageN : le village, bien écrit (historique).
+const COMMUNES = { 'Wavre': 'Waver|Limal|Bierges', 'Grez-Doiceau': 'Grez|Graven|Grez Doiseau|Archennes|Biez|Bossut-Gottechain|Bossut|Gottechain|Nethen|Pécrot',
+  'Chaumont-Gistoux': 'Chaumont|Gistoux|Bonlez|Corroy-le-Grand|Dion-Valmont|Dion-le-Val|Dion-le-Mont|Dion|Longueville|Vieusart', 'Ottignies-Louvain-la-Neuve': 'Ottignies|Louvain-la-Neuve|Limelette|Céroux-Mousty|Céroux|LLN',
+  'Rixensart': 'Genval|Rosières', 'Mont-Saint-Guibert': 'Corbais|Hévillers', 'Walhain': 'Walhain-Saint-Paul|Tourinnes-Saint-Lambert|Nil-Saint-Vincent|Perbais', 'Court-Saint-Étienne': '', 'Overijse': 'Jezus-Eik|Maleizen|Tombeek',
+  'Huldenberg': 'Ottenburg|Neerijse|Loonbeek|Sint-Agatha-Rode', 'La Hulpe': 'Terhulpen', 'Lasne': 'Ohain|Plancenoit|Maransart', 'Chastre': 'Gentinnes|Cortil-Noirmont', 'Beauvechain': 'Hamme-Mille|Tourinnes-la-Grosse', 'Incourt': '', 'Jodoigne': '', 'Perwez': '', 'Genappe': '', 'Hoeilaart': '' };
+const villeKey = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bst\b/g, 'saint').replace(/[^a-z]+/g, ' ').trim();
+const VILLE_IDX = {}; Object.entries(COMMUNES).forEach(([c, l]) => [c, ...l.split('|').filter(Boolean)].forEach(n => { VILLE_IDX[villeKey(n)] = [/^(Waver|Graven|Grez|Grez Doiseau|Chaumont|Gistoux|LLN|Terhulpen)$/.test(n) ? (n === 'LLN' ? 'Louvain-la-Neuve' : c) : n, c]; }));
+function villeFind(v) {   // connue, ou à une faute de frappe près (6 lettres et plus, un seul candidat)
+  const k = villeKey(v); if (!k || VILLE_IDX[k]) return VILLE_IDX[k] || null;
+  const near = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; let x = a.length, y = b.length; while (x > i && y > i && a[x - 1] === b[y - 1]) { x--; y--; } return x - i <= 1 && y - i <= 1; };
+  const c = k.length < 6 ? [] : Object.keys(VILLE_IDX).filter(q => near(k, q)); return c.length === 1 ? VILLE_IDX[c[0]] : null;
+}
+const villeAutre = v => String(v || '').replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ]+$/g, '').toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase());
+const villeN = v => (villeFind(v) || [])[1] || villeAutre(v) || 'Inconnue';
+const villageN = v => (villeFind(v) || [])[0] || villeAutre(v);
 const okPct = l => { const v = vals(l, lateOf); return v.length ? Math.round(v.filter(x => x <= LATE_MIN).length / v.length * 100) : null; };
 const PAYS = [['especes', 'Espèces', '#c08a3e'], ['cb', 'Carte', 'var(--blue)'], ['paye', 'En ligne', '#6b7fa8'], ['inconnu', 'Pas indiqué', 'var(--field-line)']];
 const payKey = p => p === 'especes' || p === 'cb' || p === 'paye' ? p : 'inconnu';
@@ -2858,7 +2873,7 @@ function detLivr({ L, PL }, chips) {
   h += card('Heures de pointe', barChart(byHour(L, 'livree_at', l => l.length, v => plural(v, 'livraison')), 'livraisons'), 'ad-l2');
   h += card('Part de chaque livreur', hBars(Object.entries(drv).sort((x, y) => y[1].length - x[1].length).map(([n, l]) => ({ label: dn(n), v: l.length, t: l.length + ' · ' + pct(l.length, L.length) }))), 'ad-l3');
   const vc = grp(L, r => villeN(r.ville));
-  h += card('Communes', hBars(Object.entries(vc).sort((x, y) => y[1].length - x[1].length).map(([l, x]) => ({ label: l, v: x.length }))), 'ad-l4', 'Toutes les communes livrées sur la période');
+  h += card('Communes', hBars(Object.entries(vc).sort((x, y) => y[1].length - x[1].length).map(([l, x]) => ({ label: l, v: x.length }))), 'ad-l4', 'Toutes les communes livrées sur la période, villages compris (Limal et Bierges sont dans Wavre)');
   return h;
 }
 function detSoir({ L }, chips) {
@@ -3664,9 +3679,9 @@ function renderHistory() {
   Object.keys(by).sort().reverse().forEach(day => {
     const list = by[day].sort((a, b) => a.livree_at < b.livree_at ? 1 : -1);
     h += `<div data-hday="${day}"><h2>${dayLabel(day)} · ${list.length} livraison${list.length > 1 ? 's' : ''}</h2><div class="card" data-key="h-${day}" style="padding-top:6px;padding-bottom:6px">` +
-      list.map(r => { const m = adm ? histLate(r) : 0, S = adm ? histSoucis(r) : [], num = String(r.commande || '').replace(/^#/, ''); return `<${adm ? `button data-a="histOpen" data-id="${esc(r.delivery_id)}" data-hq="${esc(nomKey(num + ' ' + r.livreur + ' ' + (r.ville || '')))}"` : 'div'} class="line${adm ? ' hLine' : ''}">
+      list.map(r => { const m = adm ? histLate(r) : 0, S = adm ? histSoucis(r) : [], num = String(r.commande || '').replace(/^#/, ''); return `<${adm ? `button data-a="histOpen" data-id="${esc(r.delivery_id)}" data-hq="${esc(nomKey(num + ' ' + r.livreur + ' ' + (r.ville || '') + ' ' + villageN(r.ville) + ' ' + villeN(r.ville)))}"` : 'div'} class="line${adm ? ' hLine' : ''}">
         <div class="who"><b>${hhmm(r.livree_at)}</b> · T${esc(r.tournee ?? '?')}${r.sac ? ' · ' + esc(ordFem(r.sac)) : ''}${solo ? '' : ' · ' + esc(dn(r.livreur))}
-          <div class="muted">${esc(r.ville || 'Commune inconnue')} · ${payShort(r.paiement)}${r.canal === 'takeaway' ? ' · Takeaway' : ''}</div>
+          <div class="muted">${esc(villageN(r.ville) || 'Commune inconnue')} · ${payShort(r.paiement)}${r.canal === 'takeaway' ? ' · Takeaway' : ''}</div>
           ${m || S.length ? `<div class="hTags">${m ? `<i class="ko">+${m} min</i>` : ''}${S.map(x => `<i>${SOUCIS[x]}</i>`).join('')}</div>` : ''}</div>
         ${num ? `<span class="cmdmini">${esc(num)}</span>` : ''}${adm ? '<span class="go">›</span>' : ''}
       </${adm ? 'button' : 'div'}>`; }).join('') + `</div></div>`;
