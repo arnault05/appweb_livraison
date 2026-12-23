@@ -726,7 +726,7 @@
   .tcEta { display: block; margin-top: 3px; font-size: 14px; color: var(--mute); } .tcEta b { color: var(--blue); }
   .hLine { width: 100%; text-align: left; background: none; border-radius: 0; color: inherit; font: inherit; flex-wrap: nowrap; border: 0; border-top: 1px solid var(--line); } .hLine .who { flex: 1; min-width: 0; } .hLine .go { color: var(--mute); }
   .hLine:first-child { border-top: 0; }
-  .hTags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .hTags i { font-style: normal; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--txt); } .hTags i.ko { background: var(--warn-bg); color: var(--warn); }
+  .hTags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .hTags i { font-style: normal; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--txt); } .hTags i.ko { background: var(--warn-bg); color: var(--warn); } .hTags i.ok { background: var(--blue-l); color: var(--blue); } .hAdr { margin-top: 12px; }
   .chips.hChips { margin-top: 10px; gap: 5px; } .chips.hChips button { min-width: 0; padding: 0 6px; font-size: 14px; white-space: nowrap; } .hChips small { opacity: .65; margin-left: 5px; }
   .hAddr { font-size: 18px; line-height: 1.35; margin-top: 6px; } .hLate { margin: 12px 0 4px; padding: 11px 13px; border-radius: 12px; background: var(--soft); font-size: 15px; } .hLate.ko { background: var(--warn-bg); color: var(--warn); }
   .hRow { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; } .hRow span { color: var(--mute); } .hRow b { font-weight: 500; text-align: right; }
@@ -3619,7 +3619,12 @@ function renderStatsPage() {
 // lu avec le code admin). Jamais le nom, le téléphone ni le commentaire du client. ----
 let histInfo = {}, histFilt = 'tout', histQ = '';   // admin : retard + soucis par commande ; filtre ; recherche
 const SOUCIS = { change: 'Changement de livreur', pas_livree: '« Livré » annulé', auto: '« Livré » pas appuyé', retiree: 'Retirée d\'une tournée', position: 'Mauvaise ville corrigée', annulee_tk: 'Annulée Takeaway' };
-const histSoucis = r => ((histInfo[r.delivery_id] || {}).soucis || []).filter(x => SOUCIS[x]);
+// problème d'adresse reçu de GeoLoc, et qui l'a réglé (colonnes adr_souci / adr_fix, remplies par la base)
+const ADR_PB = { colle: 'N° et boîte collés', sans_rue: 'Rue manquante', sans_num: 'Numéro manquant', sans_position: 'Introuvable sur la carte', mauvaise_ville: 'Placée dans la mauvaise ville' };
+const ADR_FIX = { takeaway: 'réglé avec Takeaway', app: 'réglé par l\'app', main: 'corrigé à la main', caisse: 'corrigé à la caisse' };
+const histAdr = r => { const a = ((histInfo[r.delivery_id] || {}).soucis || []).find(x => x.startsWith('adr|')); if (!a) return null; const [, pb, fix] = a.split('|'); return ADR_PB[pb] ? { pb, fix } : null; };
+const histSoucis = r => { const A = histAdr(r); return ((histInfo[r.delivery_id] || {}).soucis || []).filter(x => SOUCIS[x] && !(x === 'position' && A)); };
+const histBad = r => histSoucis(r).length > 0 || !!histAdr(r);
 const histLate = r => { const m = (histInfo[r.delivery_id] || {}).retard; return m != null && m >= 10 ? m : 0; };
 function histSearch() {   // filtre à l'écran, sans tout redessiner (le clavier reste ouvert)
   if (!me || me.role !== 'admin') return;
@@ -3644,7 +3649,7 @@ async function openHist(id) {
     ${line('Livreur', d.livreur ? esc(dn(d.livreur)) + (d.tournee ? ' · tournée ' + esc(d.tournee) + (d.sac ? ', ' + esc(ordFem(d.sac)) : '') : '') : '')}
     ${line('Attente au shop', wait != null ? fmtDur(wait) : '')}${line('De l\'envoi à la livraison', road != null ? fmtDur(road) : '')}
     ${line('Paiement', d.paiement && d.paiement !== 'inconnu' || d.montant ? [d.paiement && d.paiement !== 'inconnu' ? payShort(d.paiement) : '', d.montant ? money(d.montant) : ''].filter(Boolean).join(' · ') : '')}${line('Origine', d.canal === 'takeaway' ? 'Takeaway' : '')}
-    ${line('Écrit sur le ticket', d.num_colle ? esc(d.num_colle) + ' (n° et boîte collés)' : '')}
+    ${ADR_PB[d.adr_souci] ? `<div class="hLate ${ADR_FIX[d.adr_fix] ? '' : 'ko'}"><b>Problème d'adresse reçu de GeoLoc</b><br>${ADR_PB[d.adr_souci]}${d.num_colle ? ' : « ' + esc(d.num_colle) + ' » sur le ticket' : ''}.<br>${ADR_FIX[d.adr_fix] ? 'Résultat : ' + ADR_FIX[d.adr_fix] + (d.adr_fix_at ? ' à ' + hhmm(d.adr_fix_at) : '') + '.' : 'Résultat : pas réglé.'}${d.adr_fix === 'takeaway' ? '' : d.canal === 'takeaway' ? ' Reliée à Takeaway, mais ce n\'est pas Takeaway qui l\'a réglé.' : ' Pas reliée à une commande Takeaway.'}</div>` : line('Écrit sur le ticket', d.num_colle ? esc(d.num_colle) + ' (n° et boîte collés)' : '')}
     <h2 style="margin-top:16px">Déroulé</h2>${ev.slice().sort((a, b) => Date.parse(a.t) - Date.parse(b.t)).map(e => `<div class="hEv ${bad.has(e.e) ? 'ko' : ''}"><span>${hhmm(e.t)}</span><div>${T[e.e] ? T[e.e](e) : esc(e.e)}</div></div>`).join('')}
     <button class="primary" style="margin-top:16px" id="tipOk">Fermer</button>`;
   $('tipOk').onclick = closeTip;
@@ -3668,21 +3673,23 @@ function renderHistory() {
     <div class="chips">${[7, 30, 90].map(n => `<button data-a="histDays" data-v="${n}" class="${histDays === n ? 'on' : ''}">${n} jours</button>`).join('')}</div>`;
   if (histLoading || histData === null) { $('list').innerHTML = h + '<div class="card" data-key="h-load"><div class="loading"><div class="spin"></div><div>Chargement…</div></div></div>'; return; }
   if (!histData.length) { $('list').innerHTML = h + '<div class="card" data-key="h-empty"><div class="muted">Aucune livraison sur cette période.</div></div>'; return; }
-  const by = {}, adm = me.role === 'admin', nL = histData.filter(histLate).length, nS = histData.filter(r => histSoucis(r).length).length;
+  const by = {}, adm = me.role === 'admin', nL = histData.filter(histLate).length, nS = histData.filter(histBad).length;
   if (adm) h += `<div class="chips hChips">${[['tout', 'Tout', histData.length], ['retard', 'En retard', nL], ['soucis', 'Problèmes', nS]].map(([k, t, n]) => `<button data-a="histFilt" data-v="${k}" class="${histFilt === k ? 'on' : ''}">${t} <small>${n}</small></button>`).join('')}</div>
     <input id="histQ" type="search" placeholder="N° de commande, livreur ou ville" value="${esc(histQ)}" autocomplete="off" style="margin-top:10px">`;
-  const shown = !adm || histFilt === 'tout' ? histData : histData.filter(r => histFilt === 'retard' ? histLate(r) : histSoucis(r).length);
+  const shown = !adm || histFilt === 'tout' ? histData : histData.filter(r => histFilt === 'retard' ? histLate(r) : histBad(r));
   shown.forEach(r => (by[r.soiree] = by[r.soiree] || []).push(r));
+  if (adm && histFilt === 'soucis') { const AA = histData.map(histAdr).filter(Boolean), c = f => AA.filter(a => f === '' ? !ADR_FIX[a.fix] : a.fix === f).length;
+    if (AA.length) h += `<div class="card hAdr" data-key="h-adr"><b>${AA.length} problème${AA.length > 1 ? 's' : ''} d'adresse reçu${AA.length > 1 ? 's' : ''} de GeoLoc</b><div class="hTags">${[['takeaway', 'avec Takeaway'], ['app', 'par l\'app'], ['main', 'à la main'], ['caisse', 'à la caisse'], ['', 'pas réglés']].filter(([k]) => k === 'takeaway' || k === '' || c(k)).map(([k, t]) => `<i class="${k === '' ? (c(k) ? 'ko' : '') : c(k) ? 'ok' : ''}">${c(k)} ${t}</i>`).join('')}</div></div>`; }
   const tot = shown.length, tours = new Set(shown.map(r => r.soiree + '|' + r.livreur + '|' + r.tournee)).size;
   h += `<div class="tiles"><div class="tile"><small>Livraisons</small><b>${tot}</b></div><div class="tile"><small>Tournées</small><b>${tours}</b></div></div>`;
   if (!tot) h += '<div class="card" data-key="h-none"><div class="muted">Rien à signaler sur cette période.</div></div>';
   Object.keys(by).sort().reverse().forEach(day => {
     const list = by[day].sort((a, b) => a.livree_at < b.livree_at ? 1 : -1);
     h += `<div data-hday="${day}"><h2>${dayLabel(day)} · ${list.length} livraison${list.length > 1 ? 's' : ''}</h2><div class="card" data-key="h-${day}" style="padding-top:6px;padding-bottom:6px">` +
-      list.map(r => { const m = adm ? histLate(r) : 0, S = adm ? histSoucis(r) : [], num = String(r.commande || '').replace(/^#/, ''); return `<${adm ? `button data-a="histOpen" data-id="${esc(r.delivery_id)}" data-hq="${esc(nomKey(num + ' ' + r.livreur + ' ' + (r.ville || '') + ' ' + villageN(r.ville) + ' ' + villeN(r.ville)))}"` : 'div'} class="line${adm ? ' hLine' : ''}">
+      list.map(r => { const m = adm ? histLate(r) : 0, S = adm ? histSoucis(r) : [], A = adm ? histAdr(r) : null, num = String(r.commande || '').replace(/^#/, ''); return `<${adm ? `button data-a="histOpen" data-id="${esc(r.delivery_id)}" data-hq="${esc(nomKey(num + ' ' + r.livreur + ' ' + (r.ville || '') + ' ' + villageN(r.ville) + ' ' + villeN(r.ville)))}"` : 'div'} class="line${adm ? ' hLine' : ''}">
         <div class="who"><b>${hhmm(r.livree_at)}</b> · T${esc(r.tournee ?? '?')}${r.sac ? ' · ' + esc(ordFem(r.sac)) : ''}${solo ? '' : ' · ' + esc(dn(r.livreur))}
           <div class="muted">${esc(villageN(r.ville) || 'Commune inconnue')} · ${payShort(r.paiement)}${r.canal === 'takeaway' ? ' · Takeaway' : ''}</div>
-          ${m || S.length ? `<div class="hTags">${m ? `<i class="ko">+${m} min</i>` : ''}${S.map(x => `<i>${SOUCIS[x]}</i>`).join('')}</div>` : ''}</div>
+          ${m || S.length || A ? `<div class="hTags">${m ? `<i class="ko">+${m} min</i>` : ''}${A ? `<i class="${ADR_FIX[A.fix] ? 'ok' : 'ko'}">${ADR_PB[A.pb]} · ${ADR_FIX[A.fix] || 'pas réglé'}</i>` : ''}${S.map(x => `<i>${SOUCIS[x]}</i>`).join('')}</div>` : ''}</div>
         ${num ? `<span class="cmdmini">${esc(num)}</span>` : ''}${adm ? '<span class="go">›</span>' : ''}
       </${adm ? 'button' : 'div'}>`; }).join('') + `</div></div>`;
   });
