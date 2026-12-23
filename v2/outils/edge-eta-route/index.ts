@@ -41,7 +41,8 @@ Deno.serve(async (req: Request) => {
     const ll = (p: number[]) => ({ location: { latLng: { latitude: p[1], longitude: p[0] } } });
     const g = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": "routes.duration" },
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": body.detail === true
+        ? "routes.duration,routes.distanceMeters,routes.legs.duration,routes.polyline.encodedPolyline" : "routes.duration" },
       body: JSON.stringify({
         origin: ll(pts[0]), destination: ll(pts[pts.length - 1]), intermediates: pts.slice(1, -1).map(ll),
         travelMode: "DRIVE", routingPreference: "TRAFFIC_AWARE", languageCode: "fr-BE", units: "METRIC",
@@ -59,7 +60,12 @@ Deno.serve(async (req: Request) => {
       return J({ fallback: "google" });
     }
     await report(true, null);
-    return J({ min: Math.round(sec / 6) / 10, src: "google" });
+    const min = (s: unknown) => Math.round(parseFloat(String(s)) / 6) / 10, r0 = gj.routes[0];
+    // detail (écran PC de la desk) : minutes par étape, km et tracé à dessiner sur la carte
+    return J(body.detail === true
+      ? { min: min(r0.duration), src: "google", legs: (r0.legs || []).map((l: { duration?: string }) => min(l.duration)),
+        km: Math.round((r0.distanceMeters || 0) / 100) / 10, poly: r0.polyline?.encodedPolyline || null }
+      : { min: min(r0.duration), src: "google" });
   } catch (_e) {
     return J({ fallback: "erreur" });
   }
