@@ -2,12 +2,13 @@
 // 1. page.js recopie les données que la page Takeaway reçoit déjà (commandes) ;
 // 2. ici, on en tire pour chaque livraison : adresse (rue, n°, boîte), position, téléphone, remarque, paiement, montant, annulation ;
 // 3. on les envoie à Sushi Drive (takeaway_sync), qui complète la commande GeoLoc correspondante.
+// 0.6 : la liste est relue toutes les minutes (voir page.js) ; une commande d'hier ou de plus de 12 h part SANS adresse, téléphone ni remarque.
 // Découverte : tant que la lecture n'est pas réglée, on envoie aussi la FORME des données (noms des champs, valeurs masquées
 // ici sur le PC : aucun nom, téléphone ni adresse ne part dans ce journal) pour pouvoir écrire la lecture exacte.
 (function () {
   'use strict';
-  const VERSION = '0.5';
-  const HOSTS = /takeaway|just-?eat|thuisbezorgd|lieferando|pyszne|jet-?connect|jet\.com$/i;
+  const VERSION = '0.6';
+  const HOSTS = /(^|\.)(takeaway|justeattakeaway)\.com$/i;
   if (!HOSTS.test(location.hostname)) return;
   if (window.__sdTkContent) return; window.__sdTkContent = true;
   const TOP = window === window.top;
@@ -239,23 +240,35 @@
       annulee: /cancel|reject|declin|refus|annul/i.test(String(x.status || '')), ventes: ventesOf(x, paiement, tot ? Math.round(tot * 100) / 100 : null)
     });
   }
-  const orders = new Map();   // tk_id -> commande (12 h max)
-  function scan(x, d) {
+  // Moment de référence d'une commande : le plus tard entre passée et demandée (une commande passée hier pour ce soir n'est pas « vieille »)
+  const refOf = x => { const t = [x.placed_date, x.created_at, x.requested_time, x.restaurant_estimated_delivery_time, x.delivery_service_delivery_time].map(v => v ? Date.parse(v) : NaN).filter(isFinite); return t.length ? Math.max(...t) : null; };
+  // Vieille = plus de 12 h, ou d'avant 3 h du matin (heure où Sushi Drive efface les données des clients) : on ne renvoie plus rien sur le client
+  function cutoff(now = Date.now()) { const b = new Date(now); b.setHours(3, 0, 0, 0); if (+b > now) b.setDate(b.getDate() - 1); return Math.max(+b, now - 12 * 3600e3); }
+  const SANS_CLIENT = ['tk_id', 'commande', 'passee_at', 'retrait', 'annulee', 'ventes'];   // de quoi tenir les stats de ventes, rien d'autre
+  const orders = new Map();   // tk_id -> commande (36 h max)
+  function scan(x, d, strict) {   // strict : seulement les vraies commandes Takeaway (messages en direct)
     if (d > 8 || !x || typeof x !== 'object') return;
-    if (Array.isArray(x)) { x.slice(0, 300).forEach(v => scan(v, d + 1)); return; }
+    if (Array.isArray(x)) { x.slice(0, 300).forEach(v => scan(v, d + 1, strict)); return; }
     const j = isJet(x); if (j) jetSeen = true;
-    const o = j ? jetOrder(x) : orderOf(x);
+    const o = j ? jetOrder(x) : strict ? null : orderOf(x);
     if (o && !o.skip) { const prev = orders.get(o.tk_id) || {}; const m = Object.assign({}, prev); Object.keys(o).forEach(k => { if (o[k] !== null && o[k] !== undefined) m[k] = o[k]; });
-      m.annulee = !!(prev.annulee || o.annulee); m._at = Date.now(); orders.set(o.tk_id, m); return; }
+      m.annulee = !!(prev.annulee || o.annulee); m._at = Date.now(); m._ref = Math.max(prev._ref || 0, (j && refOf(x)) || 0) || Date.now(); orders.set(o.tk_id, m); return; }
     if (o && o.skip) return;
-    Object.keys(x).forEach(k => scan(x[k], d + 1));
+    Object.keys(x).forEach(k => scan(x[k], d + 1, strict));
   }
 
-  let nMsg = 0, jetSeen = false;
+  let nMsg = 0, jetSeen = false, etat = null, etatAt = 0;
+  // Compteurs de la relecture (combien de fois, combien d'échecs) : 10 min après l'ouverture puis toutes les heures, pour le dépannage
+  function etatDiag() { if (!etat || !TOP) return; etatAt = Date.now();
+    const o = {}; ['modele', 'relues', 'echecs', 'dernier', 'suite', 'ws', 'ws_cmd'].forEach(k => { o[k] = typeof etat[k] === 'boolean' ? etat[k] : Number(etat[k]) || 0; });
+    diagQ.push({ kind: 'etat', path: 'extension ' + VERSION, shape: o }); }
+  setTimeout(etatDiag, 600000); setInterval(etatDiag, 3600000);
   window.addEventListener('message', e => {
     if (e.source !== window || !e.data || e.data.__sdtk !== 1) return;
+    if (e.data.kind === 'sd-etat') { etat = e.data.data; return; }
     nMsg++;
-    try { scan(e.data.data, 0); } catch (err) { LOG('lecture', err); }
+    try { scan(e.data.data, 0, e.data.kind === 'mqtt' || e.data.kind === 'relire'); } catch (err) { LOG('lecture', err); }
+    if (e.data.kind === 'relire' || e.data.kind === 'mqtt') setTimeout(() => flush(false), 300);   // nouveauté : envoyée tout de suite
     if (!jetSeen) try { diag(e.data.kind, e.data.url, e.data.data); } catch (err) {}   // journal de découverte : seulement tant qu'on ne reconnaît pas les commandes
   });
 
@@ -273,9 +286,11 @@
       await ready;
       if (!code) { if (TOP) show('code d\'équipe manquant (double-clic)', false); return; }
       if (diagQ.length) await rpc('takeaway_diag_add', { p_items: diagQ.splice(0, 30) });
-      const cut = Date.now() - 12 * 3600e3;
-      for (const [k, v] of orders) if (v._at < cut) orders.delete(k);
-      const list = [...orders.values()].sort((a, b) => b._at - a._at).slice(0, 150).map(o => { const c = Object.assign({}, o); delete c._at; return c; });
+      const cut = cutoff();
+      for (const [k, v] of orders) if (v._ref < Date.now() - 36 * 3600e3 || v._at < Date.now() - 12 * 3600e3) orders.delete(k);
+      const list = [...orders.values()].sort((a, b) => b._at - a._at).slice(0, 150).map(o => {
+        if (o._ref < cut) { const c = {}; SANS_CLIENT.forEach(k => { if (o[k] !== undefined) c[k] = o[k]; }); return c; }
+        const c = Object.assign({}, o); delete c._at; delete c._ref; return c; });
       const sig = JSON.stringify(list), now = Date.now();
       // la page principale envoie au moins toutes les 5 min, même sans commande : signe de vie pour l'alerte admin
       if ((list.length || TOP) && (force || sig !== lastSig || now - lastAt > 300000)) {
@@ -284,6 +299,7 @@
       const t = new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
       if (TOP || list.length) show(list.length ? list.length + ' commande' + (list.length > 1 ? 's' : '') + (lastOut && lastOut.liees ? ' · ' + lastOut.liees + ' liée' + (lastOut.liees > 1 ? 's' : '') : '') + ' · ' + t
         : (nMsg ? 'en écoute · ' + t : 'en attente de la page · ' + t));
+      if (TOP && etat && etat.suite >= 5) show('relecture refusée : recharge la page (F5)', false);
     } catch (e) { LOG('envoi', e); if (TOP) show('pas envoyé (' + (e.message || e) + ')', false); }
     finally { busy = false; }
   }
