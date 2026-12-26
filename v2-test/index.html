@@ -4143,7 +4143,7 @@ function renderInner() {
 // À gauche les commandes en attente (comme GeoLoc), au milieu la carte avec les bouchons, à droite l'app du téléphone.
 // Même sélection partout : toucher une commande (liste, carte ou N°) la met dans la tournée, dans l'ordre 1, 2, 3.
 // Trajet : tout de suite avec OpenStreetMap (gratuit), puis Google avec trafic quand la sélection ne bouge plus.
-const PC_KEY = 'v2_pc', PC_TRAF_KEY = 'v2_pc_trafic', PC_G_KEY = 'v2_pc_google', PC_MIN = 1100;
+const PC_KEY = 'v2_pc', PC_TRAF_KEY = 'v2_pc_bouchons', PC_G_KEY = 'v2_pc_google', PC_MIN = 1100;
 const PC_G_JOUR = 40;        // calculs Google avec trafic par jour pour cet écran (le reste du quota gratuit sert aux heures de retour)
 const PC_SHOP = { lat: 50.7262, lon: 4.6246 };   // en attendant la position exacte du shop (shopCoords)
 const pcWide = matchMedia('(min-width: ' + PC_MIN + 'px)');
@@ -4184,7 +4184,7 @@ function pcRender() {
   put('pcRows', (free.map(row).join('') || '<div class="muted" style="padding:16px 14px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>')
     + lots.map(l => `<div class="pcSep">Tournée ${l.n} en attente</div>` + l.items.map(row).join('')).join(''));
   put('pcLeg', [['r', 'moins de 10 min'], ['o', '10 à 20'], ['g', 'plus de 20'], ['b', 'différée'], ['x', 'en route']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
-  const traf = localStorage.getItem(PC_TRAF_KEY) !== '0';
+  const traf = localStorage.getItem(PC_TRAF_KEY) === '1';
   put('pcTools', pcMap ? `<button data-a="pcTraf" class="${traf ? 'on' : ''}" aria-pressed="${traf}">Bouchons</button><button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Tout voir</button>` : '');
   put('pcRoute', pcRouteHtml(sel));
   pcMapLoad(); pcDraw(pool, sel);
@@ -4259,15 +4259,25 @@ function pcMapLoad() {
   sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=quarterly&language=fr&region=BE&loading=async&callback=pcMapReady';
   document.head.appendChild(sc);
 }
+// Fond de carte sobre : routes claires, noms discrets ; ni commerces, ni transports, ni panneaux de routes (leurs couleurs se confondaient avec celles des commandes).
+function pcStyle(dark) {
+  const c = dark ? { land: '#1d201c', town: '#232722', park: '#1f231e', water: '#17242b', road: '#343a32', main: '#424a3f', way: '#525b4e', edge: '#1d201c', tx: '#a9b0a3', tx2: '#7d8578', bg: '#1d201c', lim: '#3b4238' }
+    : { land: '#f5f4ef', town: '#edece6', park: '#eff0e8', water: '#dbe4e7', road: '#ffffff', main: '#ffffff', way: '#ffffff', edge: '#d3d1c7', tx: '#4d534a', tx2: '#8b9085', bg: '#f5f4ef', lim: '#b9b7ab' };
+  const r = (featureType, elementType, o) => ({ featureType, elementType, stylers: [o] });
+  return [r('all', 'geometry', { color: c.land }), r('all', 'labels.icon', { visibility: 'off' }), r('all', 'labels.text.fill', { color: c.tx2 }), r('all', 'labels.text.stroke', { color: c.bg }),
+    r('landscape.man_made', 'geometry', { color: c.town }), r('landscape.natural.landcover', 'geometry', { color: c.park }), r('poi', 'all', { visibility: 'off' }), r('poi.park', 'geometry', { visibility: 'on', color: c.park }), r('transit', 'all', { visibility: 'off' }),
+    r('water', 'geometry', { color: c.water }), r('administrative', 'geometry', { visibility: 'off' }), r('administrative.land_parcel', 'all', { visibility: 'off' }), r('administrative.province', 'labels', { visibility: 'off' }), r('administrative.locality', 'labels.text.fill', { color: c.tx }),
+    r('road', 'geometry.fill', { color: c.road }), r('road', 'geometry.stroke', { color: c.edge }), r('road.arterial', 'geometry.fill', { color: c.main }), r('road.highway', 'geometry.fill', { color: c.way }), r('road.highway', 'geometry.stroke', { color: c.lim })];
+}
 function pcMapInit() {
   const G = google.maps, dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
   pcMap = new G.Map($('pcMap'), { center: { lat: pcShop.lat, lng: pcShop.lon }, zoom: 12, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: false, clickableIcons: false,
-    mapTypeControl: false, colorScheme: dark ? 'DARK' : 'LIGHT' });
+    mapTypeControl: false, cameraControl: false, zoomControl: true, styles: pcStyle(dark), colorScheme: dark ? 'DARK' : 'LIGHT' });
   pcMap.addListener('dragstart', () => { pcMoved = true; });
   pcLine2 = new G.Polyline({ map: pcMap, strokeColor: '#ffffff', strokeWeight: 9, strokeOpacity: .9, zIndex: 1, clickable: false });
   pcLine = new G.Polyline({ map: pcMap, strokeColor: '#1b1f1a', strokeWeight: 5, strokeOpacity: .85, zIndex: 2, clickable: false,
     icons: [{ icon: { path: G.SymbolPath.FORWARD_OPEN_ARROW, scale: 2.4, strokeColor: '#ffffff', strokeWeight: 2, strokeOpacity: 1 }, offset: '60px', repeat: '130px' }] });
-  pcTraffic = new G.TrafficLayer(); if (localStorage.getItem(PC_TRAF_KEY) !== '0') pcTraffic.setMap(pcMap);
+  pcTraffic = new G.TrafficLayer(); if (localStorage.getItem(PC_TRAF_KEY) === '1') pcTraffic.setMap(pcMap);
   class Pins extends G.OverlayView {   // toutes les étiquettes ensemble : elles s'écartent quand deux clients sont voisins
     onAdd() { this.el = document.createElement('div'); this.el.className = 'pcOv'; this.getPanes().overlayMouseTarget.appendChild(this.el); G.OverlayView.preventMapHitsFrom(this.el); }
     draw() {
@@ -4571,7 +4581,7 @@ document.addEventListener('click', async e => {
       case 'pcPick': pcPick(id); break;
       case 'pcSat': if (pcMap) { pcMap.setMapTypeId(pcMap.getMapTypeId() === 'hybrid' ? 'roadmap' : 'hybrid'); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcFit(); break;
-      case 'pcTraf': { const on = localStorage.getItem(PC_TRAF_KEY) === '0'; localStorage.setItem(PC_TRAF_KEY, on ? '1' : '0'); if (pcTraffic) pcTraffic.setMap(on ? pcMap : null); pcRender(); break; }
+      case 'pcTraf': { const on = localStorage.getItem(PC_TRAF_KEY) !== '1'; localStorage.setItem(PC_TRAF_KEY, on ? '1' : '0'); if (pcTraffic) pcTraffic.setMap(on ? pcMap : null); pcRender(); break; }
       case 'pcKeySave': {
         const k = $('pcGKey').value.trim();
         if (k && !/^AIza[0-9A-Za-z_-]{35}$/.test(k)) { toast('Ce n\'est pas une clé Google : elle commence par AIza et fait 39 caractères'); break; }
