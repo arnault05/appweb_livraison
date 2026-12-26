@@ -727,7 +727,7 @@
   .hTags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .hTags i { font-style: normal; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--txt); } .hTags i.ko { background: var(--warn-bg); color: var(--warn); } .hTags i.ok { background: var(--blue-l); color: var(--blue); } .hAdr { margin-top: 12px; }
   .chips.hChips { margin-top: 10px; gap: 5px; } .chips.hChips button { min-width: 0; padding: 0 6px; font-size: 14px; white-space: nowrap; } .hChips small { opacity: .65; margin-left: 5px; }
   .hAddr { font-size: 18px; line-height: 1.35; margin-top: 6px; } .hLate { margin: 12px 0 4px; padding: 11px 13px; border-radius: 12px; background: var(--soft); font-size: 15px; } .hLate.ko { background: var(--warn-bg); color: var(--warn); }
-  .hRow { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; } .hRow span { color: var(--mute); } .hRow b { font-weight: 500; text-align: right; }
+  .hInfo { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; } .hInfo span { color: var(--mute); } .hInfo b { font-weight: 500; text-align: right; }
   .hEv { display: flex; gap: 12px; padding: 8px 0; font-size: 15px; line-height: 1.35; } .hEv > span { font: 600 14px var(--mono); flex: none; width: 46px; } .hEv > div { min-width: 0; overflow-wrap: anywhere; } .hEv.ko > div { color: var(--warn); } .hEv.ok > div { color: var(--blue); }
   .undoBtn { width: 100%; margin-top: 10px; min-height: 50px; }
   .undoLink { display: block; width: 100%; margin-top: 10px; background: transparent; border: 0; color: var(--mute); font-size: 14px; min-height: 36px; text-decoration: underline; }
@@ -3718,7 +3718,7 @@ async function openHist(id) {
   T.adr_ok = () => `<b>Adresse ${esc(fixAdr.replace('réglé', 'réglée').replace('corrigé', 'corrigée'))}</b>${d.rue ? ' : ' + esc([d.numero, d.rue].filter(Boolean).join(' ')) + (d.appartement ? ', bte ' + esc(d.appartement) : '') : ''}`;
   if (pbAdr && d.recue_at) { steps.push({ t: d.recue_at, e: 'adr_pb', o: 1 }); if (fixAdr && d.adr_fix_at) steps.push({ t: d.adr_fix_at, e: 'adr_ok', o: 2 }); }
   const bad = new Set([...Object.keys(SOUCIS), 'adr_pb']), late = d.retard, wait = mins(d.recue_at, d.envoyee_at), road = mins(d.envoyee_at, d.livree_at);
-  const line = (k, v) => v ? `<div class="hRow"><span>${k}</span><b>${v}</b></div>` : '';
+  const line = (k, v) => v ? `<div class="hInfo"><span>${k}</span><b>${v}</b></div>` : '';
   $('tipBody').innerHTML = `<div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em">Commande ${esc(String(d.commande || '?').replace(/^#/, ''))}</div>
     <div class="hAddr">${d.rue ? esc([d.numero, d.rue].filter(Boolean).join(' ')) + (d.appartement ? ' · bte ' + esc(d.appartement) : '') + '<br>' : ''}${esc([d.code_postal, d.ville].filter(Boolean).join(' '))}</div>
     ${d.rue ? '' : '<div class="muted" style="font-size:13px">Adresse plus disponible (gardée 14 jours).</div>'}
