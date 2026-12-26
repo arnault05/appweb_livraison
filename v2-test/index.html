@@ -808,6 +808,14 @@
   body.pc .tabbar { left: auto; right: 12px; width: calc(var(--pcR) - 24px); }
   body.pc .toast { left: calc(100% - var(--pcR) / 2); max-width: calc(var(--pcR) - 32px); }
   @media (max-width: 1500px) { body.pc { --pcR: 390px; } }
+  /* bords à glisser entre liste | carte | app (double clic : taille d'origine) */
+  .pcGrip { position: absolute; top: 0; bottom: 0; width: 12px; z-index: 6; cursor: col-resize; touch-action: none; } #pcGripL { left: calc(var(--pcL) - 3px); } #pcGripR { right: -3px; }
+  .pcGrip::before { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; background: var(--blue); opacity: 0; transition: opacity .12s; } #pcGripL::before { left: 1px; } #pcGripR::before { right: 1px; }
+  .pcGrip::after { content: ""; position: absolute; top: 50%; width: 5px; height: 44px; margin-top: -22px; border-radius: 3px; background: var(--field-line); } #pcGripL::after { left: 0; } #pcGripR::after { right: 0; }
+  .pcGrip:hover::before, .pcGrip:focus-visible::before, .pcGrip.drag::before { opacity: 1; } .pcGrip:hover::after, .pcGrip:focus-visible::after, .pcGrip.drag::after { background: var(--blue); } .pcGrip:focus { outline: none; }
+  body.pcDrag, body.pcDrag * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; } body.pcDrag #pcMap { pointer-events: none; }
+  .pcWrap { position: relative; flex: 1; min-height: 0; display: flex; container-type: inline-size; }
+  @container (max-width: 640px) { .pcLeg { top: 60px !important; max-width: calc(100% - 24px) !important; } }
   .pcList { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--card); }
   .pcHead { padding: 16px 14px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 8px; }
   .pcHead b { display: block; font-size: 18px; letter-spacing: -.02em; line-height: 1.15; } .pcHead div { flex: 1; min-width: 0; } .pcHead small { color: var(--mute); font-size: 13px; }
@@ -920,9 +928,11 @@
 <!-- ===== Écran PC de la desk (option) ===== -->
 <section id="pc" aria-label="Commandes en attente et carte">
   <aside class="pcList"><div class="pcHead" id="pcHead"></div><div class="pcRows" id="pcRows"></div></aside>
-  <div class="pcMid"><div style="position:relative;flex:1;min-height:0;display:flex"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div>
+  <div class="pcMid"><div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div>
     <div class="pcLeg" id="pcLeg"></div><div class="pcTools" id="pcTools"></div></div>
     <div class="pcRoute" id="pcRoute"></div></div>
+  <div class="pcGrip" id="pcGripL" role="separator" aria-orientation="vertical" aria-label="Largeur de la liste" tabindex="0"></div>
+  <div class="pcGrip" id="pcGripR" role="separator" aria-orientation="vertical" aria-label="Largeur de la colonne de droite" tabindex="0"></div>
 </section>
 
 <nav class="tabbar hidden" id="tabbar" aria-label="Navigation">
@@ -4167,10 +4177,37 @@ function pcSel() {   // le trajet affiché : les commandes cochées, sinon la to
   if (free.length) return free;
   return deskLot == null ? [] : rows.filter(r => r.statut === 'a_attribuer' && r.lot === deskLot && r.sac != null).sort((a, b) => a.sac - b.sac);
 }
+// ---- Largeur des colonnes : on glisse le bord entre deux colonnes ; gardée sur ce PC. La carte garde toujours au moins 360 px. ----
+const PC_W_KEY = 'v2_pc_largeurs', PC_LIM = { l: [210, 560], r: [340, 720], map: 360 };
+let pcW = null;   // { l, r } en px ; vide = taille d'origine
+function pcSizes() {   // largeurs réelles à l'écran
+  const L = document.querySelector('.pcList').getBoundingClientRect().width, W = document.documentElement.clientWidth; return { l: L, r: W - $('pc').getBoundingClientRect().right, w: W }; }
+function pcSetW() {   // applique les largeurs choisies, dans les limites de cet écran
+  if (!pcW) { try { pcW = JSON.parse(localStorage.getItem(PC_W_KEY) || '{}') || {}; } catch (e) { pcW = {}; } }
+  const st = document.body.style, W = document.documentElement.clientWidth, ok = (k, max) => Math.round(Math.max(PC_LIM[k][0], Math.min(PC_LIM[k][1], max, pcW[k])));
+  for (const [k, v] of [['l', '--pcL'], ['r', '--pcR']]) if (!(pcW[k] > 0)) st.removeProperty(v);
+  if (!(pcW.l > 0) && !(pcW.r > 0)) return;
+  if (pcW.r > 0) st.setProperty('--pcR', ok('r', W - PC_LIM.map - PC_LIM.l[0]) + 'px');
+  if (pcW.l > 0) st.setProperty('--pcL', ok('l', W - PC_LIM.map - pcSizes().r) + 'px');
+}
+function pcSaveW() { localStorage.setItem(PC_W_KEY, JSON.stringify(pcW)); setTimeout(() => { if (pcMap && !pcMoved) pcFit(); }, 200); }   // la carte se recadre, sauf si la desk l'a déplacée elle-même
+function pcSetSide(k, px) {   // k : 'l' (liste) ou 'r' (app) ; l'autre colonne ne bouge pas
+  const z = pcSizes(), max = z.w - PC_LIM.map - (k === 'l' ? z.r : z.l); pcW[k] = Math.round(Math.max(PC_LIM[k][0], Math.min(PC_LIM[k][1], max, px))); pcSetW(); }
+for (const [id, k] of [['pcGripL', 'l'], ['pcGripR', 'r']]) {
+  const g = $(id); let x0 = null, w0 = 0;
+  const end = () => { if (x0 === null) return; x0 = null; g.classList.remove('drag'); document.body.classList.remove('pcDrag'); pcSaveW(); };
+  g.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); x0 = e.clientX; w0 = pcSizes()[k]; g.setPointerCapture(e.pointerId); g.classList.add('drag'); document.body.classList.add('pcDrag'); });
+  g.addEventListener('pointermove', e => { if (x0 !== null && e.clientX !== x0) pcSetSide(k, w0 + (k === 'l' ? 1 : -1) * (e.clientX - x0)); });
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end); g.addEventListener('lostpointercapture', end);
+  g.addEventListener('dblclick', () => { delete pcW[k]; pcSetW(); pcSaveW(); });
+  g.addEventListener('keydown', e => { const d = e.key === 'ArrowLeft' ? -20 : e.key === 'ArrowRight' ? 20 : 0; if (!d) return; e.preventDefault(); e.stopPropagation(); pcSetSide(k, pcSizes()[k] + (k === 'l' ? d : -d)); pcSaveW(); });
+}
+window.addEventListener('resize', () => { if (document.body.classList.contains('pc')) pcSetW(); });
 function pcRender() {
   if (me && me.role === 'desk' && pcWide.matches) loadAppSettings();
   const on = pcOn(); document.body.classList.toggle('pc', on);
   if (!on) return;
+  if (!pcW) pcSetW();
   if (!pcShop) { pcShop = PC_SHOP; shopCoords().then(v => { pcShop = v; pcRender(); }).catch(() => {}); }
   const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel(), lots = lotsOf(pool);
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
