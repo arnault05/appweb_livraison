@@ -4165,7 +4165,7 @@ const PC_SHOP = { lat: 50.7262, lon: 4.6246 };   // en attendant la position exa
 const pcWide = matchMedia('(min-width: ' + PC_MIN + 'px)');
 const pcCan = () => !!me && me.role === 'desk' && pcWide.matches && !!appSettings && 'gmaps_js_key' in appSettings;   // la base doit connaître l'option
 const pcOn = () => pcCan() && localStorage.getItem(PC_KEY) === '1';
-let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcLine2 = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '';
+let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcLine2 = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false;
 // Couleur d'urgence, d'après les vraies livraisons : envoyée à moins de 10 min de l'heure prévue, 6 sur 10 arrivent en retard
 function pcUrg(r) {
   const d = urgency(r);
@@ -4194,7 +4194,7 @@ function pcSetW() {   // applique les largeurs choisies, dans les limites de cet
   if (pcW.r > 0) st.setProperty('--pcR', ok('r', W - PC_LIM.map - PC_LIM.l[0]) + 'px');
   if (pcW.l > 0) st.setProperty('--pcL', ok('l', W - PC_LIM.map - pcSizes().r) + 'px');
 }
-function pcSaveW() { localStorage.setItem(PC_W_KEY, JSON.stringify(pcW)); setTimeout(() => { if (pcMap && !pcMoved) pcFit(); }, 200); }   // la carte se recadre, sauf si la desk l'a déplacée elle-même
+function pcSaveW() { localStorage.setItem(PC_W_KEY, JSON.stringify(pcW)); setTimeout(() => { if (pcMap && !pcMoved) (pcZoomed ? pcFitRoute : pcFit)(); }, 200); }   // la carte se recadre, sauf si la desk l'a déplacée elle-même
 function pcSetSide(k, px) {   // k : 'l' (liste) ou 'r' (app) ; l'autre colonne ne bouge pas
   const z = pcSizes(), max = z.w - PC_LIM.map - (k === 'l' ? z.r : z.l); pcW[k] = Math.round(Math.max(PC_LIM[k][0], Math.min(PC_LIM[k][1], max, px))); pcSetW(); }
 for (const [id, k] of [['pcGripL', 'l'], ['pcGripR', 'r']]) {
@@ -4316,7 +4316,8 @@ function pcMapInit() {
   const G = google.maps, dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
   pcMap = new G.Map($('pcMap'), { center: { lat: pcShop.lat, lng: pcShop.lon }, zoom: 12, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: false, clickableIcons: false,
     mapTypeControl: false, cameraControl: false, zoomControl: true, styles: pcStyle(dark), colorScheme: dark ? 'DARK' : 'LIGHT' });
-  pcMap.addListener('dragstart', () => { pcMoved = true; });
+  pcMap.addListener('dragstart', () => { pcMoved = true; pcZoomed = false; });
+  $('pcMap').addEventListener('wheel', () => { pcZoomed = false; clearTimeout(pcZT); }, { passive: true, capture: true });
   pcLine2 = new G.Polyline({ map: pcMap, strokeColor: '#ffffff', strokeWeight: 9, strokeOpacity: .9, zIndex: 1, clickable: false });
   pcLine = new G.Polyline({ map: pcMap, strokeColor: '#1b1f1a', strokeWeight: 5, strokeOpacity: .85, zIndex: 2, clickable: false,
     icons: [{ icon: { path: G.SymbolPath.FORWARD_OPEN_ARROW, scale: 2.4, strokeColor: '#ffffff', strokeWeight: 2, strokeOpacity: 1 }, offset: '60px', repeat: '130px' }] });
@@ -4353,14 +4354,28 @@ function pcDraw(pool, sel) {
     .sort((a, b) => (b.k >= 0) - (a.k >= 0));
   pcOv.draw();
   const rt = sel.length ? pcRouteOf(sel) : null, path = rt && rt.path || [];
-  if (pcLine._p !== path) { pcLine._p = path; pcLine.setPath(path); pcLine2.setPath(path); if (path.length) pcFitTo(path.map(p => p), true); }
+  if (pcLine._p !== path) { pcLine._p = path; pcLine.setPath(path); pcLine2.setPath(path); }
+  pcZoomRoute(sel, path);
   const sig = pool.filter(hasPos).map(r => r.id).sort().join();
-  if (!path.length && !pcMoved && sig !== pcFitSig) { pcFitSig = sig; pcFit(); }
+  if (!path.length && !pcMoved && !pcZKey && sig !== pcFitSig) { pcFitSig = sig; pcFit(); }
 }
-function pcFitTo(pts, soft) {   // soft : seulement si une partie est hors de l'écran
+// Nouveau trajet : on s'en approche un peu, une fois que la desk a fini de cliquer (sinon la carte bougerait sous sa souris).
+// Une seule fois par trajet : ensuite elle zoome et déplace comme elle veut. Plus rien de choisi : retour à la vue d'ensemble.
+function pcZoomRoute(sel, path) {
+  const key = sel.map(r => r.id).join();
+  if (!key) { if (pcZKey) { pcZKey = ''; clearTimeout(pcZT); if (pcZoomed) { pcZoomed = false; pcZT = setTimeout(pcFit, 300); } } return; }
+  if (!path.length || key === pcZKey) return;
+  pcZKey = key; clearTimeout(pcZT); pcZT = setTimeout(() => { if (pcZKey === key) pcFitRoute(); }, 900);
+}
+function pcFitRoute() {
+  const path = pcLine && pcLine._p || []; if (!pcMap || !path.length) return;
+  const b = new google.maps.LatLngBounds(); path.forEach(p => b.extend(p)); b.extend({ lat: pcShop.lat, lng: pcShop.lon });
+  const c = b.getCenter(), la = c.lat(), lo = c.lng(); b.extend({ lat: la - .018, lng: lo - .028 }); b.extend({ lat: la + .018, lng: lo + .028 });   // trajet très court : on garde le quartier autour
+  pcMap.fitBounds(b, { top: 90, bottom: 45, left: 65, right: 65 }); pcZoomed = true; pcMoved = false;
+}
+function pcFitTo(pts) {
   if (!pcMap || !pts.length) return;
   const b = new google.maps.LatLngBounds(); pts.forEach(p => b.extend(p));
-  const v = pcMap.getBounds(); if (soft && v && v.contains(b.getNorthEast()) && v.contains(b.getSouthWest())) return;
   pcMap.fitBounds(b, { top: 70, bottom: 40, left: 60, right: 60 });
 }
 function pcFit() { const L = pcPool().filter(hasPos); pcFitTo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))]); if (!L.length && pcMap) pcMap.setZoom(12); }
@@ -4621,7 +4636,7 @@ document.addEventListener('click', async e => {
       case 'pcToggle': { const on = !pcOn(); localStorage.setItem(PC_KEY, on ? '1' : '0'); render(); if (!on) toast('Écran PC fermé : à remettre dans Profil → Préférences'); break; }
       case 'pcPick': pcPick(id); break;
       case 'pcSat': if (pcMap) { pcMap.setMapTypeId(pcMap.getMapTypeId() === 'hybrid' ? 'roadmap' : 'hybrid'); pcRender(); } break;
-      case 'pcFit': pcMoved = false; pcFit(); break;
+      case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); pcFit(); break;
       case 'pcKeySave': {
         const k = $('pcGKey').value.trim();
         if (k && !/^AIza[0-9A-Za-z_-]{35}$/.test(k)) { toast('Ce n\'est pas une clé Google : elle commence par AIza et fait 39 caractères'); break; }
