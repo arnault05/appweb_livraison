@@ -742,9 +742,13 @@
   .hLine { width: 100%; text-align: left; background: none; border-radius: 0; color: inherit; font: inherit; flex-wrap: nowrap; border: 0; border-top: 1px solid var(--line); } .hLine .who { flex: 1; min-width: 0; } .hLine .go { color: var(--mute); }
   .hLine:first-child { border-top: 0; }
   .hTags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .hTags i { font-style: normal; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--txt); } .hTags i.ko { background: var(--warn-bg); color: var(--warn); } .hTags i.ok { background: var(--blue-l); color: var(--blue); } .hAdr { margin-top: 12px; }
-  .chips.hChips { margin-top: 10px; gap: 5px; } .chips.hChips button { min-width: 0; padding: 0 6px; font-size: 14px; white-space: nowrap; } .hChips small { opacity: .65; margin-left: 5px; }
+  .chips.hChips { margin-top: 10px; gap: 5px; } .chips.hChips button { flex: 1 1 auto; min-width: 0; padding: 0 5px; font-size: clamp(12px, 3.4vw, 14px); white-space: nowrap; } .hChips small { opacity: .65; margin-left: 3px; }
   .hAddr { font-size: 18px; line-height: 1.35; margin-top: 6px; } .hLate { margin: 12px 0 4px; padding: 11px 13px; border-radius: 12px; background: var(--soft); font-size: 15px; } .hLate.ko { background: var(--warn-bg); color: var(--warn); }
   .hInfo { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; } .hInfo span { color: var(--mute); } .hInfo b { font-weight: 500; text-align: right; }
+  .sigGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; } .sigGrid button { min-height: 60px; padding: 8px 10px; border-radius: 16px; background: var(--soft); border: 1px solid var(--line); color: var(--txt); font-size: 15px; font-weight: 600; line-height: 1.2; }
+  .sigNums { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin-top: 16px; max-height: 46vh; overflow-y: auto; } .sigNums button { min-height: 58px; padding: 6px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--txt); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; min-width: 0; }
+  .sigNums b { font-size: 18px; } .sigNums small { font-size: 11.5px; font-weight: 400; color: var(--mute); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sigMiss { width: 100%; margin-top: 12px; } .modal .sigNote { min-height: 84px; padding-right: 14px !important; } .sigTx { margin-top: 5px; font-size: 15px; overflow-wrap: anywhere; } .sigLink { margin-top: 18px; }
   .hEv { display: flex; gap: 12px; padding: 8px 0; font-size: 15px; line-height: 1.35; } .hEv > span { font: 600 14px var(--mono); flex: none; width: 46px; } .hEv > div { min-width: 0; overflow-wrap: anywhere; } .hEv.ko > div { color: var(--warn); } .hEv.ok > div { color: var(--blue); }
   .undoBtn { width: 100%; margin-top: 10px; min-height: 50px; }
   .undoLink { display: block; width: 100%; margin-top: 10px; background: transparent; border: 0; color: var(--mute); font-size: 14px; min-height: 36px; text-decoration: underline; }
@@ -1444,6 +1448,7 @@ async function refresh() {
   try {
     if (outbox().length && !(await flushOutbox())) {   // encore hors ligne : on garde l'écran tel quel (ou la tournée gardée en mémoire)
       offline = true; if (!rows.length && loadCache()) { rowsLoaded = true; requestRender(); } showOffline(); return; }
+    if (sigQ().length) sigFlush();   // signalements faits sans réseau
     const codeAt = localStorage.getItem(CODE_KEY);
     const [s, d] = await Promise.all([
       api(STAFF_Q),
@@ -2194,6 +2199,7 @@ function drvMenuSheet(todo) {   // menu « ··· » : les actions rares, rangé
       ${addr ? o('copy', 'Copier l\'adresse') : ''}
       ${o('edit', 'Modifier (adresse, tél, note)')}
       ${k === 0 ? o('demiTour', 'Repasser au shop (demi-tour)') : ''}
+      ${o('sigOpen', 'Signaler un problème')}
       ${o('delTour', 'Supprimer de ma tournée', 'class="r"')}
       <button class="c" data-a="drvMenuClose">Fermer</button>
     </div></div></div>`;
@@ -2283,6 +2289,7 @@ function renderDriver() {
       <button class="ghost" style="min-height:40px" data-a="undo" data-id="${it.id}">Annuler</button></div></div>`).join('') + `</div>`;
   }
   if (drvCanTake()) h += drvPool();   // commandes en attente : le livreur peut les voir, les prendre et en ajouter (sous sa tournée)
+  h += sigLink();
   $('list').innerHTML = h;
   if (drvSheet) $('sendHost').innerHTML = drvMenuSheet(todo);   // hors de la liste : sinon le menu se cache sous la barre d'onglets
 }
@@ -2569,6 +2576,7 @@ function renderDesk() {
   }
   if (detailId) { const r = pool.find(x => x.id === detailId); if (r) h += detailSheet(r); else detailId = null; }
   h += `<h2>Tournées en cours</h2>` + teamSummary().h;   // toujours affiché (plus de bouton Voir / Masquer)
+  h += sigLink();
   $('list').innerHTML = h;
   $('sendHost').innerHTML = driverSheet();
 }
@@ -2659,7 +2667,7 @@ function detailSheet(r) {   // détail d'une commande (appui long sur son N°)
     ${header(r, '')}
     ${r.heure_prevue ? `<div class="muted" style="margin-top:6px">${orderKind(r) === 'differe' ? 'Différée · pour ' : 'Prévue à '}${esc(r.heure_prevue)}</div>` : ''}
     ${badges(r)}
-    <div class="small" style="grid-template-columns:1fr 1fr"><button data-a="edit" data-id="${r.id}">Modifier</button><button data-a="del" data-id="${r.id}">Supprimer</button></div>
+    <div class="small" style="grid-template-columns:1fr 1fr 1fr"><button data-a="edit" data-id="${r.id}">Modifier</button><button data-a="sigOpen" data-id="${r.id}">Signaler</button><button data-a="del" data-id="${r.id}">Supprimer</button></div>
     ${editForm(r)}</div>`;
 }
 
@@ -3739,15 +3747,16 @@ function histSearch() {   // filtre à l'écran, sans tout redessiner (le clavie
   if (!me || me.role !== 'admin') return;
   const q = nomKey(histQ); document.querySelectorAll('[data-hday]').forEach(d => { let n = 0; d.querySelectorAll('[data-hq]').forEach(l => { const ok = !q || l.dataset.hq.includes(q); l.style.display = ok ? '' : 'none'; if (ok) n++; }); d.style.display = n ? '' : 'none'; });
 }
+const histEvT = L => ({ recue: () => 'Reçue dans l\'app', envoyee: e => `Envoyée à <b>${L(e.l)}</b>${e.tr ? ' · tournée ' + esc(e.tr) : ''}${e.s ? ', ' + esc(ordFem(e.s)) : ''}`, change: e => `Passée de ${L(e.av)} à <b>${L(e.l)}</b>`,
+    retiree: e => `Retirée à ${L(e.av)}, remise en attente`, livree: e => `<b>Livrée</b> par ${L(e.l)}`, pas_livree: () => '« Livré » annulé : remise à livrer', adresse: e => `Adresse modifiée${e.av ? ' (avant : ' + esc(e.av) + ')' : ''}`,
+    position: e => `Position corrigée : elle était à ${esc(String(e.km).replace('.', ','))} km de là`, annulee_tk: () => 'Annulée sur Takeaway', auto: e => `Clôturée toute seule : ${L(e.l)} n'a pas appuyé sur « Livré » (heure estimée)` });   // une étape du déroulé -> sa phrase
 async function openHist(id) {
   tipRole = null; $('tipBody').innerHTML = '<div class="loading"><div class="spin"></div><div>Chargement…</div></div>'; $('tipModal').classList.remove('hidden', 'closing');
   let d; try { d = await rpc('admin_cmd_detail', { p_id: id }); } catch (e) { d = null; }
   if ($('tipModal').classList.contains('hidden')) return;
   if (!d) { closeTip(); return toast('Détail indisponible, réessaie'); }
   const mins = (a, b) => a && b ? Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000)) : null, L = n => esc(n ? dn(n) : '?');
-  const T = { recue: () => 'Reçue dans l\'app', envoyee: e => `Envoyée à <b>${L(e.l)}</b>${e.tr ? ' · tournée ' + esc(e.tr) : ''}${e.s ? ', ' + esc(ordFem(e.s)) : ''}`, change: e => `Passée de ${L(e.av)} à <b>${L(e.l)}</b>`,
-    retiree: e => `Retirée à ${L(e.av)}, remise en attente`, livree: e => `<b>Livrée</b> par ${L(e.l)}`, pas_livree: () => '« Livré » annulé : remise à livrer', adresse: e => `Adresse modifiée${e.av ? ' (avant : ' + esc(e.av) + ')' : ''}`,
-    position: e => `Position corrigée : elle était à ${esc(String(e.km).replace('.', ','))} km de là`, annulee_tk: () => 'Annulée sur Takeaway', auto: e => `Clôturée toute seule : ${L(e.l)} n'a pas appuyé sur « Livré » (heure estimée)` };
+  const T = histEvT(L);
   const ev = (d.evts || []).length ? d.evts : [d.recue_at && { t: d.recue_at, e: 'recue' }, d.envoyee_at && { t: d.envoyee_at, e: 'envoyee', l: d.livreur, tr: d.tournee, s: d.sac }, d.livree_at && { t: d.livree_at, e: 'livree', l: d.livreur }].filter(Boolean);
   // le problème d'adresse et sa réparation font partie du déroulé, même si tout s'est bien fini
   const pbAdr = ADR_PB[d.adr_souci], fixAdr = ADR_FIX[d.adr_fix], steps = ev.slice();
@@ -3768,6 +3777,128 @@ async function openHist(id) {
     <button class="primary" style="margin-top:16px" id="tipOk">Fermer</button>`;
   $('tipOk').onclick = closeTip;
 }
+// ================= Signaler une commande qui bug (livreurs et desk) =================
+// 2 touches : la commande, puis le motif (déjà envoyé) ; un petit mot reste facultatif. La base ajoute elle-même l'état de la commande.
+// Sans réseau, le signalement attend dans le téléphone et part tout seul. Jamais le nom, le téléphone ni le commentaire du client.
+const SIG_M = { adresse: 'Mauvaise adresse', gps: 'GPS au mauvais endroit', paiement: 'Paiement ou montant faux', bloque: 'Bouton ou app bloqués', double: 'Commande en double',
+  heure: 'Heure fausse', statut: 'Mauvais statut', pas_arrivee: 'Jamais arrivée dans l\'app', autre: 'Autre problème' };
+const SIG_BY = { livreur: ['adresse', 'gps', 'paiement', 'bloque', 'autre'], desk: ['adresse', 'double', 'heure', 'paiement', 'statut', 'autre'] };
+const SIG_ST = { a_attribuer: 'En attente', attribuee: 'En livraison', livree: 'Livrée', archivee: 'Clôturée' }, SIG_KEY = 'v2_sig_q';
+let sig = null, sigBusy = null, adminSigs = null, adminSigsAt = 0;
+const sigLink = () => '<button class="undoLink sigLink" data-a="sigOpen">Une commande bug ? Signale-la</button>';
+const sigQ = () => { try { return JSON.parse(localStorage.getItem(SIG_KEY) || '[]'); } catch (e) { return []; } };
+const sigSaveQ = q => q.length ? localStorage.setItem(SIG_KEY, JSON.stringify(q.slice(-20))) : localStorage.removeItem(SIG_KEY);
+const sigTodo = () => (adminSigs || []).filter(s => !s.regle_at).length;
+function sigDevice() {
+  const u = navigator.userAgent, d = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'PC Windows' : 'Autre';
+  return d + (isStandalone() ? ', app installée' : ', navigateur');
+}
+function sigOpen(id, num, sub) {
+  const r = id && rows.find(x => x.id === id);
+  sig = { sid: crypto.randomUUID(), id: id || null, num: r ? numOf(r) : num || '', sub: r ? shortAddress(r) : sub || '', step: id ? 'motif' : 'pick', info: '', motif: '', res: '',
+    page: tab + (profileView !== 'main' ? ' ' + profileView : ''), at: new Date().toISOString() };
+  tipRole = null; sigRender(); $('tipModal').classList.remove('hidden', 'closing');
+}
+function sigRender() {
+  const s = sig, X = `<button class="x" data-a="sigClose" aria-label="Fermer">${X_SVG}</button>`, T = t => `<div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${t}</div>`;
+  let h = X;
+  if (s.step === 'pick') {
+    const L = rows.filter(r => ['a_attribuer', 'attribuee', 'livree'].includes(r.statut) && (me.role !== 'livreur' || r.livreur === me.nom)).sort((a, b) => numOf(a).localeCompare(numOf(b), 'fr', { numeric: true }));
+    h += T('Quelle commande ?') + (L.length ? `<div class="sigNums">${L.map(r => `<button data-a="sigPick" data-id="${r.id}"><b>${esc(numOf(r))}</b><small>${esc(villageN(r.ville))}</small></button>`).join('')}</div>` : '<div class="muted" style="margin-top:8px">Aucune commande pour l\'instant.</div>')
+      + '<button class="ghost sigMiss" data-a="sigMiss">Elle n\'est jamais arrivée dans l\'app</button>';
+  } else if (s.step === 'num') {
+    h += T('Commande jamais arrivée') + `<label for="sigNum">Son numéro</label><input id="sigNum" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="ex. 912">
+      <button class="primary" style="margin-top:12px" data-a="sigNumOk">Signaler</button>`;
+  } else if (s.step === 'motif') {
+    h += T('Commande ' + esc(s.num || '?')) + `${s.sub ? `<div class="muted" style="margin-top:4px">${esc(s.sub)}</div>` : ''}${s.info ? `<div class="hLate">${esc(s.info)}</div>` : ''}
+      <div class="sigGrid">${(SIG_BY[me.role] || SIG_BY.desk).map(m => `<button data-a="sigMotif" data-v="${m}">${SIG_M[m]}</button>`).join('')}</div>`;
+  } else {
+    h += T(s.res === 'erreur' ? 'Pas envoyé' : 'Merci, c\'est signalé') + `<div class="muted" style="margin-top:4px">Commande ${esc(s.num || '?')} · ${SIG_M[s.motif]}</div>
+      ${s.res === 'hors' ? '<div class="hLate">Pas de réseau : il partira tout seul dès que le réseau revient.</div>' : s.res === 'erreur' ? '<div class="hLate ko">Le serveur a refusé l\'envoi. Réessaie dans un instant.</div>' : ''}
+      ${s.res === 'erreur' ? '<button class="primary" style="margin-top:14px" data-a="sigRetry">Réessayer</button>' : `<label for="sigNote">Un mot pour expliquer (facultatif)</label>
+      <textarea id="sigNote" class="sigNote" maxlength="300" autocomplete="off" placeholder="Ce qui s'est passé. Pas de nom ni de numéro du client.">${esc(s.note || '')}</textarea>
+      <button class="primary" style="margin-top:12px" data-a="sigEnd">Terminer</button>`}
+      ${s.id ? '<button class="undoLink" data-a="sigBack">Changer de motif</button>' : ''}`;
+  }
+  $('tipBody').innerHTML = h;
+  if (s.step === 'num') { const i = $('sigNum'); i.onkeydown = e => { if (e.key === 'Enter') sigNumOk(); }; setTimeout(() => i.focus(), 60); }
+}
+async function sigSend(motif) {
+  const s = sig; s.motif = motif; const net = navigator.connection && navigator.connection.effectiveType;
+  const x = { p_sid: s.sid, p_delivery: s.id, p_commande: s.num, p_motif: motif, p_note: s.note || null, p_nom: me.nom, p_role: me.role,
+    p_ctx: { version: verTag || '', appareil: sigDevice(), ecran: innerWidth + ' x ' + innerHeight, reseau: navigator.onLine ? net || 'en ligne' : 'hors ligne', page: s.page, a: s.at } };
+  sigSaveQ(sigQ().filter(q => q.p_sid !== s.sid).concat(x));
+  s.res = await sigFlush(); return s.res;
+}
+function sigFlush() {   // envoie ce qui attend ; 'ok', 'hors' (pas de réseau : on réessaiera) ou 'erreur' (refusé par la base : on n'insiste pas)
+  return sigBusy = sigBusy || (async () => {
+    let res = 'ok';
+    try {
+      for (let x; (x = sigQ()[0]);) {
+        let ko = false;
+        try { await apiRaw('rpc/signaler', { method: 'POST', body: x }); } catch (e) { if (e.network) return 'hors'; ko = true; }
+        res = ko ? 'erreur' : 'ok';
+        const k = JSON.stringify(x); sigSaveQ(sigQ().filter(q => JSON.stringify(q) !== k));   // complété entre-temps (petit mot) : il repart
+      }
+    } finally { sigBusy = null; }
+    return res;
+  })();
+}
+async function sigMotif(m) { const s = sig; $('tipBody').querySelectorAll('.sigGrid button').forEach(b => b.disabled = true); await sigSend(m); if (sig === s) { s.step = 'fin'; sigRender(); } }
+async function sigNumOk() {
+  const n = $('sigNum').value.replace(/[^0-9A-Za-z-]/g, ''); if (!n) { toast('Tape le numéro de la commande'); $('sigNum').focus(); return; }
+  sig.num = n; const r = rows.find(x => numOf(x) === n && x.statut !== 'archivee');
+  if (r && (me.role !== 'livreur' || r.livreur === me.nom)) {   // elle est là : on le dit, et on peut quand même signaler un problème
+    sig.id = r.id; sig.sub = shortAddress(r); sig.step = 'motif';
+    sig.info = 'Elle est bien dans l\'app : ' + (r.statut === 'a_attribuer' ? 'en attente' + (r.lot != null ? ', tournée ' + r.lot : '') : r.statut === 'livree' ? 'livrée par ' + dn(r.livreur) : 'chez ' + dn(r.livreur)) + '. Un autre problème ?';
+    return sigRender();
+  }
+  await sigMotif('pas_arrivee');
+}
+async function sigEnd() { const n = $('sigNote') ? $('sigNote').value.trim() : ''; if (n !== (sig.note || '')) { sig.note = n; sigSend(sig.motif); } sigClose(); }
+function sigClose() { document.activeElement && document.activeElement.blur(); closeTip(); }
+// ---- Côté admin : liste dans l'historique (filtre « Signalées ») ----
+async function loadSigs(force) {
+  if (!me || me.role !== 'admin' || (!force && Date.now() - adminSigsAt < 60000)) return;
+  adminSigsAt = Date.now(); const d = new Date(); d.setDate(d.getDate() - 90);
+  try { adminSigs = await rpc('admin_signalements', { p_from: ymd(d) }) || []; } catch (e) { adminSigs = adminSigs || []; }
+  if (tab === 'profile') requestRender();
+}
+const sigWho = s => (s.auteur ? dn(s.auteur) : 'Quelqu\'un') + (s.role ? ' (' + roleLabel(s.role).toLowerCase() + ')' : '');
+function sigListHTML(L) {
+  if (!L.length) return '<div class="card" data-key="sg-none"><div class="muted">Aucune commande signalée sur cette période.</div></div>';
+  const by = {}; L.forEach(s => (by[s.soiree] = by[s.soiree] || []).push(s));
+  return Object.keys(by).sort().reverse().map(d => `<div data-hday="${d}"><h2>${dayLabel(d)} · ${plural(by[d].length, 'signalement')}</h2><div class="card" data-key="sg-${d}" style="padding-top:6px;padding-bottom:6px">${by[d].map(s =>
+    `<button class="line hLine" data-a="sigDet" data-id="${esc(s.id)}" data-hq="${esc(nomKey((s.commande || '') + ' ' + (s.auteur || '') + ' ' + (s.snap.livreur || '') + ' ' + (s.snap.ville || '') + ' ' + villageN(s.snap.ville)))}">
+      <div class="who"><b>${hhmm(s.created_at)}</b> · ${esc(SIG_M[s.motif] || s.motif)}<div class="muted">${esc(sigWho(s))}${s.snap.ville ? ' · ' + esc(villageN(s.snap.ville)) : ''}</div>
+        ${s.note ? `<div class="sigTx">${esc(s.note)}</div>` : ''}<div class="hTags"><i class="${s.regle_at ? 'ok' : 'ko'}">${s.regle_at ? 'Réglé' : 'À regarder'}</i></div></div>
+      ${s.commande ? `<span class="cmdmini">${esc(String(s.commande).replace(/^#/, ''))}</span>` : ''}<span class="go">›</span></button>`).join('')}</div></div>`).join('');
+}
+function sigDet(id) {
+  const s = (adminSigs || []).find(x => x.id === id); if (!s) return;
+  const a = s.snap || {}, c = s.ctx || {}, L = n => esc(n ? dn(n) : '?'), T = histEvT(L), line = (k, v) => v || v === 0 ? `<div class="hInfo"><span>${k}</span><b>${v}</b></div>` : '', yn = v => v ? 'Oui' : 'Non';
+  const late = c.a && Date.parse(s.created_at) - Date.parse(c.a) > 120000;   // envoyé plus tard (pas de réseau)
+  tipRole = null;
+  $('tipBody').innerHTML = `<button class="x" data-a="sigClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">Commande ${esc(String(s.commande || '?').replace(/^#/, ''))}</div>
+    <div class="hLate ko"><b>${esc(SIG_M[s.motif] || s.motif)}</b><br>Signalé par ${esc(sigWho(s))}, ${dayLabel(s.soiree).toLowerCase()} à ${hhmm(late ? c.a : s.created_at)}${s.note ? `<div style="margin-top:6px;color:var(--txt);white-space:pre-wrap">${esc(s.note)}</div>` : ''}</div>
+    <h2 style="margin-top:16px">Au moment du signalement</h2>
+    ${s.motif === 'pas_arrivee' ? line('GeoLoc vu à', a.geoloc_vu ? hhmm(a.geoloc_vu) : 'jamais') + line('En attente dans GeoLoc', a.geoloc_attente) + line('Dernière commande reçue', a.derniere_recue ? hhmm(a.derniere_recue) : 'aucune') + line('Reçues en 1 h', a.recues_1h) + line('Connue de Takeaway', yn(a.chez_takeaway)) + line('Déjà dans l\'app', yn(a.deja_dans_app))
+      : `${a.rue || a.numero ? `<div class="hAddr">${esc([a.numero, a.rue].filter(Boolean).join(' '))}${a.appartement ? ' · bte ' + esc(a.appartement) : ''}<br>${esc([a.code_postal, a.ville].filter(Boolean).join(' '))}</div>` : a.ville ? `<div class="hAddr">${esc([a.code_postal, a.ville].filter(Boolean).join(' '))}</div>` : ''}
+      ${a.lat != null ? `<a class="undoLink" style="text-align:left;padding:8px 0" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${+a.lat},${+a.lon}">Voir sa position sur la carte</a>` : a.apres_coup || !a.rue ? '' : '<div class="muted">Pas de position sur la carte</div>'}
+      ${line('Problème d\'adresse', ADR_PB[a.adr_souci] ? ADR_PB[a.adr_souci] + ' · ' + (ADR_FIX[a.adr_fix] || 'pas réglé') : '')}${line('Adresse reçue', a.adr_avant ? esc(a.adr_avant) : '')}
+      ${line('Statut', SIG_ST[a.statut])}${line('Livreur', a.livreur ? L(a.livreur) + (a.tournee ? ' · tournée ' + esc(a.tournee) : '') : '')}${line('Prévue à', a.heure_prevue ? esc(a.heure_prevue) : '')}${line('Reçue à', a.recue_at ? hhmm(a.recue_at) : '')}${line('Livrée à', a.livree_at ? hhmm(a.livree_at) : '')}
+      ${line('Origine', [a.source === 'geoloc' ? 'GeoLoc' : a.source ? esc(a.source) : 'Ajoutée à la main', a.canal === 'takeaway' ? 'Takeaway' : ''].filter(Boolean).join(' · '))}${line('Paiement', [a.paiement ? payShort(a.paiement) : '', a.montant != null ? money(a.montant) : ''].filter(Boolean).join(' · '))}
+      ${line('Autres commandes du même numéro', a.meme_numero)}${a.tk_annulee ? line('Takeaway', 'Annulée') : ''}${a.geoloc_gone_at ? line('Sortie de GeoLoc à', hhmm(a.geoloc_gone_at)) : ''}`}
+    ${line('Appareil', [c.appareil, c.ecran].filter(Boolean).map(esc).join(' · '))}${line('Réseau', c.reseau ? esc(c.reseau) + (late ? ', envoyé à ' + hhmm(s.created_at) : '') : '')}${line('Page', c.page ? esc(c.page) : '')}${line('Version de l\'app', c.version ? esc(c.version.slice(0, 8)) : '')}
+    ${(s.evts || []).length ? `<h2 style="margin-top:16px">Déroulé</h2>${s.evts.map(e => `<div class="hEv ${SOUCIS[e.e] ? 'ko' : ''}"><span>${hhmm(e.t)}</span><div>${T[e.e] ? T[e.e](e) : esc(e.e)}</div></div>`).join('')}` : ''}
+    <button class="${s.regle_at ? 'ghost' : 'primary'}" style="margin-top:16px;width:100%" data-a="sigRegle" data-id="${esc(s.id)}">${s.regle_at ? 'Remettre à regarder' : 'Réglé'}</button>`;
+  $('tipModal').classList.remove('hidden', 'closing');
+}
+async function sigRegle(id) {
+  const s = (adminSigs || []).find(x => x.id === id); if (!s) return; const okv = !s.regle_at;
+  try { await rpc('admin_signalement_regle', { p_id: id, p_ok: okv }); } catch (e) { return toast('Erreur réseau, réessaie'); }
+  s.regle_at = okv ? new Date().toISOString() : null; sigClose(); render(); histSearch();
+}
 let profileView = 'main', histDays = 7, histData = null, histLoading = false;
 async function loadHistory() {
   histLoading = true; render();
@@ -3775,6 +3906,7 @@ async function loadHistory() {
   let q = 'stats_log?select=delivery_id,soiree,livreur,tournee,sac,livree_at,paiement,canal,commande,ville&order=livree_at.desc&limit=1000&soiree=gte.' + ymd(d);
   if (me.role === 'livreur') q += '&livreur=eq.' + encodeURIComponent(me.nom);
   try { histData = await api(q) || []; } catch (e) { histData = null; toast('Historique indisponible, réessaie'); }
+  if (me.role === 'admin') loadSigs(true);
   if (me.role === 'admin' && histData) try { histInfo = {}; (await rpc('admin_cmd_list', { p_from: ymd(d) }) || []).forEach(x => histInfo[x.delivery_id] = x); } catch (e) {}
   histLoading = false; resetAnimations(); render(); histSearch();
 }
@@ -3786,29 +3918,32 @@ function renderHistory() {
   let h = `<button class="ghost" style="min-height:40px;margin-bottom:4px" data-a="profBack">‹ Profil</button>
     <div class="chips">${[7, 30, 90].map(n => `<button data-a="histDays" data-v="${n}" class="${histDays === n ? 'on' : ''}">${n} jours</button>`).join('')}</div>`;
   if (histLoading || histData === null) { $('list').innerHTML = h + '<div class="card" data-key="h-load"><div class="loading"><div class="spin"></div><div>Chargement…</div></div></div>'; return; }
-  if (!histData.length) { $('list').innerHTML = h + '<div class="card" data-key="h-empty"><div class="muted">Aucune livraison sur cette période.</div></div>'; return; }
+  if (!histData.length && !(me.role === 'admin' && (adminSigs || []).length)) { $('list').innerHTML = h + '<div class="card" data-key="h-empty"><div class="muted">Aucune livraison sur cette période.</div></div>'; return; }
   const by = {}, adm = me.role === 'admin', nL = histData.filter(histLate).length, nS = histData.filter(histBad).length;
-  if (adm) h += `<div class="chips hChips">${[['tout', 'Tout', histData.length], ['retard', 'En retard', nL], ['soucis', 'Problèmes', nS]].map(([k, t, n]) => `<button data-a="histFilt" data-v="${k}" class="${histFilt === k ? 'on' : ''}">${t} <small>${n}</small></button>`).join('')}</div>
+  const d0 = new Date(); d0.setDate(d0.getDate() - histDays); const SG = adm ? (adminSigs || []).filter(x => x.soiree >= ymd(d0)) : [];
+  if (adm) h += `<div class="chips hChips">${[['tout', 'Tout', histData.length], ['retard', 'En retard', nL], ['soucis', 'Problèmes', nS], ['sign', 'Signalées', SG.filter(x => !x.regle_at).length]].map(([k, t, n]) => `<button data-a="histFilt" data-v="${k}" class="${histFilt === k ? 'on' : ''}">${t} <small>${n}</small></button>`).join('')}</div>
     <input id="histQ" type="search" placeholder="N° de commande, livreur ou ville" value="${esc(histQ)}" autocomplete="off" style="margin-top:10px">`;
+  if (adm && histFilt === 'sign') { $('list').innerHTML = h + sigListHTML(SG) + '<div class="muted" style="margin-top:10px">L\'adresse et le petit mot s\'effacent après 14 jours.</div>'; return; }
   const shown = !adm || histFilt === 'tout' ? histData : histData.filter(r => histFilt === 'retard' ? histLate(r) : histBad(r));
   shown.forEach(r => (by[r.soiree] = by[r.soiree] || []).push(r));
   if (adm && histFilt === 'soucis') { const AA = histData.map(histAdr).filter(Boolean), c = f => AA.filter(a => f === '' ? !ADR_FIX[a.fix] : a.fix === f).length;
     if (AA.length) h += `<div class="card hAdr" data-key="h-adr"><b>${AA.length} problème${AA.length > 1 ? 's' : ''} d'adresse reçu${AA.length > 1 ? 's' : ''} de GeoLoc</b><div class="hTags">${[['takeaway', 'avec Takeaway'], ['app', 'par l\'app'], ['main', 'à la main'], ['caisse', 'à la caisse'], ['', 'pas réglés']].filter(([k]) => k === 'takeaway' || k === '' || c(k)).map(([k, t]) => `<i class="${k === '' ? (c(k) ? 'ko' : '') : c(k) ? 'ok' : ''}">${c(k)} ${t}</i>`).join('')}</div></div>`; }
+  const d14 = new Date(); d14.setDate(d14.getDate() - 13); const sg = r => solo && r.delivery_id && r.soiree >= ymd(d14);   // le livreur peut signaler ses commandes des 14 derniers jours
   const tot = shown.length, tours = new Set(shown.map(r => r.soiree + '|' + r.livreur + '|' + r.tournee)).size;
   h += `<div class="tiles"><div class="tile"><small>Livraisons</small><b>${tot}</b></div><div class="tile"><small>Tournées</small><b>${tours}</b></div></div>`;
   if (!tot) h += '<div class="card" data-key="h-none"><div class="muted">Rien à signaler sur cette période.</div></div>';
   Object.keys(by).sort().reverse().forEach(day => {
     const list = by[day].sort((a, b) => a.livree_at < b.livree_at ? 1 : -1);
     h += `<div data-hday="${day}"><h2>${dayLabel(day)} · ${list.length} livraison${list.length > 1 ? 's' : ''}</h2><div class="card" data-key="h-${day}" style="padding-top:6px;padding-bottom:6px">` +
-      list.map(r => { const m = adm ? histLate(r) : 0, S = adm ? histSoucis(r) : [], A = adm ? histAdr(r) : null, num = String(r.commande || '').replace(/^#/, ''); return `<${adm ? `button data-a="histOpen" data-id="${esc(r.delivery_id)}" data-hq="${esc(nomKey(num + ' ' + r.livreur + ' ' + (r.ville || '') + ' ' + villageN(r.ville) + ' ' + villeN(r.ville)))}"` : 'div'} class="line${adm ? ' hLine' : ''}">
+      list.map(r => { const m = adm ? histLate(r) : 0, S = adm ? histSoucis(r) : [], A = adm ? histAdr(r) : null, num = String(r.commande || '').replace(/^#/, ''); return `<${adm ? `button data-a="histOpen" data-id="${esc(r.delivery_id)}" data-hq="${esc(nomKey(num + ' ' + r.livreur + ' ' + (r.ville || '') + ' ' + villageN(r.ville) + ' ' + villeN(r.ville)))}"` : sg(r) ? `button data-a="sigOpen" data-id="${esc(r.delivery_id)}" data-num="${esc(num)}" data-w="${esc(villageN(r.ville))}"` : 'div'} class="line${adm || sg(r) ? ' hLine' : ''}">
         <div class="who"><b>${hhmm(r.livree_at)}</b> · T${esc(r.tournee ?? '?')}${r.sac ? ' · ' + esc(ordFem(r.sac)) : ''}${solo ? '' : ' · ' + esc(dn(r.livreur))}
           <div class="muted">${esc(villageN(r.ville) || 'Commune inconnue')} · ${payShort(r.paiement)}${r.canal === 'takeaway' ? ' · Takeaway' : ''}</div>
           ${m || S.length || A ? `<div class="hTags">${m ? `<i class="ko">+${m} min</i>` : ''}${A ? `<i class="${ADR_FIX[A.fix] ? 'ok' : 'ko'}">${ADR_PB[A.pb]} · ${ADR_FIX[A.fix] || 'pas réglé'}</i>` : ''}${S.map(x => `<i>${SOUCIS[x]}</i>`).join('')}</div>` : ''}</div>
-        ${num ? `<span class="cmdmini">${esc(num)}</span>` : ''}${adm ? '<span class="go">›</span>' : ''}
-      </${adm ? 'button' : 'div'}>`; }).join('') + `</div></div>`;
+        ${num ? `<span class="cmdmini">${esc(num)}</span>` : ''}${adm || sg(r) ? '<span class="go">›</span>' : ''}
+      </${adm || sg(r) ? 'button' : 'div'}>`; }).join('') + `</div></div>`;
   });
   h += adm ? `<div class="muted" style="margin-top:10px">Touche une commande pour voir son adresse et son déroulé. L'adresse est gardée 14 jours, visible seulement avec le code admin. Le nom, le téléphone et le commentaire du client ne sont jamais gardés.</div>`
-    : `<div class="muted" style="margin-top:10px">Cet historique ne montre aucune donnée client : seulement le n° de commande, la commune, l'heure, la tournée et le type de paiement.</div>`;
+    : `<div class="muted" style="margin-top:10px">Touche une livraison pour signaler un problème. Cet historique ne montre aucune donnée client : seulement le n° de commande, la commune, l'heure, la tournée et le type de paiement.</div>`;
   $('list').innerHTML = h;
 }
 
@@ -3922,6 +4057,7 @@ function renderTeam() {   // onglet Livreurs : tout le détail des tournées, da
   let h = tourCards(list.map(d => d.n));
   if (atShop.length) h += shopChips(atShopNoms);
   h += soonChips(list.map(d => d.n).concat(atShopNoms));
+  if (me.role !== 'admin') h += sigLink();
   $('list').innerHTML = h;
   $('sendHost').innerHTML = '';
 }
@@ -3982,6 +4118,7 @@ function renderProfile() {
   if (profileView === 'prefs') return renderPrefs();
   if (profileView === 'ai') return renderAi();
   if (profileView === 'stats') return renderStatsPage();
+  loadSigs();
   $('hello').textContent = 'Profil'; $('count').textContent = 'Sushi Drive · Sushi Shop Wavre';
   const initials = me.role === 'admin' ? 'A' : me.nom.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
   const other = me.role === 'livreur' ? 'desk' : me.role === 'desk' ? 'livreur' : null;
@@ -3997,7 +4134,7 @@ function renderProfile() {
     if (me.role === 'desk') h += pRow('deskCodes', I_KEY, 'Codes caisse des livreurs', 'Pour mettre un livreur en départ quand il a oublié');
     h += pRow('myTel', I_PHONE_P, 'Mon numéro', t ? fmtTel(t) + ' · la desk et les livreurs peuvent t\'appeler' : 'Ajoute-le pour que la desk et les livreurs puissent t\'appeler', t ? '' : 'hi'); }
   if (me.role !== 'desk') h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons et tournées par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
-  if (me.role !== 'desk') h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : 'Toutes les livraisons de l\'équipe');
+  if (me.role !== 'desk') h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : sigTodo() ? plural(sigTodo(), 'signalement') + ' à regarder' : 'Toutes les livraisons de l\'équipe', sigTodo() ? 'hi' : '');
   if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
   h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? 'Notifications, GPS, rappels, thème' : pcCan() ? 'Écran PC avec la carte, thème' : 'Thème de l\'application');
   if (me.role === 'livreur') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Les maisons en 3D avec Plans / Google Maps');
@@ -4730,6 +4867,17 @@ document.addEventListener('click', async e => {
         localStorage.setItem(KM_KEY, ymd(soireeNow())); closeKm(); toast('Bon service !'); break;
       case 'kmLater': if (kmMode === 'end') kmEndSnooze = Date.now() + 45 * 60000; closeKm(); break;
       case 'kmEndDone': localStorage.setItem(KM_END_KEY, kmShift()); render(); toast('Merci, bon retour !'); break;
+      case 'sigOpen': sigOpen(id, b.dataset.num, b.dataset.w); break;
+      case 'sigPick': sig.id = id; sig.num = numOf(it || {}); sig.sub = it ? shortAddress(it) : ''; sig.step = 'motif'; sigRender(); break;
+      case 'sigMiss': sig.step = 'num'; sigRender(); break;
+      case 'sigNumOk': await sigNumOk(); break;
+      case 'sigMotif': await sigMotif(b.dataset.v); break;
+      case 'sigRetry': b.disabled = true; await sigSend(sig.motif); sigRender(); break;
+      case 'sigBack': sig.note = $('sigNote') ? $('sigNote').value.trim() : sig.note; sig.step = 'motif'; sig.info = ''; sigRender(); break;
+      case 'sigEnd': await sigEnd(); break;
+      case 'sigClose': sigClose(); break;
+      case 'sigDet': sigDet(id); break;
+      case 'sigRegle': b.disabled = true; await sigRegle(id); b.disabled = false; break;
       case 'feedback': openFb(); break;
       case 'fbClose': stopDictation(); closeFb(); break;
       case 'fbMic': toggleDictation(b); break;
