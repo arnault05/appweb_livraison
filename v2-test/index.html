@@ -4300,7 +4300,7 @@ function pcRouteHtml(sel) {
     return `<div class="pcG">${Math.max(1, Math.round(r.legs[i]))} min</div><div class="pcS"><b>${esc(numOf(x))}</b><strong>${hhmm(at)}</strong><br>${lateBy === null ? '&nbsp;' : lateBy > 0 ? `<span class="${lateBy >= 10 ? 'ko' : ''}">${lateBy} min après</span>` : `<span class="ok">${lateBy === 0 ? 'pile à l\'heure' : -lateBy + ' min avant'}</span>`}</div>`; }).join('');
   const back = r.legs[r.legs.length - 1]; t += (back + etaMarge()) * 60000;
   return `<div class="pcRt"><b>${Math.round((t - t0) / 60000)} min</b><span class="muted">${nums}${r.km ? ' · ' + r.km.toFixed(r.km < 10 ? 1 : 0).replace('.', ',') + ' km' : ''} · ${r.src === 'google' ? 'avec les bouchons (Google, ' + hhmm(r.at) + ')' : r.wait ? 'calcul des bouchons…' : 'sans les bouchons'}</span>${clr}</div>
-    <div class="pcSt"><div class="pcS"><b>Shop</b><strong>${hhmm(t0)}</strong><br>si départ maintenant</div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS"><b>Shop</b><strong>${hhmm(t)}</strong><br>retour</div></div>${warn}`;
+    <div class="pcSt"><div class="pcS"><b>Shop</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS"><b>Shop</b><strong>${hhmm(t)}</strong><br>retour</div></div>${warn}`;
 }
 // ---- Carte Google Maps (clé d'affichage réglée par l'admin, limitée à notre adresse) ----
 function pcMsg(t, x) { $('pcNo').classList.toggle('hidden', !t); $('pcNo').innerHTML = t ? `<b>${t}</b><span>${x || ''}</span>` : ''; }
