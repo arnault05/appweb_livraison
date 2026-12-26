@@ -815,7 +815,6 @@
   .pcGrip:hover::before, .pcGrip:focus-visible::before, .pcGrip.drag::before { opacity: 1; } .pcGrip:hover::after, .pcGrip:focus-visible::after, .pcGrip.drag::after { background: var(--blue); } .pcGrip:focus { outline: none; }
   body.pcDrag, body.pcDrag * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; } body.pcDrag #pcMap { pointer-events: none; }
   .pcWrap { position: relative; flex: 1; min-height: 0; display: flex; container-type: inline-size; }
-  @container (max-width: 640px) { .pcLeg { top: 60px !important; max-width: calc(100% - 24px) !important; } }
   .pcList { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--card); }
   .pcHead { padding: 16px 14px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 8px; }
   .pcHead b { display: block; font-size: 18px; letter-spacing: -.02em; line-height: 1.15; } .pcHead div { flex: 1; min-width: 0; } .pcHead small { color: var(--mute); font-size: 13px; }
@@ -834,11 +833,14 @@
   .pcMid { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   #pcMap { flex: 1; min-height: 0; background: var(--soft); }
   .pcNo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--mute); gap: 6px; } .pcNo b { color: var(--txt); font-size: 19px; }
-  .pcTools { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; z-index: 2; }
-  .pcTools button, .pcHead button { background: var(--card); color: var(--txt); border: 1px solid var(--line); min-height: 38px; padding: 0 14px; font-size: 14px; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.14); }
+  /* légende et boutons dans une barre au-dessus de la carte : rien ne passe devant les commandes */
+  .pcBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .pcTools { display: flex; gap: 6px; margin-left: auto; } .pcTools:empty { display: none; }
+  .pcTools button, .pcHead button { background: var(--card); color: var(--txt); border: 1px solid var(--line); min-height: 38px; padding: 0 14px; font-size: 14px; font-weight: 600; }
+  .pcTools button { min-height: 34px; padding: 0 12px; font-size: 13.5px; } .pcTools .pcZ { width: 34px; padding: 0; display: grid; place-items: center; }
   .pcHead button { box-shadow: none; min-height: 34px; padding: 0 12px; font-size: 13px; }
   .pcTools button.on { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
-  .pcLeg { position: absolute; left: 12px; top: 12px; z-index: 2; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 7px 11px; font-size: 12.5px; display: flex; gap: 11px; flex-wrap: wrap; max-width: calc(100% - 330px); }
+  .pcLeg { font-size: 12.5px; display: flex; gap: 4px 11px; flex-wrap: wrap; color: var(--mute); }
   .pcLeg span { display: flex; align-items: center; gap: 5px; } .pcLeg i { width: 11px; height: 11px; border-radius: 3px; border: 2px solid var(--u); }
   /* le bandeau du trajet monte d'en dessous et redescend, en un seul mouvement ; la carte suit sans secousse */
   .pcBand { height: 0; overflow: hidden; pointer-events: none; transition: height .48s cubic-bezier(.22, .8, .24, 1); } .pcBand.open { pointer-events: auto; }
@@ -936,8 +938,8 @@
 <!-- ===== Écran PC de la desk (option) ===== -->
 <section id="pc" aria-label="Commandes en attente et carte">
   <aside class="pcList"><div class="pcHead" id="pcHead"></div><div class="pcRows" id="pcRows"></div></aside>
-  <div class="pcMid"><div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div>
-    <div class="pcLeg" id="pcLeg"></div><div class="pcTools" id="pcTools"></div></div>
+  <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcLeg" id="pcLeg"></div><div class="pcTools" id="pcTools"></div></div>
+    <div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div></div>
     <div class="pcBand" id="pcBand"><div class="pcRoute" id="pcRoute"></div></div></div>
   <div class="pcGrip" id="pcGripL" role="separator" aria-orientation="vertical" aria-label="Largeur de la liste" tabindex="0"></div>
   <div class="pcGrip" id="pcGripR" role="separator" aria-orientation="vertical" aria-label="Largeur de la colonne de droite" tabindex="0"></div>
@@ -4242,8 +4244,8 @@ function pcRender() {
       ${k >= 0 ? `<span class="pcN">${k + 1}</span>` : '<span></span>'}</button>`; };
   put('pcRows', (free.map(row).join('') || '<div class="muted" style="padding:16px 14px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>')
     + lots.map(l => `<div class="pcSep">Tournée ${l.n} en attente</div>` + l.items.map(row).join('')).join(''));
-  put('pcLeg', [['r', 'moins de 10 min'], ['o', '10 à 20'], ['g', 'plus de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
-  put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>` : '');
+  put('pcLeg', [['r', '- de 10 min'], ['o', '10 à 20'], ['g', '+ de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
+  put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>${[['pcOut', 'Dézoomer', 'M5 12h14'], ['pcIn', 'Zoomer', 'M5 12h14M12 5v14']].map(([a, t, d]) => `<button class="pcZ" data-a="${a}" title="${t}" aria-label="${t}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}` : '');
   pcBandSet(pcRouteHtml(sel));
   pcMapLoad(); pcDraw(pool, sel);
 }
@@ -4330,7 +4332,7 @@ function pcStyle(dark) {
 function pcMapInit() {
   const G = google.maps, dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
   pcMap = new G.Map($('pcMap'), { center: { lat: pcShop.lat, lng: pcShop.lon }, zoom: 12, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: false, clickableIcons: false,
-    isFractionalZoomEnabled: true, mapTypeControl: false, cameraControl: false, zoomControl: true, styles: pcStyle(dark), colorScheme: dark ? 'DARK' : 'LIGHT' });
+    isFractionalZoomEnabled: true, mapTypeControl: false, cameraControl: false, zoomControl: false, styles: pcStyle(dark), colorScheme: dark ? 'DARK' : 'LIGHT' });
   pcMap.addListener('dragstart', () => { pcMoved = true; pcZoomed = false; });
   const stop = () => { pcAnim = null; };
   $('pcMap').addEventListener('wheel', () => { stop(); pcZoomed = false; clearTimeout(pcZT); }, { passive: true, capture: true });
@@ -4341,14 +4343,16 @@ function pcMapInit() {
   class Pins extends G.OverlayView {   // toutes les étiquettes ensemble : elles s'écartent quand deux clients sont voisins
     onAdd() { this.el = document.createElement('div'); this.el.className = 'pcOv'; this.getPanes().overlayMouseTarget.appendChild(this.el); G.OverlayView.preventMapHitsFrom(this.el); }
     // place de chaque étiquette autour de son adresse, sans se chevaucher ; keep : garder la place d'avant tant qu'elle est libre (rien ne saute)
-    layout(px, keep) {
+    // box : partie visible de la carte ; une étiquette qui serait coupée au bord passe de l'autre côté de son adresse
+    layout(px, keep, box) {
       const w = 50, h = 36, used = [], out = new Map(), hit = (x, y) => used.some(u => x < u[0] + u[2] + 5 && u[0] < x + w + 5 && y < u[1] + u[3] + 5 && u[1] < y + h + 5);
+      const cut = (q, x, y) => q.x > box[0] && q.x < box[2] && q.y > box[1] && q.y < box[3] && (x < box[0] + 3 || x + w > box[2] - 3 || y < box[1] + 9 || y + h > box[3] - 3);
       const D = [[-w / 2, -h - 12], [12, -h / 2], [-w - 12, -h / 2], [-w / 2, 12], [12, -h - 8], [-w - 12, -h - 8], [12, 8], [-w - 12, 8]];
       const s = px(pcShop); used.push([s.x - 17, s.y - 17, 34, 34]);
       const P = (this.pins || []).map(p => ({ id: p.r.id, q: px(p.r) })); P.forEach(({ q }) => used.push([q.x - 4, q.y - 4, 8, 8]));
       P.forEach(({ id, q }) => {
-        let b = keep && this.off && this.off.get(id) || null; if (b && hit(q.x + b[0], q.y + b[1])) b = null;
-        for (let k = 0; k < 5 && !b; k++) for (const [dx, dy] of D) { const x = dx + Math.sign(dx + w / 2) * k * 30, y = dy + Math.sign(dy + h / 2) * k * 26; if (!hit(q.x + x, q.y + y)) { b = [x, y]; break; } }
+        let b = keep && this.off && this.off.get(id) || null; if (b && (hit(q.x + b[0], q.y + b[1]) || cut(q, q.x + b[0], q.y + b[1]))) b = null;
+        for (let k = 0; k < 5 && !b; k++) for (const [dx, dy] of D) { const x = dx + Math.sign(dx + w / 2) * k * 30, y = dy + Math.sign(dy + h / 2) * k * 26; if (!hit(q.x + x, q.y + y) && !cut(q, q.x + x, q.y + y)) { b = [x, y]; break; } }
         b = b || [-w / 2, -h - 12]; used.push([q.x + b[0], q.y + b[1], w, h]); out.set(id, b);
       });
       return out;
@@ -4360,7 +4364,7 @@ function pcMapInit() {
       const all = `<svg width="1" height="1">${pins.map(p => `<line stroke="${C[p.u]}" stroke-width="1.5"/><circle r="4.5" fill="${C[p.u]}" stroke="#fff" stroke-width="1.5"/>`).join('')}</svg><div class="pcShop" title="Shop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/></svg></div>`
         + pins.map(p => `<button class="pcPin u-${p.u} ${p.late ? 'late' : ''} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small>${p.k >= 0 ? `<span class="pcN">${p.k + 1}</span>` : ''}</button>`).join('');
       if (this._h !== all) { this.el.innerHTML = all; this._h = all; const sv = this.el.firstChild.children; this.ui = [...this.el.querySelectorAll('.pcPin')].map((b, i) => { b.classList.toggle('hov', !!pcHov && b.dataset.id === pcHov); return { b, l: sv[i * 2], c: sv[i * 2 + 1] }; }); this.shop = this.el.querySelector('.pcShop'); }
-      const A = pcAnim, now = A && A.to ? null : this.layout(px, true), s = px(pcShop); if (now) this.off = now;
+      const A = pcAnim, m = $('pcMap'), s = px(pcShop), cs = pr.fromLatLngToContainerPixel(new G.LatLng(pcShop.lat, pcShop.lon)), ox = s.x - cs.x, oy = s.y - cs.y, now = A && A.to ? null : this.layout(px, true, [ox, oy, ox + m.clientWidth, oy + m.clientHeight]); if (now) this.off = now;
       this.shop.style.translate = s.x + 'px ' + s.y + 'px';
       pins.forEach((p, i) => {
         const q = px(p.r), u = this.ui[i]; let b = now && now.get(p.r.id);
@@ -4404,22 +4408,28 @@ function pcSeeRoute() {   // le tracé arrive parfois après le mouvement : s'il
 }
 function pcFitRoute() {
   const sel = pcSel().filter(hasPos); if (!pcMap || !sel.length) return;
-  pcZoomed = true; pcMoved = false; pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...sel.map(r => ({ lat: +r.lat, lng: +r.lon })), ...(pcLine && pcLine._p || [])], [90, 65, 45, 65], .04);
+  pcZoomed = true; pcMoved = false; pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...sel.map(r => ({ lat: +r.lat, lng: +r.lon })), ...(pcLine && pcLine._p || [])], [64, 60, 36, 60], .04);
 }
-function pcFit() { const L = pcPool().filter(hasPos); pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))], [90, 60, 40, 60], L.length ? .02 : .16); }
+function pcFit() { const L = pcPool().filter(hasPos); pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))], [64, 60, 36, 60], L.length ? .02 : .16); }
 // Mouvement de la carte : Google saute d'un niveau à l'autre, alors on l'anime nous-mêmes, image par image.
 const pcW2 = p => { const s = Math.sin(p.lat * Math.PI / 180); return { x: (p.lng + 180) / 360 * 256, y: (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 }; };   // position -> pixels du monde au zoom 0
 const pcL2 = p => ({ lat: Math.atan(Math.sinh(Math.PI * (1 - p.y / 128))) * 180 / Math.PI, lng: p.x / 256 * 360 - 180 });
 function pcGo(pts, pad, min) {   // pad : marges haut, droite, bas, gauche ; min : hauteur minimale montrée, en degrés
-  const el = $('pcMap'), W = el.clientWidth, H = el.closest('.pcMid').clientHeight - pcBandH; if (!pcMap || !pts.length || !W || !H) return;
+  const el = $('pcMap'), W = el.clientWidth, H = pcMapH(); if (!pcMap || !pts.length || !W || !H) return;
   const w = pts.map(pcW2), X = w.map(p => p.x), Y = w.map(p => p.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), m = min / 360 * 256 * 1.58;
   const fit = Math.min(Math.log2(Math.max(80, W - pad[1] - pad[3]) / Math.max(x1 - x0, m)), Math.log2(Math.max(80, H - pad[0] - pad[2]) / Math.max(y1 - y0, m)));
   const z1 = Math.max(7, Math.min(15, Math.floor(fit * 2) / 2)), k = Math.pow(2, z1), c1 = { x: (x0 + x1) / 2 + (pad[1] - pad[3]) / 2 / k, y: (y0 + y1) / 2 + (pad[2] - pad[0]) / 2 / k };
+  pcGlide(c1, z1);
+}
+const pcMapH = () => $('pcMap').closest('.pcMid').clientHeight - $('pcBar').offsetHeight - pcBandH;   // hauteur de la carte une fois le bandeau en place
+function pcZoomBy(d) { if (!pcMap) return; clearTimeout(pcZT); pcMoved = true; pcZoomed = false; const a = pcAnim; pcGlide(a ? a.c : pcW2(pcMap.getCenter().toJSON()), Math.max(7, Math.min(18, (a ? a.z : pcMap.getZoom()) + d))); }   // clics rapprochés : ils s'additionnent
+function pcGlide(c1, z1) {
+  const k = Math.pow(2, z1), W = $('pcMap').clientWidth, H = pcMapH();
   const z0 = pcMap.getZoom(), cc = pcMap.getCenter(), first = !pcMap._go; pcMap._go = true;
   if (first || !cc || matchMedia('(prefers-reduced-motion: reduce)').matches) { pcAnim = null; pcMap.moveCamera({ center: pcL2(c1), zoom: z1 }); return; }
   const c0 = pcW2(cc.toJSON()), far = Math.hypot(c1.x - c0.x, c1.y - c0.y) * Math.pow(2, Math.min(z0, z1)); if (Math.abs(z1 - z0) < .01 && far < 2) return;
   const T = Math.max(600, Math.min(1050, 520 + 300 * Math.abs(z1 - z0) + far * .4)), i0 = Math.pow(2, -z0), i1 = Math.pow(2, -z1);
-  const a = pcAnim = { e: 0, from: new Map(pcOv.off || []), to: pcOv.layout(o => { const p = pcW2({ lat: +o.lat, lng: +o.lon }); return { x: p.x * k, y: p.y * k }; }, false) };
+  const a = pcAnim = { e: 0, c: c1, z: z1, from: new Map(pcOv.off || []), to: pcOv.layout(o => { const p = pcW2({ lat: +o.lat, lng: +o.lon }); return { x: p.x * k, y: p.y * k }; }, false, [c1.x * k - W / 2, c1.y * k - H / 2, c1.x * k + W / 2, c1.y * k + H / 2]) };
   let last = 0, done = 0;
   const step = now => {
     if (pcAnim !== a) return;
@@ -4687,6 +4697,8 @@ document.addEventListener('click', async e => {
         localStorage.setItem(DESK_WAKE_KEY, deskWakeOn() ? '0' : '1'); await syncWake(); render(); break; }
       case 'pcToggle': { const on = !pcOn(); localStorage.setItem(PC_KEY, on ? '1' : '0'); render(); if (!on) toast('Écran PC fermé : à remettre dans Profil → Préférences'); break; }
       case 'pcPick': pcPick(id); break;
+      case 'pcIn': pcZoomBy(1); break;
+      case 'pcOut': pcZoomBy(-1); break;
       case 'pcSat': if (pcMap) { pcMap.setMapTypeId(pcMap.getMapTypeId() === 'hybrid' ? 'roadmap' : 'hybrid'); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); pcFit(); break;
       case 'pcKeySave': {
