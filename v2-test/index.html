@@ -853,10 +853,10 @@
   .pcPin small { font-size: 11px; font-weight: 600; margin-top: 2px; color: var(--mute); } .pcPin.on { box-shadow: 0 0 0 3px #1b1f1a, 0 2px 8px rgba(0,0,0,.4); z-index: 3; } .pcPin.hov { transform: scale(1.14); z-index: 4; }
   .pcPin .pcN { position: absolute; top: -12px; right: -12px; width: 22px; height: 22px; font-size: 13px; line-height: 22px; background: #1b1f1a; color: #fff; }
   .pcPin.dim { opacity: .55; }
-  /* heure prévue atteinte ou dépassée, toujours pas partie : le cadre rouge clignote (liste et carte) */
-  @keyframes pcLate { 0%, 45% { border-color: var(--u); box-shadow: 0 0 0 2.5px var(--u); } 55%, 100% { border-color: transparent; box-shadow: 0 0 0 2.5px transparent; } }
-  .pcRow.late .pcT, .pcPin.late:not(.on) { animation: pcLate 1.2s ease-in-out infinite; }
-  @media (prefers-reduced-motion: reduce) { .pcRow.late .pcT, .pcPin.late:not(.on) { animation: none; box-shadow: 0 0 0 2.5px var(--u); } }
+  /* heure prévue atteinte ou dépassée, toujours pas partie : sur la carte seulement, le cadre rouge s'éclaircit doucement */
+  @keyframes pcLate { 0%, 100% { border-color: var(--u); } 50% { border-color: color-mix(in srgb, var(--u) 22%, var(--card)); } }
+  .pcPin.late:not(.on) { animation: pcLate 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .pcPin.late:not(.on) { animation: none; } }
   :root[data-theme="dark"] .pcPin.on { box-shadow: 0 0 0 3px #f2f0e8, 0 2px 8px rgba(0,0,0,.6); } :root[data-theme="dark"] .pcPin .pcN { background: #f2f0e8; color: #17161b; }
   .pcOv .pcShop svg { position: static; } .pcShop { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #1b1f1a; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
   .pcOffer { display: flex; align-items: center; gap: 12px; } .pcOffer div { flex: 1; } .pcOffer button { width: auto; min-height: 42px; padding: 0 16px; font-size: 15px; }
@@ -4220,7 +4220,7 @@ function pcRender() {
   const dl = d => fmtDelay(d).replace(/^dans /, '');   // « 56 min » suffit ; un retard reste écrit « retard … »
   const row = r => {
     const d = urgency(r), k = sel.findIndex(x => x.id === r.id);
-    return `<button class="pcRow u-${pcUrg(r)} ${d !== null && d <= 0 ? 'late' : ''} ${k >= 0 ? 'on' : ''}" data-a="pcPick" data-id="${r.id}" aria-pressed="${k >= 0}">
+    return `<button class="pcRow u-${pcUrg(r)} ${k >= 0 ? 'on' : ''}" data-a="pcPick" data-id="${r.id}" aria-pressed="${k >= 0}">
       <span class="pcT"><b>${esc(numOf(r))}</b><span>${esc(r.heure_prevue || '--:--')}</span></span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
