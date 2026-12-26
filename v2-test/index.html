@@ -832,6 +832,7 @@
   .pcTools button.on { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
   .pcLeg { position: absolute; left: 12px; top: 12px; z-index: 2; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 7px 11px; font-size: 12.5px; display: flex; gap: 11px; flex-wrap: wrap; max-width: calc(100% - 330px); }
   .pcLeg span { display: flex; align-items: center; gap: 5px; } .pcLeg i { width: 10px; height: 10px; border-radius: 3px; background: var(--u); }
+  .pcRoute:empty { display: none; }
   .pcRoute { border-top: 1px solid var(--line); background: var(--card); padding: 13px 16px 14px; }
   .pcRt { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; } .pcRt b { font-size: 21px; letter-spacing: -.02em; } .pcRt .muted { flex: 1; min-width: 150px; }
   .pcRt button { min-height: 34px; padding: 0 13px; font-size: 13px; font-weight: 600; background: var(--soft); }
@@ -4232,7 +4233,7 @@ function pcRouteOf(sel) {   // meilleur calcul disponible pour cette sélection,
   return o ? { list, legs: o.legs.map(x => x * etaK()), km: o.km, path: o.path, src: 'osrm', wait: !!c.gBusy } : { list, wait: !c.fail, fail: !!c.fail };
 }
 function pcRouteHtml(sel) {
-  if (!sel.length) return `<div class="muted">Touche les commandes dans l'ordre de livraison, dans la liste ou sur la carte : le trajet et les heures d'arrivée s'affichent ici.</div>`;
+  if (!sel.length) return '';   // rien de choisi : pas de bandeau, la carte prend toute la hauteur
   const r = pcRouteOf(sel), miss = sel.filter(x => !hasPos(x)), nums = sel.map(x => esc(numOf(x))).join(' → ');
   const warn = miss.length ? `<div class="err" style="margin-top:8px">${miss.map(x => 'La ' + esc(numOf(x))).join(', ')} n'${miss.length > 1 ? 'ont' : 'a'} pas de position : ${miss.length > 1 ? 'elles ne comptent' : 'elle ne compte'} pas dans ce trajet.</div>` : '';
   const clr = group.ids.length ? '<button data-a="clearSel">Vider</button>' : '';
