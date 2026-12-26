@@ -844,7 +844,7 @@
   .pcPin { position: absolute; width: 50px; height: 36px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--u); color: #fff; font: 700 15px/1 var(--sans); border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35); cursor: pointer; padding: 0; }
   .pcPin small { font-size: 11px; font-weight: 600; margin-top: 2px; } .pcPin.on { box-shadow: 0 0 0 3px #1b1f1a, 0 2px 8px rgba(0,0,0,.4); z-index: 3; } .pcPin.hov { transform: scale(1.14); z-index: 4; }
   .pcPin .pcN { position: absolute; top: -12px; right: -12px; width: 22px; height: 22px; font-size: 13px; line-height: 22px; background: #1b1f1a; color: #fff; }
-  .pcPin.dim { filter: saturate(.35) brightness(1.2); } .pcPin.go { width: 34px; height: 24px; font-size: 12px; opacity: .85; cursor: default; }
+  .pcPin.dim { filter: saturate(.35) brightness(1.2); }
   .pcOv .pcShop svg { position: static; } .pcShop { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #1b1f1a; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
   .pcOffer { display: flex; align-items: center; gap: 12px; } .pcOffer div { flex: 1; } .pcOffer button { width: auto; min-height: 42px; padding: 0 16px; font-size: 15px; }
 </style>
@@ -4184,7 +4184,7 @@ function pcRender() {
       ${k >= 0 ? `<span class="pcN">${k + 1}</span>` : '<span></span>'}<span class="pcBar"><i style="width:${w}%"></i></span></button>`; };
   put('pcRows', (free.map(row).join('') || '<div class="muted" style="padding:16px 14px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>')
     + lots.map(l => `<div class="pcSep">Tournée ${l.n} en attente</div>` + l.items.map(row).join('')).join(''));
-  put('pcLeg', [['r', 'moins de 10 min'], ['o', '10 à 20'], ['g', 'plus de 20'], ['b', 'différée'], ['x', 'en route']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
+  put('pcLeg', [['r', 'moins de 10 min'], ['o', '10 à 20'], ['g', 'plus de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
   const traf = localStorage.getItem(PC_TRAF_KEY) === '1';
   put('pcTools', pcMap ? `<button data-a="pcTraf" class="${traf ? 'on' : ''}" aria-pressed="${traf}">Bouchons</button><button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Tout voir</button>` : '');
   put('pcRoute', pcRouteHtml(sel));
@@ -4289,13 +4289,12 @@ function pcMapInit() {
       const P = (this.pins || []).map(p => ({ p, q: px(p.r) }));
       P.forEach(({ q }) => used.push([q.x - 4, q.y - 4, 8, 8]));
       P.forEach(({ p, q }) => {
-        const w = p.go ? 34 : 50, h = p.go ? 24 : 36, D = [[-w / 2, -h - 12], [12, -h / 2], [-w - 12, -h / 2], [-w / 2, 12], [12, -h - 8], [-w - 12, -h - 8], [12, 8], [-w - 12, 8]];
+        const w = 50, h = 36, D = [[-w / 2, -h - 12], [12, -h / 2], [-w - 12, -h / 2], [-w / 2, 12], [12, -h - 8], [-w - 12, -h - 8], [12, 8], [-w - 12, 8]];
         let b = null; for (let k = 0; k < 5 && !b; k++) for (const [dx, dy] of D) { const x = q.x + dx + Math.sign(dx + w / 2) * k * 30, y = q.y + dy + Math.sign(dy + h / 2) * k * 26; if (!hit(x, y, w, h)) { b = [x, y]; break; } }
         b = b || [q.x - w / 2, q.y - h - 12]; used.push([b[0], b[1], w, h]);
         const col = { r: '#cf3434', o: '#b96a0c', g: '#3f7d50', b: '#3f70b3', x: '#6b7168' }[p.u];
         svg += `<line x1="${q.x}" y1="${q.y}" x2="${b[0] + w / 2}" y2="${b[1] + h / 2}" stroke="${col}" stroke-width="2.5"/><circle cx="${q.x}" cy="${q.y}" r="5" fill="${col}" stroke="#fff" stroke-width="2"/>`;
-        html += p.go ? `<div class="pcPin go u-x" style="left:${b[0]}px;top:${b[1]}px" title="${esc(p.t)}">${esc(numOf(p.r))}</div>`
-          : `<button class="pcPin u-${p.u} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''} ${pcHov === p.r.id ? 'hov' : ''}" style="left:${b[0]}px;top:${b[1]}px" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small>${p.k >= 0 ? `<span class="pcN">${p.k + 1}</span>` : ''}</button>`;
+        html += `<button class="pcPin u-${p.u} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''} ${pcHov === p.r.id ? 'hov' : ''}" style="left:${b[0]}px;top:${b[1]}px" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small>${p.k >= 0 ? `<span class="pcN">${p.k + 1}</span>` : ''}</button>`;
       });
       const all = `<svg width="1" height="1">${svg}</svg>${html}`; if (this._h !== all) { this.el.innerHTML = all; this._h = all; }
     }
@@ -4308,9 +4307,9 @@ function pcMapInit() {
 }
 function pcDraw(pool, sel) {
   if (!pcMap || !pcOv) return;
-  const go = rows.filter(r => r.statut === 'attribuee' && hasPos(r));
+  // seulement les commandes à attribuer : une commande partie en livraison quitte la carte
   pcOv.pins = pool.filter(hasPos).map(r => { const k = sel.findIndex(x => x.id === r.id); return { r, k, u: pcUrg(r), dim: r.lot != null && k < 0, t: shortAddress(r) }; })
-    .sort((a, b) => (b.k >= 0) - (a.k >= 0)).concat(go.map(r => ({ r, go: true, u: 'x', k: -1, t: 'En route avec ' + dn(r.livreur) + ' · ' + shortAddress(r) })));
+    .sort((a, b) => (b.k >= 0) - (a.k >= 0));
   pcOv.draw();
   const rt = sel.length ? pcRouteOf(sel) : null, path = rt && rt.path || [];
   if (pcLine._p !== path) { pcLine._p = path; pcLine.setPath(path); pcLine2.setPath(path); if (path.length) pcFitTo(path.map(p => p), true); }
