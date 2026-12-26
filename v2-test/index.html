@@ -813,16 +813,16 @@
   .pcHead b { display: block; font-size: 18px; letter-spacing: -.02em; line-height: 1.15; } .pcHead div { flex: 1; min-width: 0; } .pcHead small { color: var(--mute); font-size: 13px; }
   .pcRows { flex: 1; overflow-y: auto; min-height: 0; padding-bottom: 14px; }
   .pcSep { font-size: 13px; color: var(--mute); padding: 14px 14px 6px; border-top: 1px solid var(--line); }
-  .pcRow { width: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 11px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: transparent; padding: 8px 12px 0 8px; position: relative; }
+  .pcRow { width: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 11px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: transparent; padding: 9px 12px 9px 10px; position: relative; border-bottom: 1px solid var(--line); }
   .pcRow:hover, .pcRow.hov { background: var(--soft); } .pcRow.on { background: var(--blue-l); }
   .pcRow:focus-visible, .pcPin:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-  .pcT { border-radius: 10px; color: #fff; text-align: center; padding: 5px 0 6px; line-height: 1.1; background: var(--u); font-variant-numeric: tabular-nums; }
-  .pcT b { display: block; font-size: 19px; letter-spacing: -.02em; } .pcT span { font-size: 13px; }
+  .pcT { border-radius: 10px; color: var(--txt); text-align: center; padding: 4px 0 5px; line-height: 1.1; background: var(--card); border: 1.5px solid var(--u); font-variant-numeric: tabular-nums; }
+  .pcT b { display: block; font-size: 19px; letter-spacing: -.02em; } .pcT span { font-size: 13px; color: var(--mute); }
   .pcA { min-width: 0; font-size: 15px; line-height: 1.25; } .pcA span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pcA small { color: var(--mute); font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pcA small em { font-style: normal; color: var(--u); font-weight: 700; } .pcA .bad { color: var(--warn); }
   .pcN { width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: var(--on-blue); font: 700 14px/26px var(--sans); text-align: center; }
-  .pcBar { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--line); margin-top: 2px; } .pcBar i { display: block; height: 100%; border-radius: 2px; background: var(--u); }
-  .u-r { --u: #cf3434; } .u-o { --u: #b96a0c; } .u-g { --u: #3f7d50; } .u-b { --u: #3f70b3; } .u-x { --u: #6b7168; }
+  .u-r { --u: #cf3434; } .u-o { --u: #b96a0c; } .u-g { --u: #3f7d50; } .u-b { --u: #3f70b3; } .u-x { --u: #9aa093; }
+  :root[data-theme="dark"] :is(.u-r) { --u: #ef6b6b; } :root[data-theme="dark"] :is(.u-o) { --u: #e09a3e; } :root[data-theme="dark"] :is(.u-g) { --u: #74b886; } :root[data-theme="dark"] :is(.u-b) { --u: #7ea9e6; }
   .pcMid { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   #pcMap { flex: 1; min-height: 0; background: var(--soft); }
   .pcNo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--mute); gap: 6px; } .pcNo b { color: var(--txt); font-size: 19px; }
@@ -831,7 +831,7 @@
   .pcHead button { box-shadow: none; min-height: 34px; padding: 0 12px; font-size: 13px; }
   .pcTools button.on { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
   .pcLeg { position: absolute; left: 12px; top: 12px; z-index: 2; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 7px 11px; font-size: 12.5px; display: flex; gap: 11px; flex-wrap: wrap; max-width: calc(100% - 330px); }
-  .pcLeg span { display: flex; align-items: center; gap: 5px; } .pcLeg i { width: 10px; height: 10px; border-radius: 3px; background: var(--u); }
+  .pcLeg span { display: flex; align-items: center; gap: 5px; } .pcLeg i { width: 11px; height: 11px; border-radius: 3px; border: 2px solid var(--u); }
   .pcRoute:empty { display: none; }
   .pcRoute { border-top: 1px solid var(--line); background: var(--card); padding: 13px 16px 14px; }
   .pcRt { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; } .pcRt b { font-size: 21px; letter-spacing: -.02em; } .pcRt .muted { flex: 1; min-width: 150px; }
@@ -841,10 +841,11 @@
   .pcS .ko { color: #cf3434; font-weight: 700; } .pcS .ok { color: #3f7d50; font-weight: 600; } :root[data-theme="dark"] .pcS .ok { color: #8fc79f; } :root[data-theme="dark"] .pcS .ko { color: #ff8a8a; }
   .pcG { flex: 1; min-width: 52px; max-width: 150px; text-align: center; font-size: 12.5px; color: var(--mute); padding-top: 1px; } .pcG::after { content: ""; display: block; height: 2px; background: var(--blue); margin-top: 4px; border-radius: 2px; }
   .pcOv { position: absolute; left: 0; top: 0; width: 0; height: 0; } .pcOv svg { position: absolute; overflow: visible; left: 0; top: 0; pointer-events: none; }
-  .pcPin { position: absolute; width: 50px; height: 36px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--u); color: #fff; font: 700 15px/1 var(--sans); border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35); cursor: pointer; padding: 0; }
-  .pcPin small { font-size: 11px; font-weight: 600; margin-top: 2px; } .pcPin.on { box-shadow: 0 0 0 3px #1b1f1a, 0 2px 8px rgba(0,0,0,.4); z-index: 3; } .pcPin.hov { transform: scale(1.14); z-index: 4; }
+  .pcPin { position: absolute; width: 50px; height: 36px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card); color: var(--txt); font: 700 15px/1 var(--sans); border: 2px solid var(--u); box-shadow: 0 1px 4px rgba(0,0,0,.18); cursor: pointer; padding: 0; }
+  .pcPin small { font-size: 11px; font-weight: 600; margin-top: 2px; color: var(--mute); } .pcPin.on { box-shadow: 0 0 0 3px #1b1f1a, 0 2px 8px rgba(0,0,0,.4); z-index: 3; } .pcPin.hov { transform: scale(1.14); z-index: 4; }
   .pcPin .pcN { position: absolute; top: -12px; right: -12px; width: 22px; height: 22px; font-size: 13px; line-height: 22px; background: #1b1f1a; color: #fff; }
-  .pcPin.dim { filter: saturate(.35) brightness(1.2); }
+  .pcPin.dim { opacity: .55; }
+  :root[data-theme="dark"] .pcPin.on { box-shadow: 0 0 0 3px #f2f0e8, 0 2px 8px rgba(0,0,0,.6); } :root[data-theme="dark"] .pcPin .pcN { background: #f2f0e8; color: #17161b; }
   .pcOv .pcShop svg { position: static; } .pcShop { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #1b1f1a; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
   .pcOffer { display: flex; align-items: center; gap: 12px; } .pcOffer div { flex: 1; } .pcOffer button { width: auto; min-height: 42px; padding: 0 16px; font-size: 15px; }
 </style>
@@ -4176,12 +4177,12 @@ function pcRender() {
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length, seen = geoStatus && geoStatus.last_at ? Math.round((Date.now() - Date.parse(geoStatus.last_at)) / 60000) : null;
   put('pcHead', `<div><b>${free.length} en attente</b><small>${late ? late + ' en retard<br>' : ''}${window.SD_TEST ? 'Base de test' : seen === null ? 'GeoLoc : pas encore de signal' : seen < 1 ? 'GeoLoc à jour' : 'GeoLoc il y a ' + (seen < 60 ? seen + ' min' : seen < 1440 ? Math.floor(seen / 60) + ' h' : Math.floor(seen / 1440) + ' j')}</small></div><button data-a="pcToggle">Fermer</button>`);
   const row = r => {
-    const d = urgency(r), k = sel.findIndex(x => x.id === r.id), w = d === null ? 0 : Math.max(0, Math.min(100, Math.round(d / 60 * 100)));
+    const d = urgency(r), k = sel.findIndex(x => x.id === r.id);
     return `<button class="pcRow u-${pcUrg(r)} ${k >= 0 ? 'on' : ''}" data-a="pcPick" data-id="${r.id}" aria-pressed="${k >= 0}">
       <span class="pcT"><b>${esc(numOf(r))}</b><span>${esc(r.heure_prevue || '--:--')}</span></span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + fmtDelay(d) + '</em>' : fmtDelay(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
-      ${k >= 0 ? `<span class="pcN">${k + 1}</span>` : '<span></span>'}<span class="pcBar"><i style="width:${w}%"></i></span></button>`; };
+      ${k >= 0 ? `<span class="pcN">${k + 1}</span>` : '<span></span>'}</button>`; };
   put('pcRows', (free.map(row).join('') || '<div class="muted" style="padding:16px 14px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>')
     + lots.map(l => `<div class="pcSep">Tournée ${l.n} en attente</div>` + l.items.map(row).join('')).join(''));
   put('pcLeg', [['r', 'moins de 10 min'], ['o', '10 à 20'], ['g', 'plus de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
@@ -4292,8 +4293,8 @@ function pcMapInit() {
         const w = 50, h = 36, D = [[-w / 2, -h - 12], [12, -h / 2], [-w - 12, -h / 2], [-w / 2, 12], [12, -h - 8], [-w - 12, -h - 8], [12, 8], [-w - 12, 8]];
         let b = null; for (let k = 0; k < 5 && !b; k++) for (const [dx, dy] of D) { const x = q.x + dx + Math.sign(dx + w / 2) * k * 30, y = q.y + dy + Math.sign(dy + h / 2) * k * 26; if (!hit(x, y, w, h)) { b = [x, y]; break; } }
         b = b || [q.x - w / 2, q.y - h - 12]; used.push([b[0], b[1], w, h]);
-        const col = { r: '#cf3434', o: '#b96a0c', g: '#3f7d50', b: '#3f70b3', x: '#6b7168' }[p.u];
-        svg += `<line x1="${q.x}" y1="${q.y}" x2="${b[0] + w / 2}" y2="${b[1] + h / 2}" stroke="${col}" stroke-width="2.5"/><circle cx="${q.x}" cy="${q.y}" r="5" fill="${col}" stroke="#fff" stroke-width="2"/>`;
+        const col = { r: '#cf3434', o: '#b96a0c', g: '#3f7d50', b: '#3f70b3', x: '#9aa093' }[p.u];
+        svg += `<line x1="${q.x}" y1="${q.y}" x2="${b[0] + w / 2}" y2="${b[1] + h / 2}" stroke="${col}" stroke-width="1.5"/><circle cx="${q.x}" cy="${q.y}" r="4.5" fill="${col}" stroke="#fff" stroke-width="1.5"/>`;
         html += `<button class="pcPin u-${p.u} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''} ${pcHov === p.r.id ? 'hov' : ''}" style="left:${b[0]}px;top:${b[1]}px" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small>${p.k >= 0 ? `<span class="pcN">${p.k + 1}</span>` : ''}</button>`;
       });
       const all = `<svg width="1" height="1">${svg}</svg>${html}`; if (this._h !== all) { this.el.innerHTML = all; this._h = all; }
