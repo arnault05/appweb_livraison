@@ -4176,12 +4176,13 @@ function pcRender() {
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length, seen = geoStatus && geoStatus.last_at ? Math.round((Date.now() - Date.parse(geoStatus.last_at)) / 60000) : null;
   put('pcHead', `<div><b>${free.length} en attente</b><small>${late ? late + ' en retard<br>' : ''}${window.SD_TEST ? 'Base de test' : seen === null ? 'GeoLoc : pas encore de signal' : seen < 1 ? 'GeoLoc à jour' : 'GeoLoc il y a ' + (seen < 60 ? seen + ' min' : seen < 1440 ? Math.floor(seen / 60) + ' h' : Math.floor(seen / 1440) + ' j')}</small></div><button data-a="pcToggle">Fermer</button>`);
+  const dl = d => fmtDelay(d).replace(/^dans /, '');   // « 56 min » suffit ; un retard reste écrit « retard … »
   const row = r => {
     const d = urgency(r), k = sel.findIndex(x => x.id === r.id);
     return `<button class="pcRow u-${pcUrg(r)} ${k >= 0 ? 'on' : ''}" data-a="pcPick" data-id="${r.id}" aria-pressed="${k >= 0}">
       <span class="pcT"><b>${esc(numOf(r))}</b><span>${esc(r.heure_prevue || '--:--')}</span></span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
-        <small>${d !== null ? (d < 10 ? '<em>' + fmtDelay(d) + '</em>' : fmtDelay(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
+        <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
       ${k >= 0 ? `<span class="pcN">${k + 1}</span>` : '<span></span>'}</button>`; };
   put('pcRows', (free.map(row).join('') || '<div class="muted" style="padding:16px 14px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>')
     + lots.map(l => `<div class="pcSep">Tournée ${l.n} en attente</div>` + l.items.map(row).join('')).join(''));
