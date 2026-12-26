@@ -4159,13 +4159,13 @@ function renderInner() {
 // À gauche les commandes en attente (comme GeoLoc), au milieu la carte avec les bouchons, à droite l'app du téléphone.
 // Même sélection partout : toucher une commande (liste, carte ou N°) la met dans la tournée, dans l'ordre 1, 2, 3.
 // Trajet : tout de suite avec OpenStreetMap (gratuit), puis Google avec trafic quand la sélection ne bouge plus.
-const PC_KEY = 'v2_pc', PC_TRAF_KEY = 'v2_pc_bouchons', PC_G_KEY = 'v2_pc_google', PC_MIN = 1100;
+const PC_KEY = 'v2_pc', PC_G_KEY = 'v2_pc_google', PC_MIN = 1100;
 const PC_G_JOUR = 40;        // calculs Google avec trafic par jour pour cet écran (le reste du quota gratuit sert aux heures de retour)
 const PC_SHOP = { lat: 50.7262, lon: 4.6246 };   // en attendant la position exacte du shop (shopCoords)
 const pcWide = matchMedia('(min-width: ' + PC_MIN + 'px)');
 const pcCan = () => !!me && me.role === 'desk' && pcWide.matches && !!appSettings && 'gmaps_js_key' in appSettings;   // la base doit connaître l'option
 const pcOn = () => pcCan() && localStorage.getItem(PC_KEY) === '1';
-let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcLine2 = null, pcTraffic = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '';
+let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcLine2 = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '';
 // Couleur d'urgence, d'après les vraies livraisons : envoyée à moins de 10 min de l'heure prévue, 6 sur 10 arrivent en retard
 function pcUrg(r) {
   const d = urgency(r);
@@ -4228,8 +4228,7 @@ function pcRender() {
   put('pcRows', (free.map(row).join('') || '<div class="muted" style="padding:16px 14px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>')
     + lots.map(l => `<div class="pcSep">Tournée ${l.n} en attente</div>` + l.items.map(row).join('')).join(''));
   put('pcLeg', [['r', 'moins de 10 min'], ['o', '10 à 20'], ['g', 'plus de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
-  const traf = localStorage.getItem(PC_TRAF_KEY) === '1';
-  put('pcTools', pcMap ? `<button data-a="pcTraf" class="${traf ? 'on' : ''}" aria-pressed="${traf}">Bouchons</button><button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Tout voir</button>` : '');
+  put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>` : '');
   put('pcRoute', pcRouteHtml(sel));
   pcMapLoad(); pcDraw(pool, sel);
 }
@@ -4321,7 +4320,6 @@ function pcMapInit() {
   pcLine2 = new G.Polyline({ map: pcMap, strokeColor: '#ffffff', strokeWeight: 9, strokeOpacity: .9, zIndex: 1, clickable: false });
   pcLine = new G.Polyline({ map: pcMap, strokeColor: '#1b1f1a', strokeWeight: 5, strokeOpacity: .85, zIndex: 2, clickable: false,
     icons: [{ icon: { path: G.SymbolPath.FORWARD_OPEN_ARROW, scale: 2.4, strokeColor: '#ffffff', strokeWeight: 2, strokeOpacity: 1 }, offset: '60px', repeat: '130px' }] });
-  pcTraffic = new G.TrafficLayer(); if (localStorage.getItem(PC_TRAF_KEY) === '1') pcTraffic.setMap(pcMap);
   class Pins extends G.OverlayView {   // toutes les étiquettes ensemble : elles s'écartent quand deux clients sont voisins
     onAdd() { this.el = document.createElement('div'); this.el.className = 'pcOv'; this.getPanes().overlayMouseTarget.appendChild(this.el); G.OverlayView.preventMapHitsFrom(this.el); }
     draw() {
@@ -4624,7 +4622,6 @@ document.addEventListener('click', async e => {
       case 'pcPick': pcPick(id); break;
       case 'pcSat': if (pcMap) { pcMap.setMapTypeId(pcMap.getMapTypeId() === 'hybrid' ? 'roadmap' : 'hybrid'); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcFit(); break;
-      case 'pcTraf': { const on = localStorage.getItem(PC_TRAF_KEY) !== '1'; localStorage.setItem(PC_TRAF_KEY, on ? '1' : '0'); if (pcTraffic) pcTraffic.setMap(on ? pcMap : null); pcRender(); break; }
       case 'pcKeySave': {
         const k = $('pcGKey').value.trim();
         if (k && !/^AIza[0-9A-Za-z_-]{35}$/.test(k)) { toast('Ce n\'est pas une clé Google : elle commence par AIza et fait 39 caractères'); break; }
