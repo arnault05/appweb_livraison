@@ -4167,7 +4167,7 @@ const PC_SHOP = { lat: 50.7262, lon: 4.6246 };   // en attendant la position exa
 const pcWide = matchMedia('(min-width: ' + PC_MIN + 'px)');
 const pcCan = () => !!me && me.role === 'desk' && pcWide.matches && !!appSettings && 'gmaps_js_key' in appSettings;   // la base doit connaître l'option
 const pcOn = () => pcCan() && localStorage.getItem(PC_KEY) === '1';
-let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcLine2 = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0;
+let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcLine2 = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0, pcDark = false;
 // Couleur d'urgence, d'après les vraies livraisons : envoyée à moins de 10 min de l'heure prévue, 6 sur 10 arrivent en retard
 function pcUrg(r) {
   const d = urgency(r);
@@ -4314,6 +4314,12 @@ function pcMapLoad() {
   document.head.appendChild(sc);
 }
 // Fond de carte sobre : routes claires, noms discrets ; ni commerces, ni transports, ni panneaux de routes (leurs couleurs se confondaient avec celles des commandes).
+// Vue satellite : la photo seule, avec les noms des villes et des rues ; aucun tracé de route par-dessus
+function pcSatStyle() {
+  const r = (featureType, elementType, o) => ({ featureType, elementType, stylers: [o] });
+  return [r('all', 'geometry', { visibility: 'off' }), r('all', 'labels.icon', { visibility: 'off' }), r('poi', 'all', { visibility: 'off' }), r('transit', 'all', { visibility: 'off' }), r('administrative.province', 'labels', { visibility: 'off' }),
+    r('all', 'labels.text.fill', { color: '#ffffff' }), r('all', 'labels.text.stroke', { color: '#1d201c' })];
+}
 function pcStyle(dark) {
   const c = dark ? { land: '#1d201c', town: '#232722', park: '#1f231e', water: '#17242b', road: '#343a32', main: '#424a3f', way: '#525b4e', edge: '#1d201c', tx: '#a9b0a3', tx2: '#7d8578', bg: '#1d201c', lim: '#3b4238' }
     : { land: '#f5f4ef', town: '#edece6', park: '#eff0e8', water: '#dbe4e7', road: '#ffffff', main: '#ffffff', way: '#ffffff', edge: '#d3d1c7', tx: '#4d534a', tx2: '#8b9085', bg: '#f5f4ef', lim: '#b9b7ab' };
@@ -4325,7 +4331,7 @@ function pcStyle(dark) {
 }
 function pcMapInit() {
   const G = google.maps, dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-  pcMap = new G.Map($('pcMap'), { center: { lat: pcShop.lat, lng: pcShop.lon }, zoom: 12, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: false, clickableIcons: false,
+  pcDark = dark; pcMap = new G.Map($('pcMap'), { center: { lat: pcShop.lat, lng: pcShop.lon }, zoom: 12, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: false, clickableIcons: false,
     isFractionalZoomEnabled: true, mapTypeControl: false, cameraControl: false, zoomControl: false, styles: pcStyle(dark), colorScheme: dark ? 'DARK' : 'LIGHT' });
   pcMap.addListener('dragstart', () => { pcMoved = true; pcZoomed = false; });
   const stop = () => { pcAnim = null; };
@@ -4693,7 +4699,7 @@ document.addEventListener('click', async e => {
       case 'pcPick': pcPick(id); break;
       case 'pcIn': pcZoomBy(1); break;
       case 'pcOut': pcZoomBy(-1); break;
-      case 'pcSat': if (pcMap) { pcMap.setMapTypeId(pcMap.getMapTypeId() === 'hybrid' ? 'roadmap' : 'hybrid'); pcRender(); } break;
+      case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(pcDark), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); pcFit(); break;
       case 'pcKeySave': {
         const k = $('pcGKey').value.trim();
