@@ -205,6 +205,9 @@
   .callList { margin-top: 12px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
   .callRow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 14px 16px; border-top: 1px solid var(--line); }
   .callRow:first-child { border-top: 0; }
+  .cQui { display: flex; align-items: center; min-width: 0; } .cQui .avi { margin-right: 12px; } .cQui b { overflow-wrap: anywhere; }
+  @media (max-width: 430px) { .cQui .avi { width: 44px; height: 44px; margin-right: 10px; } .callRow .cQui b { font-size: 16px; } }
+  @media (max-width: 350px) { .cQui .avi { width: 36px; height: 36px; margin-right: 8px; } .callRow .cQui b { font-size: 15px; } .cQui ~ .callBtn { padding-left: 12px; padding-right: 14px; } }
   .callRow .cInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .callRow .cInfo b { font-size: 17px; } .callRow .cInfo small { color: var(--mute); font-size: 13px; }
   .callNum { grid-column: 1 / -1; white-space: nowrap; font: 600 26px var(--mono); letter-spacing: .01em; font-variant-numeric: tabular-nums; margin-top: 4px; user-select: all; -webkit-user-select: all; }
@@ -2219,12 +2222,13 @@ const callShell = (title, sub, inner) => `<div class="cHead"><div><div class="na
     <button class="cX" data-a="callClose" aria-label="Fermer">${X_SVG}</button></div>
   <div class="cScroll">${inner}</div>
   <button class="ghost cFoot" data-a="callClose">Fermer</button>`;
-function openCallSheet(title, people, note) {   // people : [{ label, sub, tel, code }] ; null = chargement
+function openCallSheet(title, people, note) {   // people : [{ label, sub, tel, code, nom }] (nom : pour la photo) ; null = chargement
   const codeLine = p => p.code === undefined ? '' : p.code ? `<div class="codeLine">Code caisse <b>${esc(p.code)}</b></div>` : '<div class="codeLine off">Pas de code caisse encodé</div>';
+  const noms = (people || []).map(p => p.nom || ''), tete = p => `<div class="cQui">${avi(p.nom || p.label, noms, 50)}<div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}`;
   const row = p => (p.tel
-    ? `<div class="callRow"><div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</div>
+    ? `<div class="callRow">${tete(p)}</div></div>
         <a class="callBtn" href="tel:${esc(p.tel)}" data-a="callClose">${I_PHONE}<span>Appeler</span></a><span class="callNum">${esc(fmtTel(p.tel))}</span>${codeLine(p)}</div>`
-    : `<div class="callRow off"><div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mon numéro</span></div>${codeLine(p)}</div>`);
+    : `<div class="callRow off">${tete(p)}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mon numéro</span></div></div>${codeLine(p)}</div>`);
   $('callBody').innerHTML = callShell(title, '', (people === null ? '<div class="loading" style="padding:18px 0"><div class="spin"></div></div>'
       : people.length ? `<div class="callList">${people.map(row).join('')}</div>` : '')
     + (note ? `<div class="muted" style="margin-top:10px;font-size:14px">${esc(note)}</div>` : ''));
@@ -2261,11 +2265,11 @@ async function openDeskCall() {   // livreur : la (les) desk(s) en service maint
     const [d, f] = span(p); if (t < d - 30 || t > f + 15) return;   // 30 min avant le début, 15 min après la fin
     const k = nomKey(p.nom); if (seen.has(k)) return; seen.add(k);
     const st = staff.find(x => planIs(p, x.nom) && x.tel);
-    on.push({ label: planLabel(p), sub: 'Desk · ' + hm5(p.debut) + ' – ' + hm5(p.fin), tel: st ? st.tel : null });
+    on.push({ label: planLabel(p), sub: 'Desk · ' + hm5(p.debut) + ' – ' + hm5(p.fin), tel: st ? st.tel : null, nom: (st || staff.find(x => planIs(p, x.nom)) || {}).nom });
   });
   if (on.length) return openCallSheet(on.length > 1 ? 'Desks en service' : 'Desk en service', on.sort((a, b) => !!b.tel - !!a.tel));
   const all = [...new Map(staff.filter(x => x.role === 'desk' && x.tel).map(x => [nomKey(x.nom), x])).values()]
-    .map(x => ({ label: dn(x.nom), sub: 'Desk', tel: x.tel })).sort((a, b) => a.label.localeCompare(b.label));
+    .map(x => ({ label: dn(x.nom), sub: 'Desk', tel: x.tel, nom: x.nom })).sort((a, b) => a.label.localeCompare(b.label));
   openCallSheet('Appeler la desk', all, all.length ? 'Personne en desk dans l\'horaire à cette heure-ci : voici les desks qui ont mis leur numéro.'
     : 'Personne en desk dans l\'horaire à cette heure-ci, et aucune desk n\'a encore mis son numéro.');
 }
@@ -5588,7 +5592,7 @@ document.addEventListener('click', async e => {
         if (longPressed) { longPressed = false; break; }   // appui long sur « Au shop » = le retirer du service
         const n = b.dataset.nom, st = staff.find(x => nomKey(x.nom) === nomKey(n)), desk = me.role === 'desk' || me.role === 'admin';
         if (desk && !deskCodes) { openCallSheet(dn(n), null); await loadDeskCodes(); }
-        openCallSheet(dn(n), [{ label: st ? st.nom : n, sub: 'Livreur', tel: telOf(n), code: desk ? codeOf(n) : undefined }]); break;
+        openCallSheet(dn(n), [{ label: st ? st.nom : n, sub: 'Livreur', tel: telOf(n), code: desk ? codeOf(n) : undefined, nom: st ? st.nom : n }]); break;
       }
       case 'callClose': closeCall(); break;
       case 'deskCodes': openCodesList(); break;
