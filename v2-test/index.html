@@ -627,6 +627,7 @@
   .kpV { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .kpV i { display: block; font-style: normal; font-size: 13px; color: var(--mute); margin-top: 2px; } .kpV i.ok { color: var(--blue); } .kpV i.ko { color: var(--warn); } .kpR .go, .kpEntry .go { color: var(--mute); flex: none; }
   .kpHint { font-size: 14px; color: var(--mute); min-height: 20px; margin-top: 8px; } .kpHint b { color: var(--txt); } .kpHint .ko { font-weight: 500; } input.kpIn { font-size: 24px; font-variant-numeric: tabular-nums; }
   .kpCam { width: 100%; min-height: 52px; margin-top: 12px; } .kpPh { display: flex; align-items: center; gap: 12px; margin-top: 12px; } .kpPh img { max-width: 58%; max-height: 150px; border-radius: 12px; } #kaTk img { max-width: 100%; max-height: 60vh; }
+  .kpBigPh { position: relative; } .kpBigPh img { width: 100%; max-width: 100%; max-height: 34vh; object-fit: contain; background: var(--soft); } .kpBigPh .mini { position: absolute; right: 8px; bottom: 8px; }
   .kpPhs { display: flex; gap: 10px; margin-top: 12px; } .kpPhs figure { flex: 1; min-width: 0; margin: 0; } .kpPhs figure > div { min-height: 90px; border-radius: 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--mute); overflow: hidden; } .kpPhs img { width: 100%; max-height: 180px; object-fit: cover; cursor: zoom-in; } .kpPhs figcaption { font-size: 13px; color: var(--mute); margin-top: 4px; text-align: center; }
   .kpPhs:has(img.big) { flex-direction: column; } .kpPhs figure:has(img.big) { flex: none; } .kpPhs img.big { max-height: none; object-fit: contain; }
   .kpEntry { display: flex; align-items: center; width: 100%; text-align: left; color: var(--txt); font-size: 16px; font-weight: 400; min-height: 64px; } .kpEntry > span:first-child { flex: 1; } .kpEntry b { font-weight: 500; } .kpEntry small { display: block; font-size: 13px; color: var(--mute); margin-top: 2px; }
@@ -4381,7 +4382,7 @@ function kpRender() {
 function kpOpen(t, id) {
   const s = kpOpenS(), x = id && kpD.shifts.find(y => y.id === id);
   if (t === 'fin' && !s) return; if (t === 'corr' && !x) return;
-  kpF = { t, id: t === 'fin' ? s.id : t === 'corr' ? id : crypto.randomUUID(), s: t === 'fin' ? s : x, car: t === 'fin' ? s.voiture : localStorage.getItem('v2_kp_car') || 'perso', a: t === 'corr' && x.km_debut != null ? String(x.km_debut) : '', b: t === 'corr' && x.km_fin != null ? String(x.km_fin) : '', photo: '', err: '', busy: false };
+  kpF = { t, id: t === 'fin' ? s.id : t === 'corr' ? id : crypto.randomUUID(), s: t === 'fin' ? s : x, car: t === 'fin' ? s.voiture : localStorage.getItem('v2_kp_car') || 'perso', a: t === 'corr' && x.km_debut != null ? String(x.km_debut) : '', b: t === 'corr' && x.km_fin != null ? String(x.km_fin) : '', photo: '', skip: false, err: '', busy: false };
   tipRole = null; kpSheet(); $('tipModal').classList.remove('hidden', 'closing');
 }
 const kpInt = v => { const n = String(v || '').replace(/\D/g, ''); return n ? +n : null; }, kpDec = v => { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 ? n : null; };
@@ -4401,7 +4402,13 @@ function kpSheet() {
   const body = f.t === 'debut' ? inp('a', 'Compteur de la voiture, en km' + fac, 'ex. 123456') : f.t === 'fin' ? inp('b', 'Compteur de la voiture, en km' + fac, 'ex. 123540') : f.t === 'plein' ? inp('a', 'Litres (sur le ticket)', 'ex. 32,5', 1)
     : inp('a', 'Compteur au départ', '') + (f.s.statut === 'ouvert' ? '' : inp('b', 'Compteur à la fin', ''));
   const ph = f.t === 'corr' ? '' : f.photo ? `<div class="kpPh"><img alt="Photo" src="data:image/jpeg;base64,${f.photo}"><button class="ghost" data-a="kpPhoto">Reprendre</button></div>` : `<button class="ghost kpCam" data-a="kpPhoto">${f.t === 'plein' ? 'Photo du ticket' : 'Photo du compteur'}</button>`;
-  $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${T}</div>
+  const cpt = f.t === 'debut' || f.t === 'fin', head = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${T}</div>`;
+  if (cpt && !f.photo && !f.skip) {   // compteur : d'abord la photo, puis les chiffres (lus sur la photo)
+    $('tipBody').innerHTML = `${head}${car}<div class="muted" style="margin-top:14px;font-size:15px">Prends d'abord ton compteur en photo, tu noteras les km juste après.</div>${f.err ? `<div class="hLate ko">${f.err}</div>` : ''}
+      <button class="primary" style="margin-top:14px" data-a="kpPhoto">Prendre la photo</button><button class="undoLink" data-a="kpSkip">Continuer sans photo</button>`; return; }
+  if (cpt) { $('tipBody').innerHTML = `${head}${car}${f.photo ? `<div class="kpPh kpBigPh"><img alt="Photo du compteur" src="data:image/jpeg;base64,${f.photo}"><button class="mini" data-a="kpPhoto">Reprendre</button></div>` : ''}${body}<div class="kpHint" id="kpHint">${kpHint()}</div>${f.err ? `<div class="hLate ko">${f.err}</div>` : ''}
+      <button class="primary" style="margin-top:14px" data-a="kpSend" ${f.busy ? 'disabled' : ''}>${f.busy ? 'Envoi…' : f.t === 'debut' ? 'Démarrer' : 'Clôturer'}</button>${f.photo ? '' : '<button class="undoLink" data-a="kpPhoto">Ajouter la photo</button>'}`; return; }
+  $('tipBody').innerHTML = `${head}
     ${car}${body}<div class="kpHint" id="kpHint">${kpHint()}</div>${ph}${f.err ? `<div class="hLate ko">${f.err}</div>` : ''}
     <button class="primary" style="margin-top:14px" data-a="kpSend" ${f.busy ? 'disabled' : ''}>${f.busy ? 'Envoi…' : { debut: 'Démarrer', fin: 'Clôturer', plein: 'Enregistrer', corr: 'Enregistrer' }[f.t]}</button>
     ${f.t === 'corr' ? `<button class="undoLink" style="color:var(--warn)" data-a="kpDelS">${f.s.statut === 'ouvert' ? 'Annuler ce shift' : 'Supprimer ce shift'}</button>` : ''}`;
@@ -5142,6 +5149,7 @@ document.addEventListener('click', async e => {
       case 'kpClose': kpClose(); break;
       case 'kpCar': if (kpF) { kpF.car = b.dataset.v; kpF.err = ''; kpSheet(); } break;
       case 'kpPhoto': $('kpCam').click(); break;
+      case 'kpSkip': if (kpF) { kpF.skip = true; kpF.err = ''; kpSheet(); const i = document.querySelector('#tipBody .kpIn'); if (i) i.focus(); } break;
       case 'kpSend': await kpSend(); break;
       case 'kpDelS': if (b.dataset.sure) await kpSend(true); else { b.dataset.sure = 1; b.textContent = 'Toucher encore pour confirmer'; } break;
       case 'kpDelP': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirmer'; break; }
