@@ -4305,7 +4305,7 @@ const PC_G_JOUR = 40;        // calculs Google avec trafic par jour pour cet éc
 const PC_SHOP = { lat: 50.7262, lon: 4.6246 };   // en attendant la position exacte du shop (shopCoords)
 const pcWide = matchMedia('(min-width: ' + PC_MIN + 'px)');
 const pcCan = () => !!me && me.role === 'desk' && pcWide.matches && !!appSettings && 'gmaps_js_key' in appSettings;   // la base doit connaître l'option
-const pcOn = () => pcCan() && localStorage.getItem(PC_KEY) === '1';
+const pcOn = () => pcCan() && (localStorage.getItem(PC_KEY) || (window.SD_TEST ? '1' : '0')) === '1';   // version test : ouvert d'office sur un PC, sauf si on l'a fermé
 let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0, pcDark = false;
 // Couleur d'urgence, d'après les vraies livraisons : envoyée à moins de 10 min de l'heure prévue, 6 sur 10 arrivent en retard
 function pcUrg(r) {
@@ -4613,7 +4613,7 @@ function pcPick(id) {   // liste ou carte : même geste que toucher le N° à dr
   render();
 }
 function pcOffer() {   // sur grand écran, l'option se propose toute seule à la desk (une fois)
-  if (!pcCan() || localStorage.getItem(PC_KEY) != null) return '';
+  if (!pcCan() || pcOn() || localStorage.getItem(PC_KEY) != null) return '';
   return `<div class="card pcOffer" data-key="pc-offer"><div><b>Écran PC</b><div class="muted">La liste, la carte et l'app sur un seul écran.</div></div><button class="primary" data-a="pcToggle">Activer</button></div>`;
 }
 document.addEventListener('mouseover', e => {
