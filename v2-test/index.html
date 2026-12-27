@@ -16,6 +16,10 @@
     S.getItem = function (k) { return g.call(this, 't_' + k); }; S.setItem = function (k, v) { return s.call(this, 't_' + k, v); };
     S.removeItem = function (k) { return r.call(this, 't_' + k); }; })();
   window.SD_TEST = true;   // base de test : ni GeoLoc, ni Takeaway, ni Shyfter -> aucune alerte de panne
+  // Version TEST : le GPS du téléphone n'est jamais demandé, l'app reçoit une position inventée (Grand-Place de Louvain-la-Neuve) pour que les heures de retour marchent.
+  (function () { var pos = function () { return { coords: { latitude: 50.66908, longitude: 4.61185, accuracy: 10 }, timestamp: Date.now() }; };
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: function (ok) { setTimeout(function () { ok(pos()); }, 50); },
+      watchPosition: function (ok) { setTimeout(function () { ok(pos()); }, 50); return 1; }, clearWatch: function () {} } }); })();
   // Version TEST : pas d'écran « Code d'équipe » (la base de test n'a aucune vraie commande et accepte tout code). Retiré de la vraie app à la publication.
   if (!localStorage.getItem('v2_code')) localStorage.setItem('v2_code', 'test');   // la base de test n'exige pas de code d'équipe
 </script>
@@ -1598,6 +1602,7 @@ const setGeo = v => { if (geoState !== v) { geoState = v; requestRender(); } };
 const geoOk = () => setGeo('ok');
 const geoFail = e => { if (e && e.code === 1) setGeo('denied'); else if (e && e.code === 2) setGeo('off'); };
 function watchGeoPermission() {
+  if (window.SD_TEST) return;   // version test : position inventée, rien à autoriser
   if (!navigator.geolocation) { setGeo('off'); return; }
   try { navigator.permissions.query({ name: 'geolocation' }).then(st => {
     const upd = () => { if (st.state === 'denied') setGeo('denied'); else if (st.state === 'granted' && geoState === 'denied') setGeo('ok'); };
@@ -3268,7 +3273,7 @@ function renderAdminAlerts() {
     <div class="muted" style="margin-top:10px;font-size:13px">Surveillance ${s.alertes_on ? 'active' : 'coupée'} · alerte après ${shH} h sans horaire, pendant les services.</div></div>`;
   // notifications
   const on = localStorage.getItem(ADMIN_PUSH_KEY) === '1';
-  h += `<h2>Notifications</h2><div class="card" data-key="al-push">` + (!pushSupported()
+  if (!window.SD_TEST) h += `<h2>Notifications</h2><div class="card" data-key="al-push">` + (!pushSupported()
     ? `<div class="name">Recevoir les alertes sur ce téléphone</div><div class="muted" style="margin-top:4px">Installe d'abord Sushi Drive sur l'écran d'accueil, puis ouvre-le depuis l'icône.</div>
        <button class="primary" style="margin-top:12px;min-height:52px" data-a="install">Installer Sushi Drive</button>`
     : on ? `<div class="name">Alertes activées sur ce téléphone</div><div class="muted" style="margin-top:4px">Une notification arrive dès que GeoLoc, Takeaway ou Shyfter ne répond plus pendant le service, puis quand il revient.${adminPushN != null ? ' ' + plural(adminPushN, 'téléphone admin') + ' reçoi' + (adminPushN > 1 ? 'vent' : 't') + ' les alertes.' : ''}</div>
@@ -4168,7 +4173,7 @@ function renderProfile() {
   if (me.role !== 'desk') h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons et tournées par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
   if (me.role !== 'desk') h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : sigTodo() ? plural(sigTodo(), 'signalement') + ' à regarder' : 'Toutes les livraisons de l\'équipe', sigTodo() ? 'hi' : '');
   if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
-  h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? 'Notifications, GPS, rappels, thème' : pcCan() ? 'Écran PC avec la carte, thème' : 'Thème de l\'application');
+  h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? (window.SD_TEST ? 'GPS, rappels, thème' : 'Notifications, GPS, rappels, thème') : pcCan() ? 'Écran PC avec la carte, thème' : 'Thème de l\'application');
   if (me.role === 'livreur') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Les maisons en 3D avec Plans / Google Maps');
   if (me.role === 'desk') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Préparer la tournée avant le retour du livreur');
   if (me.role !== 'admin') h += pRow('feedback', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/>', 'Aide-nous à améliorer Sushi Drive', 'Propose une idée ou signale un problème');
@@ -4245,7 +4250,7 @@ function renderPrefs() {
   let h = `<button class="ghost" style="min-height:40px;margin-bottom:4px" data-a="profBack">‹ Profil</button>`;
   if (me.role === 'livreur') {
     const pushOn = localStorage.getItem(PUSH_KEY) === me.nom;
-    h += `<h2>Notifications</h2><div class="card" data-key="pref-push" style="padding-top:4px;padding-bottom:4px">` + (pushSupported()
+    if (!window.SD_TEST) h += `<h2>Notifications</h2><div class="card" data-key="pref-push" style="padding-top:4px;padding-bottom:4px">` + (pushSupported()
       ? pRow(pushOn ? 'pushInfo' : 'pushOn', I_BELL, 'Notifications de tournée', pushOn ? 'Activées sur ce téléphone' : 'Désactivées : touche pour activer')
       : pRow('pushHelp', I_BELL, 'Notifications de tournée', 'Ajoute Sushi Drive à l\'écran d\'accueil pour les activer')) + `</div>`;
     const kmOn = kmEnabled();
@@ -4337,7 +4342,7 @@ const KP_ST = { ouvert: ['En cours', ''], a_valider: ['À valider', ''], valide:
 let kpD = null, kpAt = 0, kpErr = false, kpF = null, kpCalc = false, kpAll = { shifts: false, pleins: false };
 const nKm = n => Math.round(n || 0).toLocaleString('fr-BE'), nL = n => (Math.round((+n || 0) * 10) / 10).toLocaleString('fr-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const kpDay = t => dayLabel(ymd(new Date(t))), kpOpenS = () => kpD && kpD.shifts.find(s => s.statut === 'ouvert'), kpKm = s => s.km_fin != null && s.km_debut != null ? s.km_fin - s.km_debut : null;
-const kpPutD = d => { kpD = d; kpD._nom = me.nom; kpAt = Date.now(); kpErr = false; try { localStorage.setItem(KP_CACHE, JSON.stringify(d)); } catch (e) {} };
+const kpPutD = d => { if (!d || !d.droit || !d.shifts) throw new Error('réponse vide'); kpD = d; kpD._nom = me.nom; kpAt = Date.now(); kpErr = false; try { localStorage.setItem(KP_CACHE, JSON.stringify(d)); } catch (e) {} };
 async function kpLoad(force) {
   if (!kpOn() || !me || me.role !== 'livreur') return;
   if (kpD && kpD._nom !== me.nom) { kpD = null; kpAt = 0; }
@@ -4849,7 +4854,7 @@ $('instModal').onclick = e => { if (e.target === $('instModal')) closeInstall();
 showInstallBtns();
 
 function pushCard() {
-  if (me.role !== 'livreur' || localStorage.getItem(PUSH_KEY) === me.nom || localStorage.getItem('v2_push_skip')) return '';
+  if (window.SD_TEST || me.role !== 'livreur' || localStorage.getItem(PUSH_KEY) === me.nom || localStorage.getItem('v2_push_skip')) return '';
   if (!pushSupported()) {
     return isStandalone() ? '' : `<div class="card" data-key="push"><div class="name">Recevoir une notification à chaque tournée</div>
       <div class="muted" style="margin-top:4px">Il faut d'abord installer Sushi Drive sur ton écran d'accueil, puis l'ouvrir depuis l'icône.</div>
