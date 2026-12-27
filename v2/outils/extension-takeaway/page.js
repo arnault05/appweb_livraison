@@ -58,8 +58,8 @@
     const isList = u => u && u.protocol === 'https:' && u.hostname === 'live-orders-api.takeaway.com' && /^\/api\/orders\/?$/.test(u.pathname);
     const authKey = h => Object.keys(h || {}).find(k => /^authorization$/i.test(k));
     let tpl = null, token = '', listAt = 0, pauseUntil = 0, errs = 0, refused = '', running = false;
-    const st = { relues: 0, echecs: 0, dernier: 0, ws: 0, ws_cmd: 0 };   // compteurs pour le dépannage (aucune donnée client)
-    const state = () => post('sd-etat', '', { modele: !!tpl, relues: st.relues, echecs: st.echecs, dernier: st.dernier, suite: errs, ws: st.ws, ws_cmd: st.ws_cmd });
+    const st = { relues: 0, echecs: 0, dernier: 0, ws: 0, ws_cmd: 0, lu: 0 };   // compteurs pour le dépannage (aucune donnée client)
+    const state = () => post('sd-etat', '', { modele: !!tpl, relues: st.relues, echecs: st.echecs, dernier: st.dernier, suite: errs, lu: st.lu, ws: st.ws, ws_cmd: st.ws_cmd });
     function learn(x, d) {   // retient la demande de la page (adresse + en-têtes) et la session en cours
       const u = abs(x.responseURL || x.__sdUrl); if (!u || x.status < 200 || x.status > 299) return;
       if (d && typeof d.access_token === 'string' && /openid-connect\/token/.test(u.pathname)) {   // la page a renouvelé sa session
@@ -68,7 +68,7 @@
       }
       if (u.hostname !== 'live-orders-api.takeaway.com') return;
       const k = authKey(x.__sdH);
-      if (isList(u) && x.__sdM === 'GET' && Array.isArray(d)) { tpl = { url: u.href, h: Object.assign({}, x.__sdH), wc: x.withCredentials }; listAt = Date.now(); errs = 0; pauseUntil = 0; state(); }
+      if (isList(u) && x.__sdM === 'GET' && Array.isArray(d)) { tpl = { url: u.href, h: Object.assign({}, x.__sdH), wc: x.withCredentials }; listAt = st.lu = Date.now(); errs = 0; pauseUntil = 0; state(); }
       else if (k && tpl && authKey(tpl.h)) tpl.h[authKey(tpl.h)] = x.__sdH[k];   // session la plus récente utilisée par la page
     }
     function reread() {
@@ -78,7 +78,7 @@
       running = true; listAt = Date.now();
       const x = new XMLHttpRequest();
       const end = ok => { if (!running) return; running = false; st.dernier = x.status || 0;
-        if (ok) { st.relues++; errs = 0; refused = ''; }
+        if (ok) { st.relues++; errs = 0; refused = ''; st.lu = Date.now(); }
         else { st.echecs++; errs++; if (x.status === 401 || x.status === 403) { refused = au; st.refusedAt = Date.now(); } else pauseUntil = Date.now() + Math.min(600000, EVERY * Math.pow(2, errs)); }
         state(); };
       try {

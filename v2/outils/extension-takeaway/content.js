@@ -3,11 +3,13 @@
 // 2. ici, on en tire pour chaque livraison : adresse (rue, n°, boîte), position, téléphone, remarque, paiement, montant, annulation ;
 // 3. on les envoie à Sushi Drive (takeaway_sync), qui complète la commande GeoLoc correspondante.
 // 0.6 : la liste est relue toutes les minutes (voir page.js) ; une commande d'hier ou de plus de 12 h part SANS adresse, téléphone ni remarque.
+// 0.7 : l'heure de la dernière lecture réussie est envoyée (alerte seulement si la lecture ne marche plus) ;
+// si la liste n'est plus lisible depuis 5 min, la page se recharge toute seule (voir « Rechargement de secours »).
 // Découverte : tant que la lecture n'est pas réglée, on envoie aussi la FORME des données (noms des champs, valeurs masquées
 // ici sur le PC : aucun nom, téléphone ni adresse ne part dans ce journal) pour pouvoir écrire la lecture exacte.
 (function () {
   'use strict';
-  const VERSION = '0.6';
+  const VERSION = '0.7';
   const HOSTS = /(^|\.)(takeaway|justeattakeaway)\.com$/i;
   if (!HOSTS.test(location.hostname)) return;
   if (window.__sdTkContent) return; window.__sdTkContent = true;
@@ -257,7 +259,7 @@
     Object.keys(x).forEach(k => scan(x[k], d + 1, strict));
   }
 
-  let nMsg = 0, jetSeen = false, etat = null, etatAt = 0;
+  let nMsg = 0, jetSeen = false, etat = null, etatAt = 0, lu = 0;   // lu : dernière lecture réussie de la liste
   // Compteurs de la relecture (combien de fois, combien d'échecs) : 10 min après l'ouverture puis toutes les heures, pour le dépannage
   function etatDiag() { if (!etat || !TOP) return; etatAt = Date.now();
     const o = {}; ['modele', 'relues', 'echecs', 'dernier', 'suite', 'ws', 'ws_cmd'].forEach(k => { o[k] = typeof etat[k] === 'boolean' ? etat[k] : Number(etat[k]) || 0; });
@@ -265,7 +267,7 @@
   setTimeout(etatDiag, 600000); setInterval(etatDiag, 3600000);
   window.addEventListener('message', e => {
     if (e.source !== window || !e.data || e.data.__sdtk !== 1) return;
-    if (e.data.kind === 'sd-etat') { etat = e.data.data; return; }
+    if (e.data.kind === 'sd-etat') { etat = e.data.data || {}; if (+etat.lu > lu) { lu = +etat.lu; sauve(); } return; }
     nMsg++;
     try { scan(e.data.data, 0, e.data.kind === 'mqtt' || e.data.kind === 'relire'); } catch (err) { LOG('lecture', err); }
     if (e.data.kind === 'relire' || e.data.kind === 'mqtt') setTimeout(() => flush(false), 300);   // nouveauté : envoyée tout de suite
@@ -279,6 +281,7 @@
     if (!r.ok) { const t = await r.text(); throw new Error(/code equipe/.test(t) ? 'code d\'équipe refusé (double-clic ici)' : 'erreur ' + r.status); }
     return r.json();
   }
+  const T0 = Date.now(), SIGNE = 120000;
   let lastSig = '', lastAt = 0, busy = false, lastOut = null;
   async function flush(force) {
     if (busy) return; busy = true;
@@ -292,17 +295,40 @@
         if (o._ref < cut) { const c = {}; SANS_CLIENT.forEach(k => { if (o[k] !== undefined) c[k] = o[k]; }); return c; }
         const c = Object.assign({}, o); delete c._at; delete c._ref; return c; });
       const sig = JSON.stringify(list), now = Date.now();
-      // la page principale envoie au moins toutes les 5 min, même sans commande : signe de vie pour l'alerte admin
-      if ((list.length || TOP) && (force || sig !== lastSig || now - lastAt > 300000)) {
-        lastOut = await rpc('takeaway_sync', { p_orders: list, p_version: VERSION }); lastSig = sig; lastAt = now;
+      // la page principale envoie au moins toutes les 2 min, même sans commande : signe de vie + ancienneté de la dernière lecture, pour l'alerte
+      if ((list.length || TOP) && (list.length || lu || now - T0 > 60000) && (force || !lastAt || sig !== lastSig || now - lastAt > SIGNE)) {
+        lastOut = await rpc('takeaway_sync', { p_orders: list, p_version: VERSION, p_lu_s: lu ? Math.max(0, Math.round((now - lu) / 1000)) : null }); lastSig = sig; lastAt = now;
       }
       const t = new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
       if (TOP || list.length) show(list.length ? list.length + ' commande' + (list.length > 1 ? 's' : '') + (lastOut && lastOut.liees ? ' · ' + lastOut.liees + ' liée' + (lastOut.liees > 1 ? 's' : '') : '') + ' · ' + t
         : (nMsg ? 'en écoute · ' + t : 'en attente de la page · ' + t));
-      if (TOP && etat && etat.suite >= 5) show('relecture refusée : recharge la page (F5)', false);
+      if (TOP && (muet() || (etat && etat.suite >= 5))) show('commandes plus lues : recharge la page (F5)', false);
     } catch (e) { LOG('envoi', e); if (TOP) show('pas envoyé (' + (e.message || e) + ')', false); }
     finally { busy = false; }
   }
+
+  // ===================== Rechargement de secours (F5 automatique) =====================
+  // Seulement sur la page des commandes, si elle a déjà été lue dans cet onglet et ne l'est plus depuis 5 min (2 min 30 + PANNE), et si personne ne s'en sert
+  // (ni souris ni clavier depuis 2 min). Au plus une fois toutes les 10 min, et 3 fois de suite sans succès : ensuite on attend quelqu'un (badge rouge + alerte).
+  const PANNE = 150000, CALME = 120000, ECART = 600000, ESSAIS = 3, OUBLI = 3 * 3600e3, TIC = 15000;
+  const MEM = 'sdTkRecharge';   // { lu, at, n } : garde le fil après le rechargement (cet onglet seulement, aucune donnée client)
+  const mem = () => { try { return JSON.parse(sessionStorage.getItem(MEM)) || {}; } catch (e) { return {}; } };
+  const garde = o => { try { sessionStorage.setItem(MEM, JSON.stringify(o)); return mem().at === o.at; } catch (e) { return false; } };
+  function sauve() { const m = mem(); garde({ lu, at: m.at || 0, n: 0 }); }   // lecture réussie : le compteur d'essais repart à zéro
+  let touche = 0, malDepuis = 0, tic = 0;
+  const muet = () => !!malDepuis && Date.now() - malDepuis >= PANNE;
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(t => window.addEventListener(t, e => { if (e.isTrusted) touche = Date.now(); }, { capture: true, passive: true }));
+  function secours() {
+    const now = Date.now(), m = mem();
+    if (now - tic > 180000) malDepuis = 0; tic = now;   // PC sorti de veille : on laisse d'abord la relecture se refaire
+    if (!m.lu || now - lu < 150000) { malDepuis = 0; return; }   // jamais lue dans cet onglet (connexion, autre page) ou lecture en ordre
+    if (!malDepuis) malDepuis = now;
+    if (!muet() || navigator.onLine === false || now - touche < CALME || now - (m.at || 0) < ECART) return;
+    const n = now - (m.at || 0) > OUBLI ? 0 : m.n || 0; if (n >= ESSAIS) return;
+    if (garde({ lu: m.lu, at: now, n: n + 1 })) { LOG('liste plus lue : la page se recharge'); location.reload(); }   // sans mémoire possible : jamais, pour ne pas tourner en boucle
+  }
+  if (TOP && location.hostname === 'live-orders.takeaway.com') setInterval(secours, TIC);
+
   ready.then(() => { if (!code && TOP) askCode(); });
   setInterval(() => flush(false), 15000);
   setInterval(() => { if (!jetSeen) try { domScan(); } catch (e) {} }, 60000);
