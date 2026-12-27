@@ -543,6 +543,12 @@
   .shLeg { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 14px; }
   .shLeg span { display: inline-flex; align-items: center; gap: 6px; }
   .shLeg span > i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  /* où sont livrées les commandes : Takeaway ou directes */
+  :root { --org-t: #d9730d; --org-d: #3b6fb6; } :root[data-theme="dark"] { --org-t: #d9782a; --org-d: #5a8fd0; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --org-t: #d9782a; --org-d: #5a8fd0; } }
+  .lxMap { padding: 0; overflow: hidden; position: relative; margin-top: 10px; } .lxMap svg { display: block; width: 100%; height: auto; background: var(--soft); } .lxMap circle { stroke: #fff; stroke-width: 1.5; fill-opacity: .62; cursor: pointer; } .lxMap circle:hover, .lxMap circle.on { fill-opacity: .95; stroke: #1b1f1a; }
+  .lxMap .cr { position: absolute; right: 6px; bottom: 4px; font-size: 10px; color: #333; background: rgba(255,255,255,.75); padding: 1px 5px; border-radius: 4px; text-decoration: none; } .lxTip { font-size: 14px; color: var(--mute); margin-top: 8px; min-height: 20px; } .lxTip b { color: var(--txt); }
+  .lxT td.r, .lxT th.r { white-space: nowrap; }
+  .lxT td i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; } .lxT th i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
   .shLeg em { font-style: normal; color: var(--mute); font-size: 13px; }
   .tbl tr.tap { cursor: pointer; } .tbl tr.tap:active td { background: var(--soft); }
   .tbl.nw td { white-space: nowrap; }
@@ -2841,6 +2847,7 @@ async function loadAdminStats(force) {
       api('stats_log?select=soiree,livreur,tournee,livree_at,ville,paiement,montant,canal&order=livree_at.asc&limit=20000&soiree=gte.' + ymd(d)),
       rpc('admin_tour_log', { p_from: ymd(d) }).catch(() => []),
       loadStats(),
+      rpc('admin_lieux', { p_from: ymd(d) }).then(r => { if (r) aLieux = r; }).catch(() => {}),
       rpc('admin_presence', {}).then(r => { aPres = r || []; }).catch(() => {})]);
     aLog = log || []; aTours = tours || []; aStatsAt = Date.now();
   } catch (e) { if (!aLog) { aLog = []; aTours = []; } }
@@ -2929,7 +2936,8 @@ function renderAdminStats() {
   // communes
   const vc = {}; L.forEach(r => { const v = villeN(r.ville); vc[v] = (vc[v] || 0) + 1; });
   h += `<h2>Communes</h2><div class="card" data-key="as-ville">${hBars(Object.entries(vc).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([l, v]) => ({ label: l, v })), L.length ? 'Livraisons par commune, les 8 premières' : '')}</div>
-  <button class="dmore" data-a="aDet" data-v="ville" style="margin-top:10px">Toutes les communes, trajet et retard</button>`;
+  <button class="dmore" data-a="aDet" data-v="ville" style="margin-top:10px">Toutes les communes, trajet et retard</button>
+  <button class="dmore" data-a="aDet" data-v="lieux" style="margin-top:10px">Carte : Takeaway ou commandes directes</button>`;
   // paiements
   const pay = { paye: 0, cb: 0, especes: 0 }; L.forEach(r => { if (pay[r.paiement] !== undefined) pay[r.paiement]++; });
   h += `<h2>Paiements</h2><div class="tiles">
@@ -3026,7 +3034,7 @@ const noTours = '<div class="muted">Pas encore de données : le journal des tour
 
 function adminDetailHTML(k, chips) {
   if (k.startsWith('day:')) return detDay(k.slice(4));
-  const f = { livr: detLivr, soir: detSoir, tour: detTour, ponct: detPonct, wait: detWait, ride: detRide, ville: detVille, pay: detPay }[k];
+  const f = { livr: detLivr, soir: detSoir, tour: detTour, ponct: detPonct, wait: detWait, ride: detRide, ville: detVille, lieux: detLieux, pay: detPay }[k];
   if (!f) { aDetail = null; return chips; }
   return f(aPer(), chips);
 }
@@ -3125,6 +3133,40 @@ function detVille({ L, T }, chips) {
       return `<tr><td>${esc(v)}</td><td class="r"><b>${vl[v].length}</b></td><td class="r">${r.length ? Math.round(avg(r)) + ' min' : '–'}</td><td class="r">${p != null ? p + ' %' : '–'}</td><td class="r">${m.length ? eur(avg(m)) : '–'}</td></tr>`; }).join('')
       || '<tr><td colspan="5" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>`;
   return h + `<div class="muted" style="margin-top:10px;font-size:13px">Trajet et ponctualité : journal des tournées (depuis le 14 déc.). Ticket : montant moyen des commandes.</div>`;
+}
+// ---- Où sont livrées les commandes, Takeaway ou directes (pour cibler la com) : commune, code postal et zone d'environ 1 km, jamais d'adresse ----
+let aLieux = null, lxOrg = '', lxBy = 'com';
+const LX = { '': ['Toutes', '', '#7a3b8f'], t: ['Takeaway', 'var(--org-t)', '#d9730d'], d: ['Directes', 'var(--org-d)', '#3b6fb6'] };   // 3e valeur : sur la carte, dont le fond reste clair même la nuit
+const lxRows = () => { const { F } = aPer(); return (aLieux && aLieux.l || []).filter(r => r[0] >= F).map(([soiree, org, ville, cp, lat, lon, m]) => ({ soiree, org, cp: cp || '', com: villeN(cpVille(cp, ville)), lat: +lat, lon: +lon, z: lat != null && lon != null, m: +m || 0 })); };
+function lxGroup(R) {   // une ligne par commune ou par code postal
+  const G = grp(lxBy === 'cp' ? R.filter(r => r.cp) : R, r => lxBy === 'cp' ? r.cp : r.com), top = l => Object.entries(grp(l, r => r.com)).sort((a, b) => b[1].length - a[1].length)[0][0];
+  return Object.entries(G).map(([k, l]) => { const t = l.filter(r => r.org === 't').length, d = l.filter(r => r.org === 'd').length; return { k, nom: lxBy === 'cp' ? k + ' ' + top(l) : k, n: l.length, t, d, p: t + d ? Math.round(t / (t + d) * 100) : null, eur: l.reduce((s, r) => s + r.m, 0) }; }).sort((a, b) => b.n - a.n);
+}
+function lxMap(R) {   // fond OpenStreetMap + une bulle par zone, la surface = le nombre de commandes
+  const Z = Object.values(grp(R.filter(r => r.z && Math.abs(r.lat - 50.72) < .25 && Math.abs(r.lon - 4.62) < .4), r => r.lat + ',' + r.lon)).map(l => ({ lat: l[0].lat, lon: l[0].lon, n: l.length, com: Object.entries(grp(l, r => r.com)).sort((a, b) => b[1].length - a[1].length)[0][0] })).sort((a, b) => b.n - a.n);
+  if (!Z.length) return '<div class="card" style="margin-top:10px"><div class="muted">Pas encore de zones sur cette période.</div></div>';
+  const W = Math.max(300, Math.min(1400, $('list').clientWidth || 360)), H = W > 800 ? 540 : 360, X = (lon, z) => (lon + 180) / 360 * 256 * 2 ** z, Y = (lat, z) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 256 * 2 ** z;
+  const la = Z.map(p => p.lat), lo = Z.map(p => p.lon), a = [Math.min(...la), Math.max(...la)], b = [Math.min(...lo), Math.max(...lo)];
+  let z = 13; while (z > 8 && (X(b[1], z) - X(b[0], z) > W - 70 || Y(a[0], z) - Y(a[1], z) > H - 70)) z--;
+  const x0 = (X(b[0], z) + X(b[1], z)) / 2 - W / 2, y0 = (Y(a[0], z) + Y(a[1], z)) / 2 - H / 2, k = devicePixelRatio > 1.4 ? 1 : 0, s = 256 / 2 ** k, max = Z[0].n; let img = '';   // écran fin : tuiles d'un cran plus précises
+  for (let i = Math.floor(x0 / s); i * s < x0 + W; i++) for (let j = Math.floor(y0 / s); j * s < y0 + H; j++) img += `<image href="https://tile.openstreetmap.org/${z + k}/${i}/${j}.png" x="${(i * s - x0).toFixed(1)}" y="${(j * s - y0).toFixed(1)}" width="${s + .5}" height="${s + .5}"/>`;
+  return `<div class="card lxMap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte des zones livrées">${img}${Z.map(p => { const t = `${p.com} : ${plural(p.n, 'commande')} dans cette zone`; return `<circle cx="${(X(p.lon, z) - x0).toFixed(1)}" cy="${(Y(p.lat, z) - y0).toFixed(1)}" r="${Math.max(5, (W > 800 ? 24 : 18) * Math.sqrt(p.n / max)).toFixed(1)}" fill="${LX[lxOrg][2]}" data-a="lxPt" data-v="${esc(t)}"><title>${esc(t)}</title></circle>`; }).join('')}</svg><a class="cr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div><div class="lxTip" id="lxTip">Touche une bulle : une zone d'environ 1 km. Plus elle est grande, plus il y a de commandes.</div>`;
+}
+function detLieux(p, chips) {
+  let h = detHead('Où on livre', 'Commandes Takeaway et commandes directes, pour cibler la com') + chips;
+  if (!aLieux) return h + '<div class="card" style="margin-top:12px"><div class="muted">Ces données ne sont pas disponibles pour l\'instant.</div></div>';
+  const R = lxRows(), T = R.filter(r => r.org === 't'), D = R.filter(r => r.org === 'd'), i = R.length - T.length - D.length, V = lxOrg ? R.filter(r => r.org === lxOrg) : R, G = lxGroup(R), sq = o => `<i style="background:${LX[o][1]}"></i>`;
+  h += card('Origine des commandes', shareBar([{ l: 'Takeaway', c: LX.t[1], v: T.length, t: String(T.length) }, { l: 'Directes', c: LX.d[1], v: D.length, t: String(D.length) }]), 'lx-o', `${i ? `${plural(i, 'commande')} d'avant le ${aLieux.depuis ? dayLabel(aLieux.depuis) : 'début'} : origine inconnue. ` : ''}Des commandes Takeaway manquent encore certains jours (page pas relue au shop) : elles sont comptées en directes.`);
+  h += `<h2>Carte</h2><div class="chips">${Object.keys(LX).map(o => `<button data-a="lxOrg" data-v="${o}" class="${lxOrg === o ? 'on' : ''}">${LX[o][0]}</button>`).join('')}</div>${lxMap(V)}`;
+  h += `<h2>Détail</h2><div class="chips">${[['com', 'Par commune'], ['cp', 'Par code postal']].map(([k, t]) => `<button data-a="lxBy" data-v="${k}" class="${lxBy === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="card" data-key="lx-t" style="overflow-x:auto;margin-top:10px"><table class="tbl lxT"><tr><th>${lxBy === 'cp' ? 'Code postal' : 'Commune'}</th><th class="r">Total</th><th class="r">${sq('t')}Tk</th><th class="r">${sq('d')}Dir.</th><th class="r">% Tk</th></tr>
+    ${G.map(g => `<tr><td>${esc(g.nom)}</td><td class="r"><b>${g.n}</b></td><td class="r">${g.t || '–'}</td><td class="r">${g.d || '–'}</td><td class="r">${g.p == null ? '–' : g.p + ' %'}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>
+    <div class="muted" style="margin-top:8px;font-size:13px">Tk : Takeaway. Dir. : commandes directes Sushi Shop. Attention aux petits nombres : une commune avec 2 ou 3 commandes ne dit encore rien.${lxBy === 'cp' ? ' Codes postaux et carte : depuis le 14 déc.' : ''}</div>`;
+  return h + (G.length ? '<button class="dmore" data-a="lxCsv" style="margin-top:12px">Exporter (Excel)</button>' : '');
+}
+function lxCsv() {
+  const { F } = aPer(), G = lxGroup(lxRows()), rows = G.map(g => [g.nom, g.n, g.t, g.d, g.p ?? '', g.eur.toFixed(2).replace('.', ',')]), q = x => { x = String(x); if (/^[=+\-@\t]/.test(x)) x = "'" + x; return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }, a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + [[lxBy === 'cp' ? 'Code postal' : 'Commune', 'Commandes', 'Takeaway', 'Directes', '% Takeaway', 'Total €'], ...rows].map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `sushi-drive-lieux-${F}-au-${ymd(new Date())}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Fichier téléchargé');
 }
 function caisseHTML() {   // ce que chaque livreur a encaissé sur une soirée
   const days = [...new Set(aLog.map(r => r.soiree))].sort().reverse().slice(0, 14);
@@ -5427,6 +5469,10 @@ document.addEventListener('click', async e => {
       case 'aBack': aDetail = (aDetail || '').startsWith('day:') ? (aBackTo || null) : null; aBackTo = ''; render(); window.scrollTo(0, 0); break;
       case 'aCaisse': aCaisseDay = b.dataset.v; render(); break;
       case 'aCsv': adminCsv(); break;
+      case 'lxOrg': lxOrg = b.dataset.v; render(); break;
+      case 'lxBy': lxBy = b.dataset.v; render(); break;
+      case 'lxPt': document.querySelectorAll('.lxMap circle.on').forEach(c => c.classList.remove('on')); b.classList.add('on'); $('lxTip').innerHTML = `<b>${esc(b.dataset.v)}</b>`; break;
+      case 'lxCsv': lxCsv(); break;
       case 'aPushOn':
         b.disabled = true; b.textContent = 'Activation…';
         try { await enableAdminPush(); render(); toast('Alertes activées : une notification de test arrive'); }
