@@ -5678,6 +5678,7 @@ let telAskOpen = false;
 const TEL_ASK_SKIP = ['loic geerts'];   // comptes à qui on ne la montre jamais (gérant)
 function maybeTelAsk() {
   if (OLD_HOST) return;   // d'abord le déménagement ; le numéro sera demandé sur la nouvelle adresse
+  if (window.SD_TEST) return;   // version test : on ne demande pas de numéro
   if (telAskOpen || !me || (me.role !== 'livreur' && me.role !== 'desk') || !rowsLoaded || offline) return;
   if (TEL_ASK_SKIP.includes(nomKey(me.nom)) || !staff.some(x => nomKey(x.nom) === nomKey(me.nom)) || telOf(me.nom)) return;
   if (localStorage.getItem(TEL_ASK_KEY) === ymd(soireeNow())) return;
