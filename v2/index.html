@@ -522,6 +522,12 @@
   .shLeg { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 14px; }
   .shLeg span { display: inline-flex; align-items: center; gap: 6px; }
   .shLeg span > i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  /* où sont livrées les commandes : Takeaway ou directes */
+  :root { --org-t: #d9730d; --org-d: #3b6fb6; } :root[data-theme="dark"] { --org-t: #d9782a; --org-d: #5a8fd0; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --org-t: #d9782a; --org-d: #5a8fd0; } }
+  .lxMap { padding: 0; overflow: hidden; position: relative; margin-top: 10px; } .lxMap svg { display: block; width: 100%; height: auto; background: var(--soft); } .lxMap circle { stroke: #fff; stroke-width: 1.5; fill-opacity: .62; cursor: pointer; } .lxMap circle:hover, .lxMap circle.on { fill-opacity: .95; stroke: #1b1f1a; }
+  .lxMap .cr { position: absolute; right: 6px; bottom: 4px; font-size: 10px; color: #333; background: rgba(255,255,255,.75); padding: 1px 5px; border-radius: 4px; text-decoration: none; } .lxTip { font-size: 14px; color: var(--mute); margin-top: 8px; min-height: 20px; } .lxTip b { color: var(--txt); }
+  .lxT td.r, .lxT th.r { white-space: nowrap; }
+  .lxT td i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; } .lxT th i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
   .shLeg em { font-style: normal; color: var(--mute); font-size: 13px; }
   .tbl tr.tap { cursor: pointer; } .tbl tr.tap:active td { background: var(--soft); }
   .tbl.nw td { white-space: nowrap; }
@@ -595,6 +601,40 @@
   .toast.on { opacity: 1; }
   input[type=file] { display: none; }
   .hidden { display: none !important; }
+  /* ---- Km et essence ---- */
+  .kpTop small { font-size: 14px; color: var(--mute); } .kpBig { font: 400 48px/1.05 var(--mono); letter-spacing: -.05em; margin: 6px 0 6px; font-variant-numeric: tabular-nums; } .kpBig.neg { color: var(--warn); }
+  .kpSub { font-size: 14px; line-height: 1.45; color: var(--mute); } .kpLink { background: transparent; border: 0; color: var(--blue); font-size: 15px; font-weight: 500; min-height: 44px; padding: 0; margin: 2px 0 -10px; justify-content: flex-start; }
+  .kpLink + .hInfo { margin-top: 16px; } .kpTot b { font-weight: 700 !important; } .kpTot span { color: var(--txt) !important; }
+  .kpGo, .kpGo2 { width: 100%; min-height: 56px; margin-top: 12px; } .kpGo2 { min-height: 52px; margin-top: 10px; }
+  .kpT { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; } .kpT > div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; } .kpT small { display: block; font-size: 13px; color: var(--mute); } .kpT b { display: block; font: 500 24px var(--mono); letter-spacing: -.03em; margin-top: 4px; }
+  .kpL { padding-top: 2px; padding-bottom: 2px; } .kpR { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; min-height: 56px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--txt); text-align: left; font-size: 16px; font-weight: 400; } .kpR:first-child { border-top: 0; }
+  .kpR > span:first-child { flex: 1; min-width: 0; } .kpR b { font-weight: 500; } .kpR small { display: block; font-size: 13px; color: var(--mute); margin-top: 2px; line-height: 1.35; } .kpR .ko, .kpHint .ko { color: var(--warn); }
+  .kpV { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .kpV i { display: block; font-style: normal; font-size: 13px; color: var(--mute); margin-top: 2px; } .kpV i.ok { color: var(--blue); } .kpV i.ko { color: var(--warn); } .kpR .go, .kpEntry .go { color: var(--mute); flex: none; }
+  .kpHint { font-size: 14px; color: var(--mute); min-height: 20px; margin-top: 8px; } .kpHint b { color: var(--txt); } .kpHint .ko { font-weight: 500; } input.kpIn { font-size: 24px; font-variant-numeric: tabular-nums; }
+  .kpCam { width: 100%; min-height: 52px; margin-top: 12px; } .kpPh { display: flex; align-items: center; gap: 12px; margin-top: 12px; } .kpPh img { max-width: 58%; max-height: 150px; border-radius: 12px; } #kaTk img { max-width: 100%; max-height: 60vh; }
+  .kpQ { font-size: 16px; font-weight: 500; } .kpBig2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .kpBig2 button { flex-direction: column; gap: 6px; min-height: 84px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--txt); font-size: 16px; font-weight: 500; } .kpBig2 button.on { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
+  .kpDispo { text-align: center; } .kpDispo small { font-size: 14px; color: var(--mute); }
+  .kpBigPh { position: relative; } .kpBigPh img { width: 100%; max-width: 100%; max-height: 34vh; object-fit: contain; background: var(--soft); } .kpBigPh .mini { position: absolute; right: 8px; bottom: 8px; }
+  .kpPhs { display: flex; gap: 10px; margin-top: 12px; } .kpPhs figure { flex: 1; min-width: 0; margin: 0; } .kpPhs figure > div { min-height: 90px; border-radius: 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--mute); overflow: hidden; } .kpPhs img { width: 100%; max-height: 180px; object-fit: cover; cursor: zoom-in; } .kpPhs figcaption { font-size: 13px; color: var(--mute); margin-top: 4px; text-align: center; }
+  .kpPhs:has(img.big) { flex-direction: column; } .kpPhs figure:has(img.big) { flex: none; } .kpPhs img.big { max-height: none; object-fit: contain; }
+  .kpEntry { display: flex; align-items: center; width: 100%; text-align: left; color: var(--txt); font-size: 16px; font-weight: 400; min-height: 64px; } .kpEntry > span:first-child { flex: 1; } .kpEntry b { font-weight: 500; } .kpEntry small { display: block; font-size: 13px; color: var(--mute); margin-top: 2px; }
+  /* ---- Km côté admin : écran ordinateur ---- */
+  .tabbar.five { grid-template-columns: repeat(5, 1fr); } .tabbar.five button { font-size: 11px; min-width: 0; }
+  .kaTv { margin-top: 4px; } .kaBar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .kaBar .chips { margin: 0; gap: 5px; } .kaBar .chips button { flex: none; min-height: 42px; padding: 0 14px; font-size: 14px; font-weight: 500; }
+  .kaBar select, .kaBar input[type=date] { width: auto; min-height: 42px; padding: 0 12px; font-size: 14px; } .kaBar .sp { flex: 1; } .kaBar .ghost, .kaBar .primary { width: auto; min-height: 42px; padding: 0 16px; font-size: 14px; text-transform: none; letter-spacing: 0; }
+  .kaTiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 14px 0; } .kaTiles .tile { border-radius: 16px; padding: 12px 16px; background: var(--card); } .kaTiles .tile b { font-size: 28px; } .kaTiles .tile b.ko { color: var(--warn); }
+  .kaCols { display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 28vw, 420px); gap: 16px; align-items: start; }
+  .kaViews { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 12px; } .kaViews button { background: transparent; border: 0; border-radius: 0; min-height: 44px; padding: 0 2px; font-size: 15px; font-weight: 500; color: var(--mute); border-bottom: 2px solid transparent; margin-bottom: -1px; } .kaViews button.on { color: var(--txt); border-color: var(--blue); }
+  .kaT { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; } .kaT table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .kaT th { text-align: left; padding: 4px 10px; font: 500 12px var(--mono); color: var(--mute); white-space: nowrap; border-bottom: 1px solid var(--line); } .kaT th button { display: inline-flex; background: transparent; border: 0; padding: 0; min-height: 34px; font: inherit; color: inherit; border-radius: 0; } .kaT th button.on { color: var(--txt); }
+  .kaT td { padding: 10px; border-top: 1px solid var(--line); vertical-align: top; } .kaT tbody tr:first-child td { border-top: 0; } .kaT td small { display: block; font-size: 12.5px; color: var(--mute); margin-top: 1px; } .kaT .r { text-align: right; white-space: nowrap; } .kaT .nw { white-space: nowrap; } .kaT .ko { color: var(--warn) !important; } .kaT .ok { color: var(--blue); }
+  .kaT tbody tr[data-a] { cursor: pointer; } .kaT tbody tr[data-a]:hover { background: var(--soft); } .kaT tbody tr.on { background: var(--blue-l) !important; } .kaT tbody tr:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; } .kaT tfoot td { font-weight: 600; background: var(--soft); }
+  .kaT input[type=checkbox] { width: 19px; height: 19px; min-height: 0; margin: 0; padding: 0; accent-color: var(--blue); cursor: pointer; -webkit-appearance: auto; appearance: auto; } .kaEmpty { padding: 26px 16px; color: var(--mute); text-align: center; }
+  #kaSide { position: sticky; top: 96px; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; } #kaSide .name { font-size: 21px; padding-right: 40px; } #kaSide .x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; background: var(--soft); color: var(--txt); }
+  #kaSide label { margin-top: 12px; } #kaSide input, #kaSide select { min-height: 44px; font-size: 15px; padding: 0 12px; } #kaSide .primary { min-height: 48px; margin-top: 14px; font-size: 15px; } #kaSide .kpPhs img { max-height: 210px; } #kaSide .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #kaSide .f2 > * { min-width: 0; } #kaSide .f3 { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 8px; } #kaSide .f3 > * { min-width: 0; } #kaSide .f3 input { padding: 0 8px; font-size: 14px; } #kaSide .f3 input[type=time]::-webkit-calendar-picker-indicator { display: none; }
+  #kaSide .kaAct { position: sticky; bottom: -18px; margin: 12px -18px -18px; padding: 12px 18px 16px; background: var(--card); border-top: 1px solid var(--line); z-index: 1; } #kaSide .kaAct .row { display: flex; gap: 10px; } #kaSide .kaAct .row > button { margin: 0; flex: 1; min-height: 48px; padding: 0 10px; } #kaSide .kaAct .row > .primary { flex: 1.6; } #kaSide .kaAct input { margin-bottom: 10px; }
+  #kaPcW select { padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; } #kaSide .hInfo { font-size: 14.5px; }
+  .kaFull { max-width: 100%; max-height: 78vh; border-radius: 12px; display: block; margin: 34px auto 0; } .modal .sheet.wide { max-width: min(92vw, 1000px); }
   /* ---- Barre d'onglets ---- */
   body.inApp { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: grid; grid-template-columns: repeat(3, 1fr);
@@ -792,33 +832,46 @@
   body.pc { --pcR: 430px; --pcL: clamp(270px, 21vw, 350px); margin-left: calc(100% - var(--pcR)); }
   body.pc #pc { display: grid; grid-template-columns: var(--pcL) minmax(0, 1fr); position: fixed; left: 0; top: var(--pcTop, 0px); bottom: 0; right: var(--pcR); z-index: 5; background: var(--bg); border-right: 1px solid var(--line); }
   body.pc .modal { left: auto; width: var(--pcR); }
-  body.pc .tabbar { left: auto; right: 12px; width: calc(var(--pcR) - 24px); }
   body.pc .toast { left: calc(100% - var(--pcR) / 2); max-width: calc(var(--pcR) - 32px); }
   @media (max-width: 1500px) { body.pc { --pcR: 390px; } }
+  /* bords à glisser entre liste | carte | app (double clic : taille d'origine) */
+  .pcGrip { position: absolute; top: 0; bottom: 0; width: 12px; z-index: 6; cursor: col-resize; touch-action: none; } #pcGripL { left: calc(var(--pcL) - 3px); } #pcGripR { right: -3px; }
+  .pcGrip::before { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; background: var(--blue); opacity: 0; transition: opacity .12s; } #pcGripL::before { left: 1px; } #pcGripR::before { right: 1px; }
+  .pcGrip::after { content: ""; position: absolute; top: 50%; width: 5px; height: 44px; margin-top: -22px; border-radius: 3px; background: var(--field-line); } #pcGripL::after { left: 0; } #pcGripR::after { right: 0; }
+  .pcGrip:hover::before, .pcGrip:focus-visible::before, .pcGrip.drag::before { opacity: 1; } .pcGrip:hover::after, .pcGrip:focus-visible::after, .pcGrip.drag::after { background: var(--blue); } .pcGrip:focus { outline: none; }
+  body.pcDrag, body.pcDrag * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; } body.pcDrag #pcMap { pointer-events: none; }
+  .pcWrap { position: relative; flex: 1; min-height: 0; display: flex; container-type: inline-size; }
   .pcList { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--card); }
-  .pcHead { padding: 16px 14px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 8px; }
-  .pcHead b { display: block; font-size: 18px; letter-spacing: -.02em; line-height: 1.15; } .pcHead div { flex: 1; min-width: 0; } .pcHead small { color: var(--mute); font-size: 13px; }
   .pcRows { flex: 1; overflow-y: auto; min-height: 0; padding-bottom: 14px; }
-  .pcSep { font-size: 13px; color: var(--mute); padding: 14px 14px 6px; border-top: 1px solid var(--line); }
-  .pcRow { width: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 11px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: transparent; padding: 8px 12px 0 8px; position: relative; }
+  .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
+  .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
+  .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .go { background: var(--blue); color: var(--on-blue); padding: 0 16px; }
+  body.pc .tabbar { display: none; } .tcMin { color: var(--mute); font-size: 14px; white-space: nowrap; } .lotTop small em { font-style: normal; font-weight: 700; color: var(--u); }
+  .pcRow { width: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 11px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: transparent; padding: 9px 12px 9px 10px; position: relative; border-bottom: 1px solid var(--line); }
   .pcRow:hover, .pcRow.hov { background: var(--soft); } .pcRow.on { background: var(--blue-l); }
   .pcRow:focus-visible, .pcPin:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-  .pcT { border-radius: 10px; color: #fff; text-align: center; padding: 5px 0 6px; line-height: 1.1; background: var(--u); font-variant-numeric: tabular-nums; }
-  .pcT b { display: block; font-size: 19px; letter-spacing: -.02em; } .pcT span { font-size: 13px; }
+  .pcT { border-radius: 10px; color: var(--txt); text-align: center; padding: 4px 0 5px; line-height: 1.1; background: var(--card); border: 1.5px solid var(--u); font-variant-numeric: tabular-nums; }
+  .pcT b { display: block; font-size: 19px; letter-spacing: -.02em; } .pcT span { font-size: 13px; color: var(--mute); }
   .pcA { min-width: 0; font-size: 15px; line-height: 1.25; } .pcA span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pcA small { color: var(--mute); font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pcA small em { font-style: normal; color: var(--u); font-weight: 700; } .pcA .bad { color: var(--warn); }
   .pcN { width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: var(--on-blue); font: 700 14px/26px var(--sans); text-align: center; }
-  .pcBar { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--line); margin-top: 2px; } .pcBar i { display: block; height: 100%; border-radius: 2px; background: var(--u); }
-  .u-r { --u: #cf3434; } .u-o { --u: #b96a0c; } .u-g { --u: #3f7d50; } .u-b { --u: #3f70b3; } .u-x { --u: #6b7168; }
+  .u-r { --u: #cf3434; } .u-o { --u: #b96a0c; } .u-g { --u: #3f7d50; } .u-b { --u: #3f70b3; } .u-x { --u: #9aa093; }
+  :root[data-theme="dark"] :is(.u-r) { --u: #ef6b6b; } :root[data-theme="dark"] :is(.u-o) { --u: #e09a3e; } :root[data-theme="dark"] :is(.u-g) { --u: #74b886; } :root[data-theme="dark"] :is(.u-b) { --u: #7ea9e6; }
   .pcMid { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   #pcMap { flex: 1; min-height: 0; background: var(--soft); }
   .pcNo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--mute); gap: 6px; } .pcNo b { color: var(--txt); font-size: 19px; }
-  .pcTools { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; z-index: 2; }
-  .pcTools button, .pcHead button { background: var(--card); color: var(--txt); border: 1px solid var(--line); min-height: 38px; padding: 0 14px; font-size: 14px; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.14); }
-  .pcHead button { box-shadow: none; min-height: 34px; padding: 0 12px; font-size: 13px; }
+  /* légende et boutons dans une barre au-dessus de la carte : rien ne passe devant les commandes */
+  .pcBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .pcTools { display: flex; gap: 6px; margin-left: auto; } .pcTools:empty { display: none; }
+  .pcTools button { background: var(--card); color: var(--txt); border: 1px solid var(--line); min-height: 34px; padding: 0 12px; font-size: 13.5px; font-weight: 600; } .pcTools .pcZ { width: 34px; padding: 0; display: grid; place-items: center; }
   .pcTools button.on { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
-  .pcLeg { position: absolute; left: 12px; top: 12px; z-index: 2; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 7px 11px; font-size: 12.5px; display: flex; gap: 11px; flex-wrap: wrap; max-width: calc(100% - 330px); }
-  .pcLeg span { display: flex; align-items: center; gap: 5px; } .pcLeg i { width: 10px; height: 10px; border-radius: 3px; background: var(--u); }
+  .pcLeg { font-size: 12.5px; display: flex; gap: 4px 11px; flex-wrap: wrap; color: var(--mute); }
+  .pcLeg span { display: flex; align-items: center; gap: 5px; } .pcLeg i { width: 11px; height: 11px; border-radius: 3px; border: 2px solid var(--u); }
+  /* le bandeau du trajet monte d'en dessous et redescend, en un seul mouvement ; la carte suit sans secousse */
+  .pcBand { height: 0; overflow: hidden; pointer-events: none; transition: height .48s cubic-bezier(.22, .8, .24, 1); } .pcBand.open { pointer-events: auto; }
+  .pcBand > .pcRoute { min-height: 132px; box-sizing: border-box; transform: translateY(26px); opacity: 0; transition: transform .48s cubic-bezier(.22, .8, .24, 1), opacity .34s ease; } .pcBand.open > .pcRoute { transform: none; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .pcBand, .pcBand > .pcRoute { transition: none; } }
+  .pcRoute:empty { display: none; }
   .pcRoute { border-top: 1px solid var(--line); background: var(--card); padding: 13px 16px 14px; }
   .pcRt { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; } .pcRt b { font-size: 21px; letter-spacing: -.02em; } .pcRt .muted { flex: 1; min-width: 150px; }
   .pcRt button { min-height: 34px; padding: 0 13px; font-size: 13px; font-weight: 600; background: var(--soft); }
@@ -826,12 +879,19 @@
   .pcS { flex: none; min-width: 84px; text-align: center; font-size: 13px; line-height: 1.3; color: var(--mute); } .pcS b { display: block; font-size: 16px; color: var(--txt); } .pcS strong { color: var(--txt); font-size: 15px; font-variant-numeric: tabular-nums; }
   .pcS .ko { color: #cf3434; font-weight: 700; } .pcS .ok { color: #3f7d50; font-weight: 600; } :root[data-theme="dark"] .pcS .ok { color: #8fc79f; } :root[data-theme="dark"] .pcS .ko { color: #ff8a8a; }
   .pcG { flex: 1; min-width: 52px; max-width: 150px; text-align: center; font-size: 12.5px; color: var(--mute); padding-top: 1px; } .pcG::after { content: ""; display: block; height: 2px; background: var(--blue); margin-top: 4px; border-radius: 2px; }
+  .pcRtL { position: absolute; left: 0; top: 0; pointer-events: none; } .pcRtL svg { position: absolute; overflow: visible; } .pcRtL path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .pcRtL .a { stroke: #fff; stroke-width: 11.5; } .pcRtL .b { stroke: #2b302a; stroke-width: 8; } .pcRtL .c { stroke: #fff; stroke-width: 1.9; transition: opacity .2s; } .pcRtL.mv .c { opacity: 0; transition: none; }
   .pcOv { position: absolute; left: 0; top: 0; width: 0; height: 0; } .pcOv svg { position: absolute; overflow: visible; left: 0; top: 0; pointer-events: none; }
-  .pcPin { position: absolute; width: 50px; height: 36px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--u); color: #fff; font: 700 15px/1 var(--sans); border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35); cursor: pointer; padding: 0; }
-  .pcPin small { font-size: 11px; font-weight: 600; margin-top: 2px; } .pcPin.on { box-shadow: 0 0 0 3px #1b1f1a, 0 2px 8px rgba(0,0,0,.4); z-index: 3; } .pcPin.hov { transform: scale(1.14); z-index: 4; }
+  .pcPin { position: absolute; left: 0; top: 0; width: 50px; height: 36px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card); color: var(--txt); font: 700 15px/1 var(--sans); border: 2px solid var(--u); box-shadow: 0 1px 4px rgba(0,0,0,.18); cursor: pointer; padding: 0; }
+  .pcPin small { font-size: 11px; font-weight: 600; margin-top: 2px; color: var(--mute); } .pcPin.on { box-shadow: 0 0 0 3px #1b1f1a, 0 2px 8px rgba(0,0,0,.4); z-index: 3; } .pcPin.hov { transform: scale(1.14); z-index: 4; }
   .pcPin .pcN { position: absolute; top: -12px; right: -12px; width: 22px; height: 22px; font-size: 13px; line-height: 22px; background: #1b1f1a; color: #fff; }
-  .pcPin.dim { filter: saturate(.35) brightness(1.2); } .pcPin.go { width: 34px; height: 24px; font-size: 12px; opacity: .85; cursor: default; }
-  .pcOv .pcShop svg { position: static; } .pcShop { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #1b1f1a; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
+  .pcPin.dim { opacity: .55; }
+  /* heure prévue atteinte ou dépassée, toujours pas partie : sur la carte seulement, le cadre rouge s'éclaircit doucement */
+  @keyframes pcLate { 0%, 100% { border-color: var(--u); } 50% { border-color: color-mix(in srgb, var(--u) 22%, var(--card)); } }
+  .pcPin.late:not(.on) { animation: pcLate 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .pcPin.late:not(.on) { animation: none; } }
+  :root[data-theme="dark"] .pcPin.on { box-shadow: 0 0 0 3px #f2f0e8, 0 2px 8px rgba(0,0,0,.6); } :root[data-theme="dark"] .pcPin .pcN { background: #f2f0e8; color: #17161b; }
+  .pcOv .pcShop svg { position: static; } .pcShop { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #1b1f1a; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
   .pcOffer { display: flex; align-items: center; gap: 12px; } .pcOffer div { flex: 1; } .pcOffer button { width: auto; min-height: 42px; padding: 0 16px; font-size: 15px; }
 </style>
 </head>
@@ -898,24 +958,30 @@
 
   <input type="file" id="camInput" accept="image/*" capture="environment">
   <input type="file" id="galInput" accept="image/*" multiple>
+  <input type="file" id="kpCam" accept="image/*" capture="environment">
+  <input type="file" id="kpGal" accept="image/*">
 
   <div id="list"></div>
 </section>
 
 <!-- ===== Écran PC de la desk (option) ===== -->
 <section id="pc" aria-label="Commandes en attente et carte">
-  <aside class="pcList"><div class="pcHead" id="pcHead"></div><div class="pcRows" id="pcRows"></div></aside>
-  <div class="pcMid"><div style="position:relative;flex:1;min-height:0;display:flex"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div>
-    <div class="pcLeg" id="pcLeg"></div><div class="pcTools" id="pcTools"></div></div>
-    <div class="pcRoute" id="pcRoute"></div></div>
+  <aside class="pcList"><div class="pcRows" id="pcRows"></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
+  <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcLeg" id="pcLeg"></div><div class="pcTools" id="pcTools"></div></div>
+    <div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div></div>
+    <div class="pcBand" id="pcBand"><div class="pcRoute" id="pcRoute"></div></div></div>
+  <div class="pcGrip" id="pcGripL" role="separator" aria-orientation="vertical" aria-label="Largeur de la liste" tabindex="0"></div>
+  <div class="pcGrip" id="pcGripR" role="separator" aria-orientation="vertical" aria-label="Largeur de la colonne de droite" tabindex="0"></div>
 </section>
 
 <nav class="tabbar hidden" id="tabbar" aria-label="Navigation">
   <button data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Accueil</span></button>
   <button data-tab="work"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span id="workLbl">Livraisons</span><i class="dot hidden" id="workBadge"></i></button>
+  <button data-tab="km" class="hidden"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 17.5a8.5 8.5 0 1 1 15.6 0"/><path d="M12 14l3.6-4.6"/><circle cx="12" cy="14.6" r="1.3"/></svg><span>Km</span><i class="dot hidden" id="kmBadge">!</i></button>
   <button data-tab="team" class="hidden"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19.5c.9-3.2 3.3-4.8 6.2-4.8s5.3 1.6 6.2 4.8"/><path d="M15.5 5.4a3.2 3.2 0 0 1 0 6.2M17.6 14.9c1.8.6 3.1 2.1 3.6 4.6"/></svg><span>En livraison</span><i class="dot hidden" id="teamBadge"></i></button>
   <button data-tab="stats" class="ad"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Stats</span></button>
   <button data-tab="staff" class="ad"><svg width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19.5c.9-3.2 3.3-4.8 6.2-4.8s5.3 1.6 6.2 4.8"/><path d="M15.5 5.4a3.2 3.2 0 0 1 0 6.2M17.6 14.9c1.8.6 3.1 2.1 3.6 4.6"/></g></svg><span>Personnel</span></button>
+  <button data-tab="kma" class="ad hidden"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 17.5a8.5 8.5 0 1 1 15.6 0"/><path d="M12 14l3.6-4.6"/><circle cx="12" cy="14.6" r="1.3"/></svg><span>Km</span></button>
   <button data-tab="alerts" class="ad"><svg width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></g></svg><span>Alertes</span><i class="dot hidden" id="alertBadge">!</i></button>
   <button data-tab="settings" class="ad"><svg width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></g></svg><span>Réglages</span></button>
   <button data-tab="profile"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Profil</span></button>
@@ -1470,14 +1536,14 @@ function requestRender() {
 }
 
 // ================= Lecture des tickets (n8n) =================
-function compress(file) {
+function compress(file, max = 1600, q = 0.8) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file); const img = new Image();
     img.onload = () => {
-      const r = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const r = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+      resolve(c.toDataURL('image/jpeg', q).split(',')[1]);
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Photo illisible')); };
     img.src = url;
@@ -1541,6 +1607,7 @@ const setGeo = v => { if (geoState !== v) { geoState = v; requestRender(); } };
 const geoOk = () => setGeo('ok');
 const geoFail = e => { if (e && e.code === 1) setGeo('denied'); else if (e && e.code === 2) setGeo('off'); };
 function watchGeoPermission() {
+  if (window.SD_TEST) return;   // version test : position inventée, rien à autoriser
   if (!navigator.geolocation) { setGeo('off'); return; }
   try { navigator.permissions.query({ name: 'geolocation' }).then(st => {
     const upd = () => { if (st.state === 'denied') setGeo('denied'); else if (st.state === 'granted' && geoState === 'denied') setGeo('ok'); };
@@ -2520,25 +2587,31 @@ function renderDesk() {
   const free = pool.filter(r => r.lot == null), lots = lotsOf(pool);
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
   $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
+  const pc = pcOn();   // écran PC : les commandes sont déjà dans la liste à gauche, la droite est réservée aux livreurs
   let h = geoAlert() + pcOffer() + pendingCards();
-  h += free.length
+  if (!pc) h += free.length
     ? `<div class="ngrid">${free.map(numTile).join('')}${ADD_TILE}</div>
        ${sendBar(pool)}`
     : `<div class="ngrid">${ADD_TILE}</div><div class="muted" style="margin-top:8px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>`;
   if (lots.length) {
-    h += `<h2>Tournées en attente</h2>` + lots.map(l => {
-      const open = deskLot === l.n;
+    h += `<h2>${pc ? 'À envoyer' : 'Tournées en attente'}</h2>` + lots.map(l => {
+      const open = deskLot === l.n, first = pc && l.items.filter(r => r.heure_prevue).sort((a, b) => (urgency(a) ?? 9e3) - (urgency(b) ?? 9e3))[0];
       return `<div class="card lot ${open ? 'open' : ''}" data-a="lotOpen" data-v="${l.n}">${open ? `<button class="lotX" data-a="lotClose" aria-label="Fermer la tournée"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
         <div class="lotTop"><span class="lotNums">${open
           ? l.items.map(r => `<button class="lchip ${addrIssue(r) ? 'bad' : ''} ${r.sac == null ? 'off' : ''}" data-a="lotTap" data-id="${r.id}">${esc(numOf(r))}${r.sac != null ? `<span class="lbadge">${r.sac}</span>` : ''}</button>`).join('')
-          : l.items.filter(r => r.sac != null).map(r => `<b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b>`).join('<i>→</i>') + l.items.filter(r => r.sac == null).map(r => `<b class="offn">${esc(numOf(r))}</b>`).join('')}</span><small>Tournée ${l.n}</small></div>
+          : l.items.filter(r => r.sac != null).map(r => `<b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b>`).join('<i>→</i>') + l.items.filter(r => r.sac == null).map(r => `<b class="offn">${esc(numOf(r))}</b>`).join('')}</span><small>Tournée ${l.n}${first ? ` · la première pour <em class="u-${pcUrg(first)}">${esc(first.heure_prevue)}</em>` : ''}</small></div>
         ${open ? lotDrivers(l) : ''}
         ${group.ids.length ? `<div class="lotActs"><button data-a="lotAdd" data-v="${l.n}">+ Ajouter ${group.ids.map(id => esc(numOf(rows.find(r => r.id === id) || {}))).join(', ')}</button></div>` : ''}
       </div>`;
     }).join('');
   }
   if (detailId) { const r = pool.find(x => x.id === detailId); if (r) h += detailSheet(r); else detailId = null; }
-  h += `<h2>Tournées en cours</h2>` + teamSummary().h;   // toujours affiché (plus de bouton Voir / Masquer)
+  if (pc) {
+    const { list, atShop, atShopNoms } = teamSummary();
+    $('hello').textContent = 'Livreurs'; $('count').textContent = teamCount(list, atShop);
+    if (lots.length && list.length) h += '<h2>En livraison</h2>';
+    h += (list.length ? tourCards(list.map(d => d.n)) : '<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>') + (atShop.length ? shopChips(atShopNoms) : '') + soonChips(list.map(d => d.n).concat(atShopNoms));
+  } else h += `<h2>Tournées en cours</h2>` + teamSummary().h;   // toujours affiché (plus de bouton Voir / Masquer)
   h += sigLink();
   $('list').innerHTML = h;
   $('sendHost').innerHTML = driverSheet();
@@ -2559,6 +2632,7 @@ function tourCards(order) {
     const come = !ret && cur === null && isComing(rec);   // pas en tournée, en route vers le shop
     const e = ret || come ? null : estFor(n);
     const when = come ? `<span class="tcWhen">${hhmm(rec.vient_eta)}</span>` : ret ? `<span class="tcWhen">${hhmm(rec.retour_eta)}</span>` : e ? `<span class="tcWhen">${TILDE}${hhmm(e)}</span>` : '';
+    const back = pcOn() && (come ? Date.parse(rec.vient_eta) : ret ? Date.parse(rec.retour_eta) : e), left0 = back ? Math.round((back - Date.now()) / 60000) : 0;
     const tourNow = cur === null ? [] : tourRows(n, cur);
     const etas = (driverState(n) || {}).etas || {}, inMin = t => { const m = Math.round((t - Date.now()) / 60000); return m <= 1 ? 'd\'un instant à l\'autre' : 'dans ' + m + ' min'; };
     const open = tcOpen.has(n), nAct = list.filter(r => r.statut === 'attribuee').length;
@@ -2578,7 +2652,7 @@ function tourCards(order) {
           <button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button>
           <button class="mini arrow trash" data-a="delTour" data-id="${r.id}" aria-label="Supprimer cette commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>` : ''}
       </div>`).join('') + movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur${t.tour !== cur ? ' · suivantes' : ''} (${plural(t.n, 'commande')})</button>`).join('');
-    return `<div class="card tcCard"><div class="tcHead"><span class="name">${esc(dn(n))}</span>${when}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div>
+    return `<div class="card tcCard"><div class="tcHead"><span class="name">${esc(dn(n))}</span>${when}${left0 > 0 ? `<small class="tcMin">${left0} min</small>` : ''}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div>
       ${come ? `<div class="tback" style="margin-top:4px">Arrive au shop${minsLeft(rec.vient_eta) > 0 ? ' dans ' + minsLeft(rec.vient_eta) + ' min' : ' d\'un instant à l\'autre'}</div>` : ''}${prog}${lines}</div>`;
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
 }
@@ -2707,7 +2781,7 @@ function inAlertWindow(d = new Date()) {   // même règle que le serveur (priva
 const geoDown = () => !!geoStatus && inAlertWindow() && (geoSilentMin() === null || geoSilentMin() >= GEO_SILENT_MIN);
 const fmtDur = m => m == null || !isFinite(m) ? '–' : m < 60 ? Math.round(m) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0');
 const pct = (a, b) => b ? Math.round(a / b * 100) + ' %' : '–';
-const ADMIN_TABS = ['stats', 'staff', 'alerts', 'settings'];
+const ADMIN_TABS = ['stats', 'staff', 'alerts', 'settings'].concat(window.SD_TEST ? ['kma'] : []);   // Km : version test seulement, pour l'instant
 
 // ---- Stats ----
 let aDetail = null, aBackTo = '', aCaisseDay = null;
@@ -2749,6 +2823,7 @@ async function loadAdminStats(force) {
       api('stats_log?select=soiree,livreur,tournee,livree_at,ville,paiement,montant,canal&order=livree_at.asc&limit=20000&soiree=gte.' + ymd(d)),
       rpc('admin_tour_log', { p_from: ymd(d) }).catch(() => []),
       loadStats(),
+      window.SD_TEST && rpc('admin_lieux', { p_from: ymd(d) }).then(r => { if (r) aLieux = r; }).catch(() => {}),
       rpc('admin_presence', {}).then(r => { aPres = r || []; }).catch(() => {})]);
     aLog = log || []; aTours = tours || []; aStatsAt = Date.now();
   } catch (e) { if (!aLog) { aLog = []; aTours = []; } }
@@ -2837,7 +2912,7 @@ function renderAdminStats() {
   // communes
   const vc = {}; L.forEach(r => { const v = villeN(r.ville); vc[v] = (vc[v] || 0) + 1; });
   h += `<h2>Communes</h2><div class="card" data-key="as-ville">${hBars(Object.entries(vc).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([l, v]) => ({ label: l, v })), L.length ? 'Livraisons par commune, les 8 premières' : '')}</div>
-  <button class="dmore" data-a="aDet" data-v="ville" style="margin-top:10px">Toutes les communes, trajet et retard</button>`;
+  <button class="dmore" data-a="aDet" data-v="ville" style="margin-top:10px">Toutes les communes, trajet et retard</button>${window.SD_TEST ? '\n  <button class="dmore" data-a="aDet" data-v="lieux" style="margin-top:10px">Carte : Takeaway ou commandes directes</button>' : ''}`;   // « Où on livre » : version test, pour l'instant
   // paiements
   const pay = { paye: 0, cb: 0, especes: 0 }; L.forEach(r => { if (pay[r.paiement] !== undefined) pay[r.paiement]++; });
   h += `<h2>Paiements</h2><div class="tiles">
@@ -2934,7 +3009,7 @@ const noTours = '<div class="muted">Pas encore de données : le journal des tour
 
 function adminDetailHTML(k, chips) {
   if (k.startsWith('day:')) return detDay(k.slice(4));
-  const f = { livr: detLivr, soir: detSoir, tour: detTour, ponct: detPonct, wait: detWait, ride: detRide, ville: detVille, pay: detPay }[k];
+  const f = { livr: detLivr, soir: detSoir, tour: detTour, ponct: detPonct, wait: detWait, ride: detRide, ville: detVille, lieux: detLieux, pay: detPay }[k];
   if (!f) { aDetail = null; return chips; }
   return f(aPer(), chips);
 }
@@ -3033,6 +3108,40 @@ function detVille({ L, T }, chips) {
       return `<tr><td>${esc(v)}</td><td class="r"><b>${vl[v].length}</b></td><td class="r">${r.length ? Math.round(avg(r)) + ' min' : '–'}</td><td class="r">${p != null ? p + ' %' : '–'}</td><td class="r">${m.length ? eur(avg(m)) : '–'}</td></tr>`; }).join('')
       || '<tr><td colspan="5" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>`;
   return h + `<div class="muted" style="margin-top:10px;font-size:13px">Trajet et ponctualité : journal des tournées (depuis le 14 déc.). Ticket : montant moyen des commandes.</div>`;
+}
+// ---- Où sont livrées les commandes, Takeaway ou directes (pour cibler la com) : commune, code postal et zone d'environ 1 km, jamais d'adresse ----
+let aLieux = null, lxOrg = '', lxBy = 'com';
+const LX = { '': ['Toutes', '', '#7a3b8f'], t: ['Takeaway', 'var(--org-t)', '#d9730d'], d: ['Directes', 'var(--org-d)', '#3b6fb6'] };   // 3e valeur : sur la carte, dont le fond reste clair même la nuit
+const lxRows = () => { const { F } = aPer(); return (aLieux && aLieux.l || []).filter(r => r[0] >= F).map(([soiree, org, ville, cp, lat, lon, m]) => ({ soiree, org, cp: cp || '', com: villeN(cpVille(cp, ville)), lat: +lat, lon: +lon, z: lat != null && lon != null, m: +m || 0 })); };
+function lxGroup(R) {   // une ligne par commune ou par code postal
+  const G = grp(lxBy === 'cp' ? R.filter(r => r.cp) : R, r => lxBy === 'cp' ? r.cp : r.com), top = l => Object.entries(grp(l, r => r.com)).sort((a, b) => b[1].length - a[1].length)[0][0];
+  return Object.entries(G).map(([k, l]) => { const t = l.filter(r => r.org === 't').length, d = l.filter(r => r.org === 'd').length; return { k, nom: lxBy === 'cp' ? k + ' ' + top(l) : k, n: l.length, t, d, p: t + d ? Math.round(t / (t + d) * 100) : null, eur: l.reduce((s, r) => s + r.m, 0) }; }).sort((a, b) => b.n - a.n);
+}
+function lxMap(R) {   // fond OpenStreetMap + une bulle par zone, la surface = le nombre de commandes
+  const Z = Object.values(grp(R.filter(r => r.z && Math.abs(r.lat - 50.72) < .25 && Math.abs(r.lon - 4.62) < .4), r => r.lat + ',' + r.lon)).map(l => ({ lat: l[0].lat, lon: l[0].lon, n: l.length, com: Object.entries(grp(l, r => r.com)).sort((a, b) => b[1].length - a[1].length)[0][0] })).sort((a, b) => b.n - a.n);
+  if (!Z.length) return '<div class="card" style="margin-top:10px"><div class="muted">Pas encore de zones sur cette période.</div></div>';
+  const W = Math.max(300, Math.min(1400, $('list').clientWidth || 360)), H = W > 800 ? 540 : 360, X = (lon, z) => (lon + 180) / 360 * 256 * 2 ** z, Y = (lat, z) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 256 * 2 ** z;
+  const la = Z.map(p => p.lat), lo = Z.map(p => p.lon), a = [Math.min(...la), Math.max(...la)], b = [Math.min(...lo), Math.max(...lo)];
+  let z = 13; while (z > 8 && (X(b[1], z) - X(b[0], z) > W - 70 || Y(a[0], z) - Y(a[1], z) > H - 70)) z--;
+  const x0 = (X(b[0], z) + X(b[1], z)) / 2 - W / 2, y0 = (Y(a[0], z) + Y(a[1], z)) / 2 - H / 2, k = devicePixelRatio > 1.4 ? 1 : 0, s = 256 / 2 ** k, max = Z[0].n; let img = '';   // écran fin : tuiles d'un cran plus précises
+  for (let i = Math.floor(x0 / s); i * s < x0 + W; i++) for (let j = Math.floor(y0 / s); j * s < y0 + H; j++) img += `<image href="https://tile.openstreetmap.org/${z + k}/${i}/${j}.png" x="${(i * s - x0).toFixed(1)}" y="${(j * s - y0).toFixed(1)}" width="${s + .5}" height="${s + .5}"/>`;
+  return `<div class="card lxMap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte des zones livrées">${img}${Z.map(p => { const t = `${p.com} : ${plural(p.n, 'commande')} dans cette zone`; return `<circle cx="${(X(p.lon, z) - x0).toFixed(1)}" cy="${(Y(p.lat, z) - y0).toFixed(1)}" r="${Math.max(5, (W > 800 ? 24 : 18) * Math.sqrt(p.n / max)).toFixed(1)}" fill="${LX[lxOrg][2]}" data-a="lxPt" data-v="${esc(t)}"><title>${esc(t)}</title></circle>`; }).join('')}</svg><a class="cr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div><div class="lxTip" id="lxTip">Touche une bulle : une zone d'environ 1 km. Plus elle est grande, plus il y a de commandes.</div>`;
+}
+function detLieux(p, chips) {
+  let h = detHead('Où on livre', 'Commandes Takeaway et commandes directes, pour cibler la com') + chips;
+  if (!aLieux) return h + '<div class="card" style="margin-top:12px"><div class="muted">Ces données ne sont pas disponibles pour l\'instant.</div></div>';
+  const R = lxRows(), T = R.filter(r => r.org === 't'), D = R.filter(r => r.org === 'd'), i = R.length - T.length - D.length, V = lxOrg ? R.filter(r => r.org === lxOrg) : R, G = lxGroup(R), sq = o => `<i style="background:${LX[o][1]}"></i>`;
+  h += card('Origine des commandes', shareBar([{ l: 'Takeaway', c: LX.t[1], v: T.length, t: String(T.length) }, { l: 'Directes', c: LX.d[1], v: D.length, t: String(D.length) }]), 'lx-o', `${i ? `${plural(i, 'commande')} d'avant le ${aLieux.depuis ? dayLabel(aLieux.depuis) : 'début'} : origine inconnue. ` : ''}Des commandes Takeaway manquent encore certains jours (page pas relue au shop) : elles sont comptées en directes.`);
+  h += `<h2>Carte</h2><div class="chips">${Object.keys(LX).map(o => `<button data-a="lxOrg" data-v="${o}" class="${lxOrg === o ? 'on' : ''}">${LX[o][0]}</button>`).join('')}</div>${lxMap(V)}`;
+  h += `<h2>Détail</h2><div class="chips">${[['com', 'Par commune'], ['cp', 'Par code postal']].map(([k, t]) => `<button data-a="lxBy" data-v="${k}" class="${lxBy === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="card" data-key="lx-t" style="overflow-x:auto;margin-top:10px"><table class="tbl lxT"><tr><th>${lxBy === 'cp' ? 'Code postal' : 'Commune'}</th><th class="r">Total</th><th class="r">${sq('t')}Tk</th><th class="r">${sq('d')}Dir.</th><th class="r">% Tk</th></tr>
+    ${G.map(g => `<tr><td>${esc(g.nom)}</td><td class="r"><b>${g.n}</b></td><td class="r">${g.t || '–'}</td><td class="r">${g.d || '–'}</td><td class="r">${g.p == null ? '–' : g.p + ' %'}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>
+    <div class="muted" style="margin-top:8px;font-size:13px">Tk : Takeaway. Dir. : commandes directes Sushi Shop. Attention aux petits nombres : une commune avec 2 ou 3 commandes ne dit encore rien.${lxBy === 'cp' ? ' Codes postaux et carte : depuis le 14 déc.' : ''}</div>`;
+  return h + (G.length ? '<button class="dmore" data-a="lxCsv" style="margin-top:12px">Exporter (Excel)</button>' : '');
+}
+function lxCsv() {
+  const { F } = aPer(), G = lxGroup(lxRows()), rows = G.map(g => [g.nom, g.n, g.t, g.d, g.p ?? '', g.eur.toFixed(2).replace('.', ',')]), q = x => { x = String(x); if (/^[=+\-@\t]/.test(x)) x = "'" + x; return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }, a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + [[lxBy === 'cp' ? 'Code postal' : 'Commune', 'Commandes', 'Takeaway', 'Directes', '% Takeaway', 'Total €'], ...rows].map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `sushi-drive-lieux-${F}-au-${ymd(new Date())}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Fichier téléchargé');
 }
 function caisseHTML() {   // ce que chaque livreur a encaissé sur une soirée
   const days = [...new Set(aLog.map(r => r.soiree))].sort().reverse().slice(0, 14);
@@ -3203,7 +3312,7 @@ function renderAdminAlerts() {
     <div class="muted" style="margin-top:10px;font-size:13px">Surveillance ${s.alertes_on ? 'active' : 'coupée'} · alerte après ${shH} h sans horaire, pendant les services.</div></div>`;
   // notifications
   const on = localStorage.getItem(ADMIN_PUSH_KEY) === '1';
-  h += `<h2>Notifications</h2><div class="card" data-key="al-push">` + (!pushSupported()
+  if (!window.SD_TEST) h += `<h2>Notifications</h2><div class="card" data-key="al-push">` + (!pushSupported()
     ? `<div class="name">Recevoir les alertes sur ce téléphone</div><div class="muted" style="margin-top:4px">Installe d'abord Sushi Drive sur l'écran d'accueil, puis ouvre-le depuis l'icône.</div>
        <button class="primary" style="margin-top:12px;min-height:52px" data-a="install">Installer Sushi Drive</button>`
     : on ? `<div class="name">Alertes activées sur ce téléphone</div><div class="muted" style="margin-top:4px">Une notification arrive dès que GeoLoc, Takeaway ou Shyfter ne répond plus pendant le service, puis quand il revient.${adminPushN != null ? ' ' + plural(adminPushN, 'téléphone admin') + ' reçoi' + (adminPushN > 1 ? 'vent' : 't') + ' les alertes.' : ''}</div>
@@ -3527,7 +3636,7 @@ $('callModal').onclick = e => { if (e.target === $('callModal')) closeCall(); };
 function setTab(t) {
   if (t !== 'profile' && t !== 'horaire') lastTab = t;
   if (t === 'horaire') { hDay = localDay(); loadPlanAll(true); }
-  profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null; etaDraft = null; aDetail = null; aBackTo = '';
+  profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null; etaDraft = null; aDetail = null; aBackTo = ''; kaP.cur = null; kaTelV = 's'; kpCalc = false;
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'stats' && me) loadAdminStats(true);
   if (t === 'alerts' && me) { loadAdminAlerts(true); geoStatusAt = 0; loadGeoStatus(); }
@@ -3564,11 +3673,14 @@ function updateTabbar() {
   const desk = me.role === 'desk';
   document.querySelector('[data-tab=team]').classList.toggle('hidden', !desk);
   document.querySelector('[data-tab=home]').classList.toggle('hidden', !hasHome());
-  $('tabbar').classList.toggle('four', me.role === 'admin');
+  const ka = me.role === 'admin' && kpOn(); $('tabbar').classList.toggle('four', me.role === 'admin' && !ka); $('tabbar').classList.toggle('five', ka);
+  document.querySelector('[data-tab=kma]').classList.toggle('hidden', !ka);
   $('tabbar').classList.toggle('admin', me.role === 'admin');
   { const ab = $('alertBadge'); if (ab) ab.classList.toggle('hidden', !(me.role === 'admin' && (geoDown() || (adminAlerts || []).some(x => !x.ended_at)))); }
-  $('tabbar').classList.toggle('two', me.role === 'desk');
-  $('tabbar').classList.toggle('solo', me.role === 'livreur');   // une seule page : pas de barre du bas
+  const kp = me.role === 'livreur' && kpOn();   // livreur : deuxième page « Km »
+  document.querySelector('[data-tab=km]').classList.toggle('hidden', !kp); if (kp) $('kmBadge').classList.toggle('hidden', !kpDot());
+  $('tabbar').classList.toggle('two', me.role === 'desk' || kp);
+  $('tabbar').classList.toggle('solo', me.role === 'livreur' && !kp);   // une seule page : pas de barre du bas
   document.querySelector('[data-tab=profile]').classList.add('hidden');
   const mb = $('meBtn'), onP = tab === 'profile';
   mb.classList.toggle('on', onP); mb.setAttribute('aria-label', onP ? 'Fermer le profil' : 'Profil');
@@ -4013,11 +4125,12 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   h += soonChips(names.concat(atShopNoms, come.map(d => d.n)));
   return { h, list, atShop, atShopNoms };
 }
+const teamCount = (list, atShop) => { const c = list.filter(d => d.coming).length; return `${list.length - c} en tournée · ${c ? c + (c > 1 ? ' arrivent · ' : ' arrive · ') : ''}${atShop.length} au shop`; };
 function renderTeam() {   // onglet Livreurs : tout le détail des tournées, dans l'ordre de retour au shop
+  if (pcOn()) return renderDesk();   // écran PC : une seule page pour les livreurs
   $('hello').textContent = 'En livraison';
   const { list, atShop, atShopNoms } = teamSummary();
-  const nCome = list.filter(d => d.coming).length;
-  $('count').textContent = `${list.length - nCome} en tournée · ${nCome ? nCome + (nCome > 1 ? ' arrivent · ' : ' arrive · ') : ''}${atShop.length} au shop`;
+  $('count').textContent = teamCount(list, atShop);
   let h = tourCards(list.map(d => d.n));
   if (atShop.length) h += shopChips(atShopNoms);
   h += soonChips(list.map(d => d.n).concat(atShopNoms));
@@ -4100,7 +4213,7 @@ function renderProfile() {
   if (me.role !== 'desk') h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons et tournées par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
   if (me.role !== 'desk') h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : sigTodo() ? plural(sigTodo(), 'signalement') + ' à regarder' : 'Toutes les livraisons de l\'équipe', sigTodo() ? 'hi' : '');
   if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
-  h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? 'Notifications, GPS, rappels, thème' : 'Thème de l\'application');
+  h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? (window.SD_TEST ? 'GPS, rappels, thème' : 'Notifications, GPS, rappels, thème') : pcCan() ? 'Écran PC avec la carte, thème' : 'Thème de l\'application');
   if (me.role === 'livreur') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Les maisons en 3D avec Plans / Google Maps');
   if (me.role === 'desk') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Préparer la tournée avant le retour du livreur');
   if (me.role !== 'admin') h += pRow('feedback', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/>', 'Aide-nous à améliorer Sushi Drive', 'Propose une idée ou signale un problème');
@@ -4177,7 +4290,7 @@ function renderPrefs() {
   let h = `<button class="ghost" style="min-height:40px;margin-bottom:4px" data-a="profBack">‹ Profil</button>`;
   if (me.role === 'livreur') {
     const pushOn = localStorage.getItem(PUSH_KEY) === me.nom;
-    h += `<h2>Notifications</h2><div class="card" data-key="pref-push" style="padding-top:4px;padding-bottom:4px">` + (pushSupported()
+    if (!window.SD_TEST) h += `<h2>Notifications</h2><div class="card" data-key="pref-push" style="padding-top:4px;padding-bottom:4px">` + (pushSupported()
       ? pRow(pushOn ? 'pushInfo' : 'pushOn', I_BELL, 'Notifications de tournée', pushOn ? 'Activées sur ce téléphone' : 'Désactivées : touche pour activer')
       : pRow('pushHelp', I_BELL, 'Notifications de tournée', 'Ajoute Sushi Drive à l\'écran d\'accueil pour les activer')) + `</div>`;
     const kmOn = kmEnabled();
@@ -4246,29 +4359,334 @@ function renderInner() {
     if (!ADMIN_TABS.includes(tab) && tab !== 'profile' && tab !== 'horaire') tab = { work: 'staff', team: 'alerts' }[tab] || 'stats';   // profil et horaire : bulles en haut à droite
     if (tab === 'profile') return renderProfile();
     if (tab === 'horaire') return renderHoraire();
-    loadAppSettings();
+    loadAppSettings(); if (tab === 'kma') return kaRender(); kaLoad();
     return tab === 'stats' ? renderAdminStats() : tab === 'staff' ? renderAdminStaff() : tab === 'alerts' ? renderAdminAlerts() : renderAdminSettings();
   }
   if (tab === 'home' && !hasHome()) tab = 'work';
   if (tab === 'home') return renderHome();
   if (tab === 'profile') return renderProfile();
   if (tab === 'horaire') return renderHoraire();
+  if (me.role === 'livreur') kpLoad();
+  if (tab === 'km') { if (me.role === 'livreur' && kpOn()) return kpRender(); tab = 'work'; }
   if (tab === 'team') { if (me.role === 'desk') return renderTeam(); tab = 'work'; }
   $('hello').textContent = me.role === 'admin' ? 'Gestion' : me.role === 'desk' ? 'Attente livraison' : 'En livraison';
   me.role === 'admin' ? renderAdmin() : me.role === 'desk' ? renderDesk() : renderDriver();
+}
+
+// ================= Km et essence (page « Km » des livreurs + onglet admin) =================
+// Le livreur note son compteur au début et à la fin du shift : ses km donnent des litres, les pleins avec la carte les enlèvent.
+// La base repère ce qui est bizarre : les admins reçoivent une alerte et le retrouvent dans l'onglet « Anomalies ».
+// Tous les calculs sont faits par la base. Pas encore sur la vraie app : la base doit d'abord recevoir ses tables.
+const kpOn = () => !!window.SD_TEST;
+const KP_CACHE = 'v2_kp_cache', KP_CAR = { perso: 'Ma voiture', shop: 'Voiture du shop' };
+let kpD = null, kpAt = 0, kpErr = false, kpF = null, kpCalc = false, kpAll = { shifts: false, pleins: false };
+const nKm = n => Math.round(n || 0).toLocaleString('fr-BE'), nL = n => (Math.round((+n || 0) * 10) / 10).toLocaleString('fr-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const kpDay = t => dayLabel(ymd(new Date(t))), kpOpenS = () => kpD && kpD.shifts.find(s => s.statut === 'ouvert'), kpKm = s => s.km_fin != null && s.km_debut != null ? s.km_fin - s.km_debut : null;
+const kpPutD = d => { if (!d || !d.droit || !d.shifts) throw new Error('réponse vide'); kpD = d; kpD._nom = me.nom; kpAt = Date.now(); kpErr = false; try { localStorage.setItem(KP_CACHE, JSON.stringify(d)); } catch (e) {} };
+async function kpLoad(force) {
+  if (!kpOn() || !me || me.role !== 'livreur') return;
+  if (kpD && kpD._nom !== me.nom) { kpD = null; kpAt = 0; kpF = null; }
+  if (!kpD) try { const c = JSON.parse(localStorage.getItem(KP_CACHE) || 'null'); if (c && c._nom === me.nom) kpD = c; } catch (e) {}
+  if (!force && Date.now() - kpAt < 60000) return;
+  kpAt = Date.now(); const nom = me.nom;
+  try { const d = await apiRaw('rpc/km_moi', { method: 'POST', body: { p_nom: nom } }); if (me && me.nom === nom) kpPutD(d); } catch (e) { kpErr = true; }
+  requestRender();
+}
+// pastille sur l'onglet : départ en tournée sans compteur noté, ou shift resté ouvert
+const kpDot = () => { const s = kpOpenS(); return !!kpD && (s ? Date.now() - Date.parse(s.debut_at) > 12 * 3600e3 : currentTour(me.nom) !== null && !kpD.shifts.some(x => Date.now() - Date.parse(x.debut_at) < 5 * 3600e3)); };
+function kpRender() {
+  kpLoad();
+  $('hello').textContent = 'Mes km';
+  if (!kpD) { $('count').textContent = ''; $('list').innerHTML = `<div class="card" data-key="kp-load">${kpErr ? '<div class="muted">Impossible de charger tes km. Vérifie ton réseau.</div><button class="ghost" style="margin-top:12px;width:100%" data-a="kpReload">Réessayer</button>' : '<div class="loading"><div class="spin"></div><div>Chargement…</div></div>'}</div>`; return; }
+  if (kpF && kpF.t === 'plein') return kpPlein();
+  const d = kpD.droit, s = kpOpenS(), m = kpD.mois, li = (k, v, b) => `<div class="hInfo${b ? ' kpTot' : ''}"><span>${k}</span><b>${v}</b></div>`;
+  $('count').textContent = s ? 'Shift en cours depuis ' + hhmm(s.debut_at) : 'Aucun shift en cours';
+  let h = `<div class="card kpTop" data-key="kp-droit"><small>Mon droit essence</small><div class="kpBig${d.dispo < 0 ? ' neg' : ''}">${nL(d.dispo)} L</div>
+    <div class="kpSub">${d.dispo < 0 ? 'Tu as pris plus que tes km ne donnent.' : d.dernier_plein ? 'Dernier plein : ' + kpDay(d.dernier_plein) : 'Aucun plein pour l\'instant'}</div>
+    <button class="kpLink" data-a="kpCalc" aria-expanded="${kpCalc}">${kpCalc ? 'Masquer le calcul' : 'Voir le calcul'}</button>
+    ${kpCalc ? li(d.dernier_plein ? 'Km depuis le dernier plein' : 'Km', nKm(d.km) + ' km') + li('Consommation appliquée', nL(d.conso) + ' L / 100 km') + li('Litres gagnés', nL(d.gagnes) + ' L') + li('Solde du dernier plein', (d.report > 0 ? '+' : '') + nL(d.report) + ' L') + (+d.ajust ? li('Correction par l\'admin', (d.ajust > 0 ? '+' : '') + nL(d.ajust) + ' L') : '') + li('Litres disponibles', nL(d.dispo) + ' L', 1) : ''}</div>`;
+  h += s ? `<div class="card" data-key="kp-shift"><div class="name" style="font-size:19px">Shift en cours</div><div class="muted" style="margin-top:3px">${KP_CAR[s.voiture]} · depuis ${new Date(s.debut_at).toDateString() === new Date().toDateString() ? '' : kpDay(s.debut_at) + ' à '}${hhmm(s.debut_at)}${s.km_debut != null ? ' · départ ' + nKm(s.km_debut) + ' km' : ''}</div>
+      <button class="primary" style="margin-top:14px" data-a="kpGo" data-v="fin">Clôturer le shift</button></div>`
+    : '<button class="primary kpGo" data-a="kpGo" data-v="debut">Démarrer le shift</button>';
+  h += '<button class="ghost kpGo2" data-a="kpGo" data-v="plein">Plein d\'essence</button>';
+  h += `<h2>30 derniers jours</h2><div class="kpT">${[['Km', nKm(m.km)], ['Litres gagnés', nL(m.gagnes)], ['Litres pris', nL(m.pris)], ['Shifts voiture shop', m.shop]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
+  const past = kpD.shifts.filter(x => x.statut !== 'ouvert'), cut = (L, k) => kpAll[k] ? L : L.slice(0, 5), more = (L, k) => L.length > 5 ? `<button class="undoLink" data-a="kpMore" data-v="${k}">${kpAll[k] ? 'Montrer moins' : 'Tout voir (' + L.length + ')'}</button>` : '';
+  h += `<h2>Mes shifts</h2><div class="card kpL" data-key="kp-shifts">${cut(past, 'shifts').map(x => { const km = kpKm(x);
+    return `<div class="kpR"><span><b>${kpDay(x.debut_at)}</b><small>${hhmm(x.debut_at)} – ${hhmm(x.fin_at)}${x.voiture === 'shop' ? ' · voiture du shop' : ''}${x.statut === 'valide' && x.km_ok != null && x.km_ok !== km ? ' · ' + nKm(x.km_ok) + ' km comptés' : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></span><span class="kpV"><b>${km != null ? nKm(km) + ' km' : '–'}</b></span></div>`; }).join('') || '<div class="muted" style="padding:12px 0">Tes shifts apparaîtront ici.</div>'}${more(past, 'shifts')}</div>${past.some(x => x.statut === 'valide' && x.km_ok != null && x.km_ok < kpKm(x)) ? '<div class="muted" style="margin-top:8px;font-size:13px">Km comptés : au plus ceux de tes livraisons, plus 10 %. Une erreur ? Parles-en à un admin.</div>' : ''}`;
+  h += `<h2>Mes pleins</h2><div class="card kpL" data-key="kp-pleins">${cut(kpD.pleins, 'pleins').map(x => `<div class="kpR"><span><b>${kpDay(x.fait_at)}</b><small>${hhmm(x.fait_at)} · ${KP_CAR[x.voiture].toLowerCase()}</small></span><span class="kpV"><b>${nL(x.litres)} L</b></span></div>`).join('') || '<div class="muted" style="padding:12px 0">Aucun plein noté.</div>'}${more(kpD.pleins, 'pleins')}</div>`;
+  if (kpErr) h += '<div class="muted" style="text-align:center;margin-top:12px">Pas de réseau : ce sont tes derniers chiffres connus.</div>';
+  $('list').innerHTML = h;
+}
+// ---- Page « Plein d'essence » (à la pompe) : voiture, litres disponibles, photo pompe + voiture, litres ----
+const KP_I = { perso: '<path d="M3.5 16.5v-4l2-5a2 2 0 0 1 1.9-1.3h7.2a2 2 0 0 1 1.6.8l3 4 1.6.8c.7.4 1.2 1.1 1.2 2v2.7h-2"/><path d="M9 16.5h6M3.5 16.5H5M4.5 11h14.5M11 6.2V11"/><circle cx="7" cy="16.7" r="1.9"/><circle cx="17" cy="16.7" r="1.9"/>',
+  shop: '<path d="M4 10v9.5h16V10M3 9.2 5 4.5h14l2 4.7a2.6 2.6 0 0 1-4.5 1.4 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0A2.6 2.6 0 0 1 3 9.2z"/><path d="M9.5 19.5V15h5v4.5"/>',
+  cam: '<path d="M4.5 7.5h3L9 5.2h6l1.5 2.3h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13.2" r="3.4"/>',
+  gal: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><circle cx="8.7" cy="9" r="1.6"/><path d="M4 17l5-4.5 3.2 2.8L16 11l4.5 4.3"/>' };
+const kpSvg = k => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${KP_I[k]}</svg>`;
+const kpFull = () => !!(kpF && kpF.photo && kpDec(kpF.a) && !kpF.busy);
+function kpPlein() {
+  const f = kpF, d = kpD.droit, sameC = Math.abs(d.km * d.conso / 100 - d.gagnes) < .11, rep = +d.report + (+d.ajust || 0);
+  $('hello').textContent = 'Plein d\'essence'; $('count').textContent = '';
+  $('list').innerHTML = `<button class="ghost" style="min-height:40px;margin-bottom:12px" data-a="kpClose">‹ Mes km</button>
+    <div class="card" data-key="kpp-car"><div class="kpQ">Ce plein, c'est pour quelle voiture ?</div><div class="kpBig2">${Object.keys(KP_CAR).map(k => `<button data-a="kpCar" data-v="${k}" class="${f.car === k ? 'on' : ''}" aria-pressed="${f.car === k}">${kpSvg(k)}<span>${KP_CAR[k]}</span></button>`).join('')}</div></div>
+    <div class="card kpDispo" data-key="kpp-dispo">${f.car === 'shop' ? '<small>Voiture du shop</small><div class="kpSub">Ce plein ne compte pas dans ton droit essence.</div>'
+      : `<small>Litres disponibles</small><div class="kpBig${d.dispo < 0 ? ' neg' : ''}">${nL(d.dispo)} L</div><div class="kpSub">${sameC ? `${nKm(d.km)} km × ${(+d.conso).toLocaleString('fr-BE')} L/100 km` : nL(d.gagnes) + ' L gagnés'}${rep ? ` ${rep < 0 ? '−' : '+'} ${nL(Math.abs(rep))} L reportés` : ''}</div>`}</div>
+    <div class="card" data-key="kpp-photo"><div class="name" style="font-size:19px">Photo pompe + voiture</div>${f.photo ? `<div class="kpPh kpBigPh"><img alt="Photo de la pompe et de la voiture" src="data:image/jpeg;base64,${f.photo}"><button class="mini" data-a="kpNoPhoto">Reprendre</button></div>`
+      : `<div class="kpBig2"><button data-a="kpPhoto">${kpSvg('cam')}<span>Caméra</span></button><button data-a="kpGal">${kpSvg('gal')}<span>Galerie</span></button></div><div class="kpSub" style="margin-top:12px">La pompe et la voiture doivent être nettes et bien visibles.</div>`}</div>
+    <div class="card" data-key="kpp-l"><div class="name" style="font-size:19px">Détails du plein</div><label for="kp_a">Litres</label><input id="kp_a" class="kpIn" data-k="a" type="text" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(f.a)}" placeholder="35,5"><div class="kpHint" id="kpHint">${kpHint()}</div></div>
+    ${f.err ? `<div class="hLate ko">${f.err}</div>` : ''}<button class="primary kpGo" id="kpSave" data-a="kpSend" ${kpFull() ? '' : 'disabled'}>${f.busy ? 'Envoi…' : 'Enregistrer le plein'}</button><div class="muted" style="margin-top:10px;font-size:13px;text-align:center">Vérifie bien : tu ne pourras plus le modifier ni le retirer après.</div>`;
+}
+// ---- Fenêtre : démarrer, clôturer. Une fois envoyés, les chiffres ne bougent plus : seul un admin peut les corriger ----
+function kpOpen(t) {
+  const s = kpOpenS(); if (t === 'fin' && !s) return;
+  kpF = { t, id: t === 'fin' ? s.id : crypto.randomUUID(), s, car: t === 'fin' ? s.voiture : localStorage.getItem('v2_kp_car') || 'perso', a: '', b: '', photo: '', skip: false, err: '', busy: false };
+  if (t === 'plein') { resetAnimations(); render(); window.scrollTo(0, 0); return; }
+  tipRole = null; kpSheet(); $('tipModal').classList.remove('hidden', 'closing');
+}
+const kpInt = v => { const n = String(v || '').replace(/\D/g, ''); return n ? +n : null; }, kpDec = v => { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 ? n : null; };
+function kpHint() {   // la petite phrase sous le champ, mise à jour pendant qu'on tape
+  const f = kpF, d = kpD.droit;
+  if (f.t === 'debut') { const a = kpInt(f.a), l = kpD.dernier_km; if (f.car === 'shop') return ''; if (l == null) return ''; return a != null && String(a).length >= String(l).length && a < l ? `<span class="ko">Plus bas que ton dernier relevé (${nKm(l)} km). Vérifie ton compteur.</span>` : `Dernier relevé : ${nKm(l)} km`; }
+  if (f.t === 'plein') { const l = kpDec(f.a); if (f.car === 'shop' || !l) return ''; const r = d.dispo - l; return r < 0 ? `<span class="ko">${nL(-r)} L de plus que ton droit</span>` : `Il te restera ${nL(r)} L`; }
+  const a = f.s.km_debut, b = kpInt(f.b);
+  if (b == null || a == null) return a != null ? `Départ : ${nKm(a)} km` : ''; if (String(b).length < String(a).length) return `Départ : ${nKm(a)} km`;
+  return b < a ? `<span class="ko">Plus bas que le départ (${nKm(a)} km)</span>` : b - a > 1000 ? '<span class="ko">Plus de 1 000 km : vérifie les chiffres</span>' : `<b>${nKm(b - a)} km</b>${f.car === 'perso' ? ' · ' + nL((b - a) * d.conso / 100) + ' L' + (b - a > 250 ? ' <span class="ko">C\'est beaucoup, vérifie</span>' : '') : ''}`;
+}
+function kpSheet() {
+  if (kpF.t === 'plein') return render();
+  const f = kpF, T = { debut: 'Démarrer le shift', fin: 'Clôturer le shift' }[f.t];
+  const car = f.t === 'debut' ? `<div class="chips" style="margin-top:14px">${Object.keys(KP_CAR).map(k => `<button data-a="kpCar" data-v="${k}" class="${f.car === k ? 'on' : ''}">${KP_CAR[k]}</button>`).join('')}</div>` : '';
+  const inp = (k, l, ph) => `<label for="kp_${k}">${l}</label><input id="kp_${k}" class="kpIn" data-k="${k}" type="text" inputmode="numeric" maxlength="8" autocomplete="off" value="${esc(f[k])}" placeholder="${ph}">`;
+  const fac = f.car === 'shop' ? ' (facultatif)' : '';
+  const body = f.t === 'debut' ? inp('a', 'Compteur de la voiture, en km' + fac, 'ex. 123456') : inp('b', 'Compteur de la voiture, en km' + fac, 'ex. 123540');
+  const head = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${T}</div>`;
+  if (!f.photo && !f.skip) {   // compteur : d'abord la photo, puis les chiffres (lus sur la photo)
+    $('tipBody').innerHTML = `${head}${car}<div class="muted" style="margin-top:14px;font-size:15px">Prends d'abord ton compteur en photo, tu noteras les km juste après.</div>${f.err ? `<div class="hLate ko">${f.err}</div>` : ''}
+      <button class="primary" style="margin-top:14px" data-a="kpPhoto">Prendre la photo</button><button class="undoLink" data-a="kpSkip">Continuer sans photo</button>`; return; }
+  $('tipBody').innerHTML = `${head}${car}${f.photo ? `<div class="kpPh kpBigPh"><img alt="Photo du compteur" src="data:image/jpeg;base64,${f.photo}"><button class="mini" data-a="kpPhoto">Reprendre</button></div>` : ''}${body}<div class="kpHint" id="kpHint">${kpHint()}</div>${f.err ? `<div class="hLate ko">${f.err}</div>` : ''}
+    <button class="primary" style="margin-top:14px" data-a="kpSend" ${f.busy ? 'disabled' : ''}>${f.busy ? 'Envoi…' : f.t === 'debut' ? 'Démarrer' : 'Clôturer'}</button><div class="muted" style="margin-top:10px;font-size:13px;text-align:center">Vérifie bien : tu ne pourras plus modifier après.</div>${f.photo ? '' : '<button class="undoLink" data-a="kpPhoto">Ajouter la photo</button>'}`;
+}
+document.addEventListener('input', e => { if (kpF && e.target.classList && e.target.classList.contains('kpIn')) { kpF[e.target.dataset.k] = e.target.value; if (kpF.err) { kpF.err = ''; document.querySelectorAll('#tipBody .hLate.ko, #list .hLate.ko').forEach(n => n.remove()); } const h = $('kpHint'); if (h) h.innerHTML = kpHint(); const sv = $('kpSave'); if (sv) sv.disabled = !kpFull(); } });
+const KP_ERR = [[/compteur plus bas/, 'Le compteur de fin est plus bas que celui du départ. Si le départ est faux, demande à un admin de le corriger.'], [/trop de km/, 'Plus de 1 000 km en un shift : vérifie les chiffres.'], [/compteur/, 'Note les chiffres de ton compteur.'], [/deja en cours/, 'Un shift est déjà en cours.'], [/litres/, 'Note le nombre de litres, entre 1 et 120.'], [/photo/, 'La photo n\'a pas pu être envoyée. Reprends-la.']];
+const kpErrTx = e => e.network ? 'Pas de réseau. Tes chiffres restent ici, réessaie dans un instant.' : (KP_ERR.find(x => x[0].test(e.message)) || [0, 'Ça n\'a pas marché. Réessaie.'])[1];
+async function kpSend() {
+  const f = kpF; if (!f || f.busy) return;
+  const a = f.t === 'plein' ? kpDec(f.a) : kpInt(f.a), b = kpInt(f.b), nom = { p_id: f.id, p_nom: me.nom }, bad = t => { f.err = t; kpSheet(); };
+  let call;
+  if (f.t === 'debut') { if (a == null && f.car === 'perso') return bad('Note les chiffres de ton compteur.'); call = ['km_debut', { p_voiture: f.car, p_km: a, p_photo: f.photo || null }]; }
+  else if (f.t === 'fin') { if (b == null && f.car === 'perso') return bad('Note les chiffres de ton compteur.'); if (b != null && b < (f.s.km_debut || 0)) return bad('Le compteur de fin est plus bas que celui du départ. Si le départ est faux, demande à un admin de le corriger.'); call = ['km_fin', { p_km: b, p_photo: f.photo || null }]; }
+  else { if (!a || a > 120) return bad('Note le nombre de litres, entre 1 et 120.'); call = ['km_plein', { p_voiture: f.car, p_litres: a, p_photo: f.photo || null }]; }
+  f.busy = true; f.err = ''; kpSheet();
+  try { kpPutD(await apiRaw('rpc/' + call[0], { method: 'POST', body: Object.assign(nom, call[1]) })); if (f.t === 'debut' || f.t === 'plein') localStorage.setItem('v2_kp_car', f.car); if (kpF === f) kpClose(); render(); }
+  catch (e) { f.busy = false; f.err = kpErrTx(e); if (kpF === f) kpSheet(); }
+}
+function kpClose() { const pl = kpF && kpF.t === 'plein'; kpF = null; if (pl) { resetAnimations(); render(); window.scrollTo(0, 0); return; } document.activeElement && document.activeElement.blur(); closeTip(); }
+$('kpGal').onchange = $('kpCam').onchange = async e => { const x = e.target.files[0], f = kpF; e.target.value = ''; if (!x || !f) return; try { f.photo = await compress(x, 1100, 0.6); f.err = ''; } catch (er) { f.err = 'Photo illisible. Reprends-la.'; } if (kpF === f) kpSheet(); };
+// ---- Côté admin : onglet « Km ». Sur un ordinateur, tout l'écran (tableaux, filtres, fiche à droite). Sur un téléphone, l'essentiel ----
+let kaD = null, kaAt = 0, kaS = null, kaKey = '', kaBusy = false, kaTelV = null;
+const kaWide = matchMedia('(min-width: 900px) and (pointer: fine)'), kaPc = () => kaWide.matches;   // souris et grande fenêtre = ordinateur ; doigt ou petite fenêtre = téléphone
+kaWide.addEventListener('change', () => { if (me && me.role === 'admin' && tab === 'kma') { kpClose(); resetAnimations(); render(); } });
+async function kaLoad(force) {
+  if (!kpOn() || !me || me.role !== 'admin') return;
+  const per = tab === 'kma' && kaPc() ? kaPer() : null, key = JSON.stringify(per);
+  if (!force && key === kaKey && Date.now() - kaAt < 60000) return;
+  kaAt = Date.now(); kaKey = key;
+  try { const d = await rpc('admin_km', per ? { p_du: per[0], p_au: per[1] } : {}); if (key !== kaKey) return; kaD = d; } catch (e) { if (key !== kaKey) return; if (!kaD) kaD = { recents: [], pleins: [], livreurs: [], err: 1 }; else if (force) toast('Mise à jour impossible, réessaie'); }
+  if (tab === 'kma' && kaPc()) render(); else requestRender();
+}
+const KA_ERR = [[/code admin/, 'Code admin refusé : reconnecte-toi'], [/heures/, 'Heures invalides : la fin doit suivre le départ, 24 h maximum'], [/manquant/, 'Note les deux compteurs'], [/compteur/, 'Compteurs invalides : la fin doit être plus haute, 1 000 km maximum'], [/litres/, 'Nombre de litres invalide'], [/livreur/, 'Choisis un livreur']];
+async function kaDo(fn, args, msg) {   // une action, puis les données à jour
+  if (kaBusy) return false; kaBusy = true;
+  try { const d = await rpc(fn, args); if (kaPc()) { kaD = Object.assign({}, kaD, { livreurs: d.livreurs }); await kaLoad(true); } else { kaD = d; kaAt = Date.now(); } if (msg) toast(msg); return true; }
+  catch (e) { toast(e.network ? 'Pas de réseau, réessaie' : (KA_ERR.find(x => x[0].test(e.message)) || [0, 'Ça n\'a pas marché, réessaie'])[1]); return false; }
+  finally { kaBusy = false; }
+}
+// anomalies : ce que la base trouve bizarre. Rien à valider : une donnée corrigée est recontrôlée, et la ligne sort de la liste si tout est en ordre
+const kaChk = () => kaD.recents.map(s => Object.assign({ k: 's', at: s.debut_at }, s)).concat(kaD.pleins.map(p => Object.assign({ k: 'p', at: p.fait_at }, p))).filter(r => r.soucis.length && !r.vu).sort((a, b) => a.at < b.at ? 1 : -1);
+const kaWhy = r => r.soucis.length && !r.vu ? `<div class="hLate ko">${r.soucis.length > 1 ? 'Anomalies' : 'Anomalie'} : ${esc(r.soucis.join(', '))}</div>` : '', kaSub = r => `<small class="ko">${esc(r.soucis.join(' · '))}</small>`;
+const kaCmp = s => { const e = kaEc(s); if (s.voiture !== 'perso' || s.statut === 'ouvert') return ''; const li = (k, v, c) => `<div class="hInfo"><span>${k}</span><b${c ? ` class="${c}"` : ''}>${v}</b></div>`;
+  return (e == null ? li('Km de ses livraisons', s.calcul ? 'calcul en cours' : 'pas calculable') : li('Km de ses livraisons', nKm(s.km_calc) + ' km') + li('Écart', `${e > 0 ? '+' : e < 0 ? '−' : ''}${nKm(Math.abs(e))} km (${kaPc100(e, s.km_calc)})`, e > Math.max(12, s.km_calc * .2) ? 'ko' : '')) + (s.statut !== 'valide' ? '' : (kmR(s) !== kpKm(s) || s.km_compte != null ? li('Km comptés', nKm(kmR(s)) + ' km' + (s.km_compte == null ? ' (+10 % max)' : '')) : '')
+    + (kmR(s) < kpKm(s) ? kaCptB(s, kpKm(s), `Compter les ${nKm(kpKm(s))} km du compteur`) : s.km_compte != null ? kaCptB(s, '', 'Revenir au calcul automatique') : '')); };
+const kaCptB = (s, v, t) => `<button class="kpLink" data-a="kaCpt" data-id="${s.id}" data-v="${v}">${t}</button>`;
+const kaRow = (s, a) => `<button class="kpR" data-a="kaDet" data-id="${s.id}"><span><b>${esc(dn(s.nom))}</b><small>${kpDay(s.debut_at)}${s.voiture === 'shop' ? ' · voiture du shop' : ''}${s.livraisons ? ' · ' + plural(s.livraisons, 'livraison') : ''}</small>${a ? kaSub(s) : ''}</span><span class="kpV"><b>${kpKm(s) != null ? nKm(kpKm(s)) + ' km' : '–'}</b>${s.statut === 'ouvert' ? '<i>En cours</i>' : kmR(s) !== kpKm(s) ? `<i>${nKm(kmR(s))} comptés</i>` : ''}</span><span class="go">›</span></button>`;
+const kaPlRow = (p, a) => `<button class="kpR" data-a="kaTicket" data-id="${p.id}"><span><b>${esc(dn(p.nom))}</b><small>${kpDay(p.fait_at)} · plein${p.voiture === 'shop' ? ', voiture du shop' : ''}</small>${a ? kaSub(p) : ''}</span><span class="kpV"><b>${nL(p.litres)} L</b></span><span class="go">›</span></button>`;
+function kaRender() {
+  kaLoad(); $('hello').textContent = 'Km et essence';
+  if (!kaD || kaD.err) { $('count').textContent = ''; $('list').innerHTML = `<div class="card">${kaD ? '<div class="muted">Chargement impossible.</div><button class="ghost" style="margin-top:12px;width:100%" data-a="kaReload">Réessayer</button>' : '<div class="loading"><div class="spin"></div><div>Chargement…</div></div>'}</div>`; return; }
+  if (kaPc()) return kaRenderPc();
+  // téléphone : les 30 derniers jours, une liste à la fois
+  const lim = Date.now() - 30 * 864e5, V = kaChk().filter(r => Date.parse(r.at) >= lim), P = kaD.pleins.filter(p => Date.parse(p.fait_at) >= lim), none = t => `<div class="muted" style="padding:12px 0">${t}</div>`;
+  $('count').textContent = '30 derniers jours';
+  let h = `<div class="chips kaTv">${[['s', 'Shifts'], ['p', 'Pleins'], ['v', 'Anomalies' + (V.length ? ' ' + V.length : '')]].map(([k, t]) => `<button data-a="kaTel" data-v="${k}" class="${kaTelV === k ? 'on' : ''}" style="font-size:14px;padding:0 4px">${t}</button>`).join('')}</div>
+    <div class="card kpL" data-key="ka-${kaTelV}" style="margin-top:12px">${kaTelV === 's' ? kaD.recents.map(s => kaRow(s)).join('') || none('Aucun shift.') : kaTelV === 'p' ? P.map(p => kaPlRow(p)).join('') || none('Aucun plein.') : V.map(r => r.k === 's' ? kaRow(r, 1) : kaPlRow(r, 1)).join('') || none('Aucune anomalie.')}</div>
+    <div class="muted" style="margin-top:10px;font-size:13px;text-align:center">Le reste de l'historique et les ajouts se font sur ordinateur.</div>`;
+  $('list').innerHTML = h;
+}
+
+// ---- Écran ordinateur ----
+const kaP = { per: 'mois', du: '', au: '', nom: '', car: '', view: 's', sort: { v: ['d', -1], s: ['d', -1], p: ['d', -1] }, cur: null }, kaImg = new Map();
+const KA_PER = [['mois', 'Ce mois'], ['prec', 'Mois passé'], ['7', '7 jours'], ['30', '30 jours'], ['90', '3 mois'], ['tout', 'Tout'], ['x', 'Dates']];
+function kaPer() {
+  const n = new Date(), y = n.getFullYear(), m = n.getMonth(), p = kaP.per;
+  if (p === 'mois') return [ymd(new Date(y, m, 1)), ymd(new Date(y, m + 1, 0))]; if (p === 'prec') return [ymd(new Date(y, m - 1, 1)), ymd(new Date(y, m, 0))];
+  if (p === 'tout') return ['2020-01-01', null]; if (p === 'x') return [kaP.du || '2020-01-01', kaP.au || null];
+  return [ymd(new Date(y, m, n.getDate() - p + 1)), ymd(n)];
+}
+// compteur comparé aux km de ses livraisons (calculés par la base, par la route). kmR : km qui donnent des litres (au plus les km calculés + 10 %, sauf décision d'un admin)
+const kmMax = c => Math.ceil(c * 11 / 10), kmR = s => s.km_ok ?? kpKm(s), kaEc = s => s.km_calc > 0 && kpKm(s) != null ? kpKm(s) - s.km_calc : null, kaPc100 = (d, c) => { const v = Math.round(d / c * 100); return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' %'; };
+const kaIn = t => { const [a, b] = kaPer(), d = ymd(new Date(t)); return d >= a && (!b || d <= b); }, kaLt = s => kmR(s) != null && s.conso ? kmR(s) * s.conso / 100 : null;
+const kaFilt = r => (!kaP.nom || r.nom === kaP.nom) && (!kaP.car || r.voiture === kaP.car);
+const kaShifts = () => kaD.recents.filter(s => (s.statut === 'ouvert' || kaIn(s.debut_at)) && kaFilt(s)), kaPleins = () => kaD.pleins.filter(p => kaIn(p.fait_at) && kaFilt(p)), kaVal = () => kaChk().filter(r => (r.statut === 'ouvert' || kaIn(r.at)) && kaFilt(r));
+const kaGap = m => { const c = m.filter(s => s.statut === 'valide' && s.km_calc >= 10), S = f => c.reduce((a, s) => a + f(s), 0); return { ec: c.length ? S(kaEc) : null, ecC: S(s => s.km_calc), ecN: c.length, ecH: c.filter(s => kpKm(s) > s.km_calc * 1.03).length }; };
+const kaGapTx = nom => { const l = Object.assign({ nom }, kaGap(kaD.recents.filter(s => s.nom === nom && s.voiture === 'perso').slice(0, 10))); return !l.ecC ? '' : `<div class="hLate${kaGapKo(l) ? ' ko' : ''}">${kaGapKo(l) ? 'Toujours trop de km' : 'Compteur et livraisons'} : ${kaPc100(l.ec, l.ecC)} sur ses ${l.ecN > 1 ? l.ecN + ' derniers shifts calculés' : 'derniers km'}, au-dessus ${l.ecH} fois sur ${l.ecN}.</div>`; };
+const kaGapKo = l => l.ecN >= 5 && l.ec > l.ecC * .08 && l.ecH >= .8 * l.ecN;   // toujours un peu trop
+const kaSortBy = (L, F) => { const [k, d] = kaP.sort[kaP.view], f = F[k]; return L.slice().sort((x, y) => { const a = f(x), b = f(y); return (a == null ? b == null ? 0 : 1 : b == null ? -1 : a < b ? -d : a > b ? d : 0); }); };
+const kaTh = (k, t, r) => { const [c, d] = kaP.sort[kaP.view]; return `<th${r ? ' class="r"' : ''} aria-sort="${c === k ? d > 0 ? 'ascending' : 'descending' : 'none'}"><button data-a="kaSort" data-v="${k}" class="${c === k ? 'on' : ''}">${t}${c === k ? d > 0 ? ' ↑' : ' ↓' : ''}</button></th>`; };
+const kaTr = (k, id) => `<tr data-a="kaPick" data-k="${k}" data-id="${esc(id)}" tabindex="0" class="${kaP.cur && kaP.cur.k === k && kaP.cur.id === id ? 'on' : ''}">`;
+const KA_FS = { d: s => s.debut_at, n: s => dn(s.nom), c: s => s.km_debut, k: kpKm, l: kaLt, v: s => s.livraisons, e: kaEc };
+const KA_FV = { d: r => r.at, n: r => dn(r.nom), t: r => r.k };
+const KA_FP = { d: p => p.fait_at, n: p => dn(p.nom), l: p => +p.litres };
+function kaTable() {
+  const v = kaP.view, no = t => `<div class="kaT"><div class="kaEmpty">${t}</div></div>`, who = r => `<td>${esc(dn(r.nom))}${r.voiture === 'shop' ? '<small>voiture du shop</small>' : ''}</td>`, when = s => `<td class="nw">${kpDay(s.debut_at)}<small>${hhmm(s.debut_at)}${s.fin_at ? ' – ' + hhmm(s.fin_at) : ''}</small></td>`, sum = (l, f) => l.reduce((a, x) => a + (+f(x) || 0), 0);
+  const cpt = s => `<td class="nw">${s.km_debut != null ? nKm(s.km_debut) : '–'}<small>${s.km_fin != null ? nKm(s.km_fin) : '–'}</small></td>`;
+  if (v === 'v') {
+    const L = kaSortBy(kaVal(), KA_FV); if (!L.length) return no('Aucune anomalie sur cette période.');
+    return `<div class="kaT"><table><thead><tr>${kaTh('d', 'Date')}${kaTh('n', 'Livreur')}${kaTh('t', 'Type')}<th class="r">Km ou litres</th><th>Ce qui est bizarre</th></tr></thead><tbody>
+      ${L.map(r => kaTr(r.k, r.id) + `<td class="nw">${kpDay(r.at)}<small>${hhmm(r.at)}${r.fin_at ? ' – ' + hhmm(r.fin_at) : ''}</small></td>${who(r)}<td>${r.k === 's' ? 'Shift' : 'Plein'}</td><td class="r nw"><b>${r.k === 'p' ? nL(r.litres) + ' L' : kpKm(r) != null ? nKm(kpKm(r)) + ' km' : '–'}</b></td><td class="ko" style="font-size:13.5px">${r.soucis.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  if (v === 's') {
+    const L = kaSortBy(kaShifts(), KA_FS); if (!L.length) return no('Aucun shift sur cette période.');
+    return `<div class="kaT"><table><thead><tr>${kaTh('d', 'Date')}${kaTh('n', 'Livreur')}${kaTh('c', 'Compteur')}${kaTh('k', 'Km', 1)}${kaTh('e', 'Km livraisons', 1)}${kaTh('l', 'Litres', 1)}${kaTh('v', 'Livr.', 1)}</tr></thead><tbody>
+      ${L.map(s => { const e = kaEc(s); return kaTr('s', s.id) + `${when(s)}${who(s)}${cpt(s)}<td class="r nw">${s.statut === 'ouvert' ? 'En cours' : `<b>${kpKm(s) != null ? nKm(kpKm(s)) : '–'}</b>${kmR(s) !== kpKm(s) ? `<small>${nKm(kmR(s))} comptés</small>` : ''}`}</td><td class="r nw">${e == null ? '–' : `${nKm(s.km_calc)}<small>${e > 0 ? '+' : e < 0 ? '−' : ''}${nKm(Math.abs(e))} km</small>`}</td><td class="r">${s.voiture === 'perso' && kaLt(s) != null ? nL(kaLt(s)) : '–'}</td><td class="r">${s.livraisons}</td></tr>`; }).join('')}</tbody>
+      <tfoot><tr><td colspan="3">${plural(L.length, 'shift')}</td><td class="r">${nKm(sum(L, kpKm))}</td><td class="r">${nKm(sum(L, s => s.km_calc))}</td><td class="r">${nL(sum(L, kaLt))}</td><td class="r">${sum(L, s => s.livraisons)}</td></tr></tfoot></table></div><div class="muted" style="font-size:13px;margin-top:8px">Km livraisons : la route entre le shop et ses clients. Les litres comptent au plus ces km + 10 %.</div>`;
+  }
+  const L = kaSortBy(kaPleins(), KA_FP); if (!L.length) return no('Aucun plein sur cette période.');
+  return `<div class="kaT"><table><thead><tr>${kaTh('d', 'Date')}${kaTh('n', 'Livreur')}<th>Voiture</th><th>Photo</th>${kaTh('l', 'Litres', 1)}</tr></thead><tbody>
+    ${L.map(p => kaTr('p', p.id) + `<td class="nw">${kpDay(p.fait_at)}<small>${hhmm(p.fait_at)}</small></td><td>${esc(dn(p.nom))}</td><td>${p.voiture === 'shop' ? 'Voiture du shop' : 'Sa voiture'}</td><td>${p.photo ? 'Oui' : 'Non'}</td><td class="r"><b>${nL(p.litres)} L</b></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">${plural(L.length, 'plein')}</td><td class="r">${nL(sum(L, p => p.litres))} L</td></tr></tfoot></table></div>`;
+}
+const kaPut = (id, h) => { const el = $(id); if (el._h === h) return false; el._h = h; el.innerHTML = h; return true; };   // on ne touche qu'à ce qui change : une saisie en cours n'est jamais effacée
+function kaRenderPc() {
+  if (!$('kaPcW')) $('list').innerHTML = '<div id="kaPcW"><div class="kaBar" id="kaBar"></div><div class="kaTiles" id="kaTiles"></div><div class="kaCols"><div><div class="kaViews" id="kaViews"></div><div id="kaTbl"></div></div><aside id="kaSide" aria-label="Fiche"></aside></div></div>';
+  const noms = kaD.livreurs.map(l => l.nom), opt = (v, t, c) => `<option value="${esc(v)}"${v === c ? ' selected' : ''}>${esc(t)}</option>`;
+  if (kaP.nom && !noms.includes(kaP.nom)) kaP.nom = '';
+  if (kaPut('kaBar', `<div class="chips">${KA_PER.map(([k, t]) => `<button data-a="kaPer" data-v="${k}" class="${kaP.per === k ? 'on' : ''}">${t}</button>`).join('')}</div>${kaP.per === 'x' ? '<input type="date" class="kaF" data-k="du" aria-label="Du"><input type="date" class="kaF" data-k="au" aria-label="Au">' : ''}
+    <select class="kaF" data-k="nom" aria-label="Livreur">${opt('', 'Tous les livreurs', kaP.nom)}${noms.map(n => opt(n, dn(n), kaP.nom)).join('')}</select><select class="kaF" data-k="car" aria-label="Voiture">${[['', 'Toutes les voitures'], ['perso', 'Voitures perso'], ['shop', 'Voiture du shop']].map(([k, t]) => opt(k, t, kaP.car)).join('')}</select>
+    <span class="sp"></span><button class="ghost" data-a="kaCsv">Exporter</button><button class="ghost" data-a="kaPick" data-k="p" data-id="">+ Plein</button><button class="ghost" data-a="kaPick" data-k="s" data-id="">+ Shift</button>`))
+    document.querySelectorAll('#kaBar input[type=date]').forEach(i => { i.value = kaP[i.dataset.k]; });
+  const S = kaD.recents.filter(s => s.statut === 'valide' && kaIn(s.debut_at) && (!kaP.nom || s.nom === kaP.nom)), P = kaD.pleins.filter(p => kaIn(p.fait_at) && (!kaP.nom || p.nom === kaP.nom)), sum = (l, f) => l.reduce((a, x) => a + (+f(x) || 0), 0), perso = l => l.filter(x => x.voiture === 'perso'), shop = l => l.filter(x => x.voiture === 'shop'), so = sum(kaD.livreurs.filter(l => !kaP.nom || l.nom === kaP.nom), l => l.dispo), nA = kaVal().length; $('count').textContent = nA ? plural(nA, 'anomalie') + ' sur la période' : 'Aucune anomalie sur la période';
+  const tile = (l, v, sub, ko) => `<div class="tile"><small>${l}</small><b class="${ko ? 'ko' : ''}">${v}</b><span>${sub}</span></div>`;
+  kaPut('kaTiles', tile('Km', nKm(sum(perso(S), kmR)), plural(perso(S).length, 'shift')) + tile('Litres gagnés', nL(sum(perso(S), kaLt)), 'grâce à ces km') + tile('Litres pris', nL(sum(perso(P), p => p.litres)), plural(perso(P).length, 'plein')) + tile('Solde aujourd\'hui', nL(so), 'litres dus aux livreurs', so < 0) + tile('Voiture du shop', nKm(sum(shop(S), kpKm)) + ' km', plural(shop(S).length, 'shift') + ' · ' + nL(sum(shop(P), p => p.litres)) + ' L'));
+  kaPut('kaViews', [['s', 'Shifts'], ['p', 'Pleins'], ['v', 'Anomalies' + (nA ? ' (' + nA + ')' : '')]].map(([k, t]) => `<button data-a="kaView" data-v="${k}" class="${kaP.view === k ? 'on' : ''}">${t}</button>`).join(''));
+  const foc = document.activeElement && document.activeElement.closest('#kaTbl tr[data-id]'), fid = foc && foc.dataset.id;
+  if (kaPut('kaTbl', kaTable()) && fid) { const r = [...document.querySelectorAll('#kaTbl tr[data-id]')].find(x => x.dataset.id === fid); if (r) r.focus({ preventScroll: true }); }
+  kaSideDraw();
+}
+const kaLoc = t => { const d = new Date(t); return ymd(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function kaSideDraw(reset) {   // la fiche de droite : shift, plein (id vide = à ajouter), ou le livreur choisi dans le filtre
+  const c = kaP.cur || (kaP.nom ? { k: 'l', id: kaP.nom } : null), el = $('kaSide'); if (!el) return; if (reset) el._h = null;
+  let h = '<div class="muted" style="font-size:15px">Clique sur une ligne pour voir ses photos et la corriger. Choisis un livreur en haut pour voir son solde.</div>', ph = [];
+  const li = (k, v) => `<div class="hInfo"><span>${k}</span><b>${v}</b></div>`, X = `<button class="x" data-a="kaSideX" aria-label="Fermer">${X_SVG}</button>`, sure = (a, t) => `<button class="undoLink" style="color:var(--warn)" data-a="${a}">${t}</button>`;
+  const who = n => `<label for="kf_nom">Livreur</label><select id="kf_nom">${n ? '' : '<option value="">Choisir…</option>'}${kaD.livreurs.map(l => `<option value="${esc(l.nom)}"${l.nom === n ? ' selected' : ''}>${esc(l.nom)}</option>`).join('')}</select>`, car = v => `<label for="kf_car">Voiture</label><select id="kf_car"><option value="perso">Sa voiture</option><option value="shop"${v === 'shop' ? ' selected' : ''}>Voiture du shop</option></select>`;
+  const s = c && c.k === 's' && c.id ? kaFind(c.id) : null, p = c && c.k === 'p' && c.id ? kaFindP(c.id) : null, l = c && c.k === 'l' ? kaD.livreurs.find(x => x.nom === c.id) : null;
+  if (kaP.cur && c.id && !s && !p) { kaP.cur = null; return kaSideDraw(reset); }
+  if (c && c.k === 's') {
+    const st = s && s.statut, now = Date.now(); ph = s ? s.photos.map(g => [s.id, g]) : [];
+    h = `${X}<div class="name">${s ? esc(dn(s.nom)) + (kpKm(s) != null ? ' · ' + nKm(kpKm(s)) + ' km' : '') : 'Ajouter un shift'}</div><div class="muted" style="margin-top:2px">${s ? kpDay(s.debut_at) + (st === 'ouvert' ? ' · en cours' : '') + (s.modifie ? ' · corrigé' : '') : 'Shift oublié : ses km comptent tout de suite.'}</div>
+      ${s ? kaWhy(s) : ''}
+      ${s ? s.photos.length ? `<div class="kpPhs">${['debut', 'fin'].map(g => `<figure><div data-ph="${g}">${s.photos.includes(g) ? 'Chargement…' : 'Pas de photo'}</div><figcaption>${g === 'debut' ? 'Départ' : 'Fin'}</figcaption></figure>`).join('')}</div>` : '<div class="muted" style="margin-top:10px;font-size:14px">Pas de photo (effacées après 60 jours).</div>' : ''}
+      ${s ? '' : who('')}<div class="f2"><div><label for="kf_a">Compteur au départ</label><input id="kf_a" class="kf" inputmode="numeric" maxlength="7" autocomplete="off" value="${s && s.km_debut != null ? s.km_debut : ''}"></div><div><label for="kf_b">Compteur à la fin</label><input id="kf_b" class="kf" inputmode="numeric" maxlength="7" autocomplete="off" value="${s && s.km_fin != null ? s.km_fin : ''}"></div></div><div class="kpHint" id="kfH"></div>
+      <div class="f3"><div><label for="kf_d">Date</label><input id="kf_d" type="date" value="${kaLoc(s ? s.debut_at : now - 4 * 36e5).slice(0, 10)}"></div><div><label for="kf_h">Début</label><input id="kf_h" type="time" value="${kaLoc(s ? s.debut_at : now - 4 * 36e5).slice(11)}"></div><div><label for="kf_f">Fin</label><input id="kf_f" type="time" value="${s ? s.fin_at ? kaLoc(s.fin_at).slice(11) : '' : kaLoc(now).slice(11)}"></div></div>${s ? who(s.nom) : ''}${car(s && s.voiture)}
+      ${s ? `<div style="margin-top:12px">${s.avant != null ? li('Relevé précédent', nKm(s.avant) + ' km') : ''}${li('Livraisons dans l\'app', s.livraisons)}${kaCmp(s)}</div>` : ''}
+      ${s ? sure('kaDelS', 'Supprimer ce shift') : ''}<div class="kaAct"><div class="row">${st === 'ouvert' && s.voiture === 'perso' ? '<button class="ghost" data-a="kaDebS">Corriger le départ</button>' : ''}<button class="primary" data-a="kaSaveS">${!s ? 'Ajouter' : st === 'ouvert' ? 'Clôturer' : 'Enregistrer'}</button></div></div>`;
+  } else if (c && c.k === 'p') {
+    ph = p && p.photo ? [[p.id, 'ticket']] : [];
+    h = `${X}<div class="name">${p ? esc(dn(p.nom)) + ' · ' + nL(p.litres) + ' L' : 'Ajouter un plein'}</div><div class="muted" style="margin-top:2px">${p ? kpDay(p.fait_at) + ' à ' + hhmm(p.fait_at) : 'Plein oublié : les litres sont déduits tout de suite.'}</div>${p ? kaWhy(p) : ''}
+      ${p ? `<div class="kpPhs"><figure><div data-ph="ticket">${p.photo ? 'Chargement…' : 'Pas de photo'}</div></figure></div>` : ''}${who(p ? p.nom : '')}${car(p && p.voiture)}
+      <div class="f2"><div><label for="kf_l">Litres</label><input id="kf_l" inputmode="decimal" maxlength="6" autocomplete="off" value="${p ? String(+p.litres).replace('.', ',') : ''}"></div><div><label for="kf_d">Date et heure</label><input id="kf_d" type="datetime-local" value="${kaLoc(p ? p.fait_at : Date.now())}"></div></div>
+      ${p ? sure('kaDelP', 'Supprimer ce plein') : ''}<div class="kaAct"><div class="row"><button class="primary" data-a="kaSaveP">${p ? 'Enregistrer' : 'Ajouter'}</button></div></div>`;
+  } else if (l) {
+    h = `${X}<div class="name">${esc(dn(l.nom))}</div><div class="kpBig${l.dispo < 0 ? ' neg' : ''}" style="font-size:38px">${nL(l.dispo)} L</div><div class="muted" style="font-size:14px">${l.dispo < 0 ? 'pris en plus de ses km' : 'disponibles aujourd\'hui'}</div>${kaGapTx(l.nom)}
+      <div style="margin-top:10px">${li('Km' + (l.dernier_plein ? ' depuis le plein' : ''), nKm(l.km) + ' km')}${li('Litres gagnés', nL(l.gagnes) + ' L')}${li('Solde du dernier plein', nL(l.report) + ' L')}${+l.ajust ? li('Corrections', (l.ajust > 0 ? '+' : '') + nL(l.ajust) + ' L') : ''}</div>
+      <label for="kf_c">Consommation, en litres aux 100 km</label><div class="f2" style="grid-template-columns:1fr auto"><input id="kf_c" inputmode="decimal" maxlength="4" autocomplete="off" value="${String(+l.conso).replace('.', ',')}"><button class="ghost" data-a="kaSaveC">Enregistrer</button></div><div class="kpHint">Vaut pour les prochains shifts.</div>
+      <label for="kf_j">Corriger son solde, en litres</label><div class="f2"><input id="kf_j" inputmode="text" maxlength="6" autocomplete="off" placeholder="ex. 12 ou -5"><input id="kf_jn" maxlength="120" autocomplete="off" placeholder="Motif" aria-label="Motif"></div><button class="ghost" style="width:100%;margin-top:10px" data-a="kaSaveJ">Ajouter la correction</button>
+      ${l.ajusts.map(j => `<div class="hInfo"><span>${kpDay(j.fait_at)}${j.note ? ' · ' + esc(j.note) : ''}</span><b>${j.litres > 0 ? '+' : ''}${nL(j.litres)} L <button class="mini" data-a="kaDelJ" data-id="${j.id}" style="margin-left:8px">Retirer</button></b></div>`).join('')}`;
+  }
+  const k = JSON.stringify(c), typing = el._k === k && el.contains(document.activeElement) && document.activeElement.matches('input, select') && !reset;
+  if (typing || !kaPut('kaSide', h)) return;
+  el._k = k; el.scrollTop = 0; kaHint(); kaFit();
+  ph.forEach(async ([ref, g]) => { const key = ref + g; let d = kaImg.get(key); if (!d) { try { d = await rpc('admin_km_photo', { p_ref: ref, p_genre: g }); } catch (e) {} if (d) { kaImg.set(key, d); if (kaImg.size > 40) kaImg.delete(kaImg.keys().next().value); } }
+    const b = el._h === h && el.querySelector(`[data-ph=${g}]`); if (b) b.innerHTML = d && /^[A-Za-z0-9+/=]+$/.test(d) ? `<img alt="${g === 'ticket' ? 'Pompe et voiture' : 'Compteur'}" src="data:image/jpeg;base64,${d}" data-a="kaFull">` : 'Photo indisponible'; });
+}
+// la fiche s'arrête toujours au-dessus de la barre du bas : ses boutons restent visibles
+function kaFit() { const el = $('kaSide'); if (el) el.style.maxHeight = Math.max(300, innerHeight - Math.max(96, el.parentElement.getBoundingClientRect().top) - 92) + 'px'; }
+window.addEventListener('scroll', kaFit, { passive: true }); window.addEventListener('resize', kaFit);
+function kaHint() { const h = $('kfH'); if (!h) return; const a = kpInt($('kf_a').value), b = kpInt($('kf_b').value), s = kaP.cur && kaFind(kaP.cur.id), l = kaD.livreurs.find(x => x.nom === ($('kf_nom') || {}).value), shop = $('kf_car').value === 'shop'; h.innerHTML = a == null || b == null || String(b).length < String(a).length ? '' : b < a ? '<span class="ko">La fin est plus basse que le départ</span>' : b - a > 1000 ? '<span class="ko">Plus de 1 000 km : vérifie</span>' : `<b>${nKm(b - a)} km</b>${shop || !l ? '' : ' · ' + nL(Math.min(b - a, s && s.km_calc != null && s.km_compte == null ? kmMax(s.km_calc) : 1e4) * (s && s.conso || l.conso) / 100) + ' L'}`; }
+async function kaSaveS() {
+  const c = kaP.cur, s = c.id ? kaFind(c.id) : null, a = kpInt($('kf_a').value), b = kpInt($('kf_b').value), d = $('kf_d').value, h = $('kf_h').value, f = $('kf_f').value, nom = $('kf_nom').value, v = $('kf_car').value;
+  if (!nom) return toast('Choisis un livreur'); if (!d || !h || !f) return toast('Note la date, le début et la fin du shift'); if (v === 'perso' && (a == null || b == null)) return toast('Note les deux compteurs'); if (a != null && b != null && (b < a || b - a > 1000)) return toast('Compteurs invalides : la fin doit être plus haute, 1 000 km maximum');
+  // heures pas touchées : on garde celles d'origine, à la seconde. Une fin plus tôt que le début = après minuit
+  const same = s && kaLoc(s.debut_at) === d + 'T' + h && s.fin_at && kaLoc(s.fin_at).slice(11) === f, t0 = new Date(d + 'T' + h), t1 = new Date(d + 'T' + f); if (t1 <= t0) t1.setDate(t1.getDate() + 1); if (!same && t1 > Date.now() + 6e5) return toast('L\'heure de fin est dans le futur');
+  if (await kaDo('admin_km_shift', { p_id: s ? s.id : crypto.randomUUID(), p_nom: nom, p_voiture: v, p_debut_at: s && kaLoc(s.debut_at) === d + 'T' + h ? s.debut_at : t0.toISOString(), p_fin_at: same ? s.fin_at : t1.toISOString(), p_km_debut: a, p_km_fin: b, p_ok: true }, s ? 'Shift enregistré' : 'Shift ajouté')) { if (!s) { kaP.cur = null; kaP.view = 's'; } render(); kaSideDraw(true); }
+}
+const kaDate = v => v ? new Date(v).toISOString() : null;
+async function kaSaveP() {
+  const c = kaP.cur, p = c.id ? kaFindP(c.id) : null, nom = $('kf_nom').value, l = kpDec($('kf_l').value), d = $('kf_d').value;
+  if (!nom) return toast('Choisis un livreur'); if (!l || l > 120) return toast('Note le nombre de litres, entre 1 et 120'); if (!d) return toast('Note la date du plein');
+  if (await kaDo('admin_km_plein_set', { p_id: p ? p.id : crypto.randomUUID(), p_nom: nom, p_voiture: $('kf_car').value, p_litres: l, p_fait_at: p && kaLoc(p.fait_at) === d ? p.fait_at : kaDate(d) }, p ? 'Plein enregistré' : 'Plein ajouté')) { if (!p) { kaP.cur = null; kaP.view = 'p'; } render(); kaSideDraw(true); }
+}
+function kaCsv() {   // exporte le tableau affiché, avec ses filtres
+  const v = kaP.view, n = (x, d = 1) => x == null ? '' : (+x).toFixed(d).replace('.', ','), tx = x => /^[=+\-@\t]/.test(String(x || '')) ? "'" + x : x || '', D = t => t ? new Date(t).toLocaleDateString('fr-BE') : '', car = r => r.voiture === 'shop' ? 'shop' : 'perso', [a, b] = kaPer();
+  const T = v === 'p' ? ['pleins', ['Date', 'Heure', 'Livreur', 'Voiture', 'Litres', 'Anomalies'], kaSortBy(kaPleins(), KA_FP).map(p => [D(p.fait_at), hhmm(p.fait_at), tx(p.nom), car(p), n(p.litres, 2), p.soucis.join(', ')])]
+    : v === 'v' ? ['anomalies', ['Date', 'Heure', 'Livreur', 'Voiture', 'Type', 'Km', 'Litres', 'Anomalies'], kaSortBy(kaVal(), KA_FV).map(r => [D(r.at), hhmm(r.at), tx(r.nom), car(r), r.k === 's' ? 'shift' : 'plein', r.k === 's' ? kpKm(r) ?? '' : '', r.k === 'p' ? n(r.litres, 2) : '', r.soucis.join(', ')])]
+    : ['shifts', ['Date', 'Début', 'Fin', 'Livreur', 'Voiture', 'Compteur départ', 'Compteur fin', 'Km', 'Km livraisons', 'Écart', 'Km comptés', 'L/100 km', 'Litres', 'Livraisons', 'Corrigé', 'Anomalies'], kaSortBy(kaShifts(), KA_FS).map(s => [D(s.debut_at), hhmm(s.debut_at), s.fin_at ? hhmm(s.fin_at) : '', tx(s.nom), car(s), s.km_debut ?? '', s.km_fin ?? '', kpKm(s) ?? '', s.km_calc ?? '', kaEc(s) ?? '', kmR(s) ?? '', n(s.conso), n(kaLt(s)), s.livraisons, s.modifie ? 'oui' : '', s.soucis.join(', ')])];
+  if (!T[2].length) return toast('Rien à exporter');
+  const q = x => /[;"\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : String(x), el = document.createElement('a');
+  el.href = URL.createObjectURL(new Blob(['\ufeff' + [T[1], ...T[2]].map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); el.download = `sushi-drive-km-${T[0]}${v === 'v' ? '' : `-${kaP.per === 'tout' ? 'tout' : a}${b ? '-au-' + b : ''}`}.csv`; document.body.appendChild(el); el.click(); setTimeout(() => { URL.revokeObjectURL(el.href); el.remove(); }, 1000); toast('Fichier téléchargé');
+}
+document.addEventListener('change', e => { const t = e.target; if (!t.classList || !$('kaPcW')) return;
+  if (t.classList.contains('kaF')) { if (t.type === 'date' && t.value && t.value < '2020') return; kaP[t.dataset.k] = t.value; if (t.dataset.k === 'nom') kaP.cur = null; render(); }
+  else if (t.id === 'kf_nom' || t.id === 'kf_car') kaHint(); });
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('kf')) kaHint(); });
+document.addEventListener('keydown', e => { const r = e.target.matches && e.target.matches('#kaTbl tr[data-id]') ? e.target : null; if (!r) return;   // flèches et Entrée dans le tableau
+  if (e.key === 'Enter') { e.preventDefault(); r.click(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const o = e.key === 'ArrowDown' ? r.nextElementSibling : r.previousElementSibling; if (o && o.dataset.id) { e.preventDefault(); o.focus(); o.click(); } } });
+const kaFind = id => kaD.recents.find(s => s.id === id), kaFindP = id => kaD.pleins.find(p => p.id === id);
+async function kaDet(id) {
+  const s = kaS = kaFind(id); if (!s) return; const km = kpKm(s), li = (k, v) => `<div class="hInfo"><span>${k}</span><b>${v}</b></div>`, perso = s.voiture === 'perso' && s.statut !== 'ouvert';
+  tipRole = null;
+  $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${esc(dn(s.nom))}${km != null ? ' · ' + nKm(km) + ' km' : ''}</div>
+    <div class="muted" style="margin-top:4px">${kpDay(s.debut_at)}, ${hhmm(s.debut_at)}${s.fin_at ? ' – ' + hhmm(s.fin_at) : ''} · ${s.voiture === 'shop' ? 'voiture du shop' : 'sa voiture'}</div>${kaWhy(s)}
+    <div class="kpPhs" id="kaPhs">${s.photos.length ? ['debut', 'fin'].map(g => `<figure data-g="${g}"><div>${s.photos.includes(g) ? 'Chargement…' : 'Pas de photo'}</div><figcaption>${g === 'debut' ? 'Départ' : 'Fin'}</figcaption></figure>`).join('') : ''}</div>
+    ${perso ? `<div class="two" style="grid-template-columns:1fr 1fr"><div><label for="kaA">Départ</label><input id="kaA" inputmode="numeric" maxlength="7" value="${s.km_debut}"></div><div><label for="kaB">Fin</label><input id="kaB" inputmode="numeric" maxlength="7" value="${s.km_fin}"></div></div>` : ''}
+    ${s.avant != null ? li('Relevé précédent', nKm(s.avant) + ' km') : ''}${li('Livraisons dans l\'app', s.livraisons)}${km != null && s.conso ? li('Litres accordés', nL(kaLt(s)) + ' L') : ''}${kaCmp(s)}
+    ${s.statut === 'ouvert' ? `${s.voiture === 'perso' ? `<label for="kaA">Compteur au départ</label><input id="kaA" inputmode="numeric" maxlength="7" value="${s.km_debut}"><button class="primary" style="margin-top:14px" data-a="kaOuv">Enregistrer</button>` : ''}<button class="undoLink" style="color:var(--warn)" data-a="kaOuvX">Annuler ce shift</button>` : `${perso ? '<button class="primary" style="margin-top:14px" data-a="kaOk">Enregistrer</button>' : ''}<button class="undoLink" style="color:var(--warn)" data-a="kaPlX" data-id="${s.id}" data-f="admin_km_shift_suppr">Supprimer ce shift</button>`}`;
+  $('tipModal').classList.remove('hidden', 'closing');
+  s.photos.forEach(async g => { let d = null; try { d = await rpc('admin_km_photo', { p_ref: s.id, p_genre: g }); } catch (e) {} const b = document.querySelector(`#kaPhs [data-g=${g}] div`); if (kaS === s && b) b.innerHTML = d && /^[A-Za-z0-9+/=]+$/.test(d) ? `<img alt="Compteur" src="data:image/jpeg;base64,${d}" data-a="kaZoom">` : 'Photo indisponible'; });
+}
+async function kaDecide() {   // téléphone : compteurs corrigés
+  const s = kaS, a = kpInt($('kaA').value), b = kpInt($('kaB').value); if (a == null || b == null || b < a || b - a > 1000) { toast('Chiffres du compteur invalides'); return; }
+  try { kaD = await rpc('admin_km_decider', { p_ids: [s.id], p_ok: true, p_debut: a, p_fin: b, p_note: null }); kaAt = Date.now(); kpClose(); render(); } catch (e) { toast('Erreur réseau, réessaie'); }
+}
+async function kaTicket(id) {   // fiche d'un plein : photo, et retrait (admin seulement)
+  const p = kaFindP(id); if (!p) return; tipRole = null; kaS = null;
+  $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${esc(dn(p.nom))} · ${nL(p.litres)} L</div>
+    <div class="muted" style="margin-top:4px">${kpDay(p.fait_at)} à ${hhmm(p.fait_at)} · ${p.voiture === 'shop' ? 'voiture du shop' : 'sa voiture'}</div>${kaWhy(p)}
+    <div class="kpPh" id="kaTk" data-id="${id}" style="margin-top:14px">${p.photo ? 'Chargement…' : 'Pas de photo'}</div>
+    <button class="undoLink" style="color:var(--warn)" data-a="kaPlX" data-id="${id}" data-f="admin_km_plein_retirer">Retirer ce plein</button>${p.voiture === 'perso' ? `<div class="muted" style="font-size:13px;text-align:center">Ses ${nL(p.litres)} L lui seront rendus.</div>` : ''}`;
+  $('tipModal').classList.remove('hidden', 'closing'); if (!p.photo) return;
+  let d = null; try { d = await rpc('admin_km_photo', { p_ref: id, p_genre: 'ticket' }); } catch (e) {} const b = $('kaTk'); if (b && b.dataset.id === id) b.innerHTML = d && /^[A-Za-z0-9+/=]+$/.test(d) ? `<img alt="Pompe et voiture" src="data:image/jpeg;base64,${d}">` : 'Photo indisponible';
 }
 
 // ================= Écran PC de la desk (option) : liste, carte Google Maps et trajets =================
 // À gauche les commandes en attente (comme GeoLoc), au milieu la carte avec les bouchons, à droite l'app du téléphone.
 // Même sélection partout : toucher une commande (liste, carte ou N°) la met dans la tournée, dans l'ordre 1, 2, 3.
 // Trajet : tout de suite avec OpenStreetMap (gratuit), puis Google avec trafic quand la sélection ne bouge plus.
-const PC_KEY = 'v2_pc', PC_TRAF_KEY = 'v2_pc_trafic', PC_G_KEY = 'v2_pc_google', PC_MIN = 1100;
+const PC_KEY = 'v2_pc', PC_G_KEY = 'v2_pc_google', PC_MIN = 1100;
 const PC_G_JOUR = 40;        // calculs Google avec trafic par jour pour cet écran (le reste du quota gratuit sert aux heures de retour)
 const PC_SHOP = { lat: 50.7262, lon: 4.6246 };   // en attendant la position exacte du shop (shopCoords)
 const pcWide = matchMedia('(min-width: ' + PC_MIN + 'px)');
 const pcCan = () => !!me && me.role === 'desk' && pcWide.matches && !!appSettings && 'gmaps_js_key' in appSettings;   // la base doit connaître l'option
-const pcOn = () => pcCan() && localStorage.getItem(PC_KEY) === '1';
-let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcLine2 = null, pcTraffic = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '';
+const pcOn = () => pcCan() && (localStorage.getItem(PC_KEY) || (window.SD_TEST ? '1' : '0')) === '1';   // version test : ouvert d'office sur un PC, sauf si on l'a fermé
+let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0, pcDark = false;
 // Couleur d'urgence, d'après les vraies livraisons : envoyée à moins de 10 min de l'heure prévue, 6 sur 10 arrivent en retard
 function pcUrg(r) {
   const d = urgency(r);
@@ -4284,28 +4702,63 @@ function pcSel() {   // le trajet affiché : les commandes cochées, sinon la to
   if (free.length) return free;
   return deskLot == null ? [] : rows.filter(r => r.statut === 'a_attribuer' && r.lot === deskLot && r.sac != null).sort((a, b) => a.sac - b.sac);
 }
+// ---- Largeur des colonnes : on glisse le bord entre deux colonnes ; gardée sur ce PC. La carte garde toujours au moins 360 px. ----
+const PC_W_KEY = 'v2_pc_largeurs', PC_LIM = { l: [210, 560], r: [340, 720], map: 360 };
+let pcW = null;   // { l, r } en px ; vide = taille d'origine
+function pcSizes() {   // largeurs réelles à l'écran
+  const L = document.querySelector('.pcList').getBoundingClientRect().width, W = document.documentElement.clientWidth; return { l: L, r: W - $('pc').getBoundingClientRect().right, w: W }; }
+function pcSetW() {   // applique les largeurs choisies, dans les limites de cet écran
+  if (!pcW) { try { pcW = JSON.parse(localStorage.getItem(PC_W_KEY) || '{}') || {}; } catch (e) { pcW = {}; } }
+  const st = document.body.style, W = document.documentElement.clientWidth, ok = (k, max) => Math.round(Math.max(PC_LIM[k][0], Math.min(PC_LIM[k][1], max, pcW[k])));
+  for (const [k, v] of [['l', '--pcL'], ['r', '--pcR']]) if (!(pcW[k] > 0)) st.removeProperty(v);
+  if (!(pcW.l > 0) && !(pcW.r > 0)) return;
+  if (pcW.r > 0) st.setProperty('--pcR', ok('r', W - PC_LIM.map - PC_LIM.l[0]) + 'px');
+  if (pcW.l > 0) st.setProperty('--pcL', ok('l', W - PC_LIM.map - pcSizes().r) + 'px');
+}
+function pcSaveW() { localStorage.setItem(PC_W_KEY, JSON.stringify(pcW)); setTimeout(() => { if (pcMap && !pcMoved) (pcZoomed ? pcFitRoute : pcFit)(); }, 200); }   // la carte se recadre, sauf si la desk l'a déplacée elle-même
+function pcSetSide(k, px) {   // k : 'l' (liste) ou 'r' (app) ; l'autre colonne ne bouge pas
+  const z = pcSizes(), max = z.w - PC_LIM.map - (k === 'l' ? z.r : z.l); pcW[k] = Math.round(Math.max(PC_LIM[k][0], Math.min(PC_LIM[k][1], max, px))); pcSetW(); }
+for (const [id, k] of [['pcGripL', 'l'], ['pcGripR', 'r']]) {
+  const g = $(id); let x0 = null, w0 = 0;
+  const end = () => { if (x0 === null) return; x0 = null; g.classList.remove('drag'); document.body.classList.remove('pcDrag'); pcSaveW(); };
+  g.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); x0 = e.clientX; w0 = pcSizes()[k]; g.setPointerCapture(e.pointerId); g.classList.add('drag'); document.body.classList.add('pcDrag'); });
+  g.addEventListener('pointermove', e => { if (x0 !== null && e.clientX !== x0) pcSetSide(k, w0 + (k === 'l' ? 1 : -1) * (e.clientX - x0)); });
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end); g.addEventListener('lostpointercapture', end);
+  g.addEventListener('dblclick', () => { delete pcW[k]; pcSetW(); pcSaveW(); });
+  g.addEventListener('keydown', e => { const d = e.key === 'ArrowLeft' ? -20 : e.key === 'ArrowRight' ? 20 : 0; if (!d) return; e.preventDefault(); e.stopPropagation(); pcSetSide(k, pcSizes()[k] + (k === 'l' ? d : -d)); pcSaveW(); });
+}
+window.addEventListener('resize', () => { if (document.body.classList.contains('pc')) pcSetW(); });
+let pcBandH = 0, pcBandT = 0, pcBandHtml = '';   // hauteur visée du bandeau (la carte se cadre d'avance pour cette hauteur)
+function pcBandSize() { const b = $('pcBand'); pcBandH = b.classList.contains('open') ? $('pcRoute').offsetHeight : 0; b.style.height = pcBandH + 'px'; }
+function pcBandSet(h) {   // vide : le contenu reste affiché le temps que le bandeau redescende
+  if (h === pcBandHtml) return;
+  const b = $('pcBand'), el = $('pcRoute'); pcBandHtml = h; clearTimeout(pcBandT);
+  if (h) { const neuf = !el.firstChild, had = el.querySelector('.pcSt'); el.innerHTML = h; if (neuf) el.getBoundingClientRect(); b.classList.add('open');
+    const st = el.querySelector('.pcSt'); if (st && !had) st.animate([{ opacity: 0 }, { opacity: 1 }], 240); }   // les heures arrivent en fondu
+  else { b.classList.remove('open'); pcBandT = setTimeout(() => { el.innerHTML = ''; }, 500); }
+  pcBandSize();
+}
+new ResizeObserver(pcBandSize).observe($('pcRoute'));
 function pcRender() {
   if (me && me.role === 'desk' && pcWide.matches) loadAppSettings();
   const on = pcOn(); document.body.classList.toggle('pc', on);
   if (!on) return;
+  if (!pcW) pcSetW();
   if (!pcShop) { pcShop = PC_SHOP; shopCoords().then(v => { pcShop = v; pcRender(); }).catch(() => {}); }
-  const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel(), lots = lotsOf(pool);
+  const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel();
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
-  const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length, seen = geoStatus && geoStatus.last_at ? Math.round((Date.now() - Date.parse(geoStatus.last_at)) / 60000) : null;
-  put('pcHead', `<div><b>${free.length} en attente</b><small>${late ? late + ' en retard<br>' : ''}${window.SD_TEST ? 'Base de test' : seen === null ? 'GeoLoc : pas encore de signal' : seen < 1 ? 'GeoLoc à jour' : 'GeoLoc il y a ' + (seen < 60 ? seen + ' min' : seen < 1440 ? Math.floor(seen / 60) + ' h' : Math.floor(seen / 1440) + ' j')}</small></div><button data-a="pcToggle">Fermer</button>`);
+  const dl = d => fmtDelay(d).replace(/^dans /, '');   // « 56 min » suffit ; un retard reste écrit « retard … »
   const row = r => {
-    const d = urgency(r), k = sel.findIndex(x => x.id === r.id), w = d === null ? 0 : Math.max(0, Math.min(100, Math.round(d / 60 * 100)));
+    const d = urgency(r), k = sel.findIndex(x => x.id === r.id);
     return `<button class="pcRow u-${pcUrg(r)} ${k >= 0 ? 'on' : ''}" data-a="pcPick" data-id="${r.id}" aria-pressed="${k >= 0}">
       <span class="pcT"><b>${esc(numOf(r))}</b><span>${esc(r.heure_prevue || '--:--')}</span></span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
-        <small>${d !== null ? (d < 10 ? '<em>' + fmtDelay(d) + '</em>' : fmtDelay(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
-      ${k >= 0 ? `<span class="pcN">${k + 1}</span>` : '<span></span>'}<span class="pcBar"><i style="width:${w}%"></i></span></button>`; };
-  put('pcRows', (free.map(row).join('') || '<div class="muted" style="padding:16px 14px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>')
-    + lots.map(l => `<div class="pcSep">Tournée ${l.n} en attente</div>` + l.items.map(row).join('')).join(''));
-  put('pcLeg', [['r', 'moins de 10 min'], ['o', '10 à 20'], ['g', 'plus de 20'], ['b', 'différée'], ['x', 'en route']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
-  const traf = localStorage.getItem(PC_TRAF_KEY) !== '0';
-  put('pcTools', pcMap ? `<button data-a="pcTraf" class="${traf ? 'on' : ''}" aria-pressed="${traf}">Bouchons</button><button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Tout voir</button>` : '');
-  put('pcRoute', pcRouteHtml(sel));
+        <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
+      <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span></button>`; };
+  put('pcRows', free.map(row).join('') || `<div class="muted" style="padding:16px 14px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div>`);
+  put('pcLeg', [['r', '- de 10 min'], ['o', '10 à 20'], ['g', '+ de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
+  put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>${[['pcOut', 'Dézoomer', 'M5 12h14'], ['pcIn', 'Zoomer', 'M5 12h14M12 5v14']].map(([a, t, d]) => `<button class="pcZ" data-a="${a}" title="${t}" aria-label="${t}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}` : '');
+  pcBandSet(pcRouteHtml(sel));
   pcMapLoad(); pcDraw(pool, sel);
 }
 // ---- Trajet : temps, heures d'arrivée, retour au shop ----
@@ -4351,17 +4804,17 @@ function pcRouteOf(sel) {   // meilleur calcul disponible pour cette sélection,
   return o ? { list, legs: o.legs.map(x => x * etaK()), km: o.km, path: o.path, src: 'osrm', wait: !!c.gBusy } : { list, wait: !c.fail, fail: !!c.fail };
 }
 function pcRouteHtml(sel) {
-  if (!sel.length) return `<div class="muted">Touche les commandes dans l'ordre de livraison, dans la liste ou sur la carte : le trajet et les heures d'arrivée s'affichent ici.</div>`;
+  if (!sel.length) return '';   // rien de choisi : pas de bandeau, la carte prend toute la hauteur
   const r = pcRouteOf(sel), miss = sel.filter(x => !hasPos(x)), nums = sel.map(x => esc(numOf(x))).join(' → ');
   const warn = miss.length ? `<div class="err" style="margin-top:8px">${miss.map(x => 'La ' + esc(numOf(x))).join(', ')} n'${miss.length > 1 ? 'ont' : 'a'} pas de position : ${miss.length > 1 ? 'elles ne comptent' : 'elle ne compte'} pas dans ce trajet.</div>` : '';
-  const clr = group.ids.length ? '<button data-a="clearSel">Vider</button>' : '';
+  const clr = group.ids.length ? '<span class="pcGo"><button data-a="clearSel">Vider</button><button class="go" data-a="tourValidate">Valider la tournée</button></span>' : '';
   if (!r || !r.legs) return `<div class="pcRt"><b>${nums}</b><span class="muted">${r && r.fail ? 'Trajet indisponible, nouvel essai dans un instant' : r ? 'Calcul du trajet…' : ''}</span>${clr}</div>${warn}`;
   let t = Date.now(); const stop = etaStop(), t0 = t;
   const steps = r.list.map((x, i) => { t += r.legs[i] * 60000; const at = t, d = urgency(x), lateBy = d === null ? null : Math.round((at - Date.now()) / 60000 - d); t += stop * 60000;
     return `<div class="pcG">${Math.max(1, Math.round(r.legs[i]))} min</div><div class="pcS"><b>${esc(numOf(x))}</b><strong>${hhmm(at)}</strong><br>${lateBy === null ? '&nbsp;' : lateBy > 0 ? `<span class="${lateBy >= 10 ? 'ko' : ''}">${lateBy} min après</span>` : `<span class="ok">${lateBy === 0 ? 'pile à l\'heure' : -lateBy + ' min avant'}</span>`}</div>`; }).join('');
   const back = r.legs[r.legs.length - 1]; t += (back + etaMarge()) * 60000;
   return `<div class="pcRt"><b>${Math.round((t - t0) / 60000)} min</b><span class="muted">${nums}${r.km ? ' · ' + r.km.toFixed(r.km < 10 ? 1 : 0).replace('.', ',') + ' km' : ''} · ${r.src === 'google' ? 'avec les bouchons (Google, ' + hhmm(r.at) + ')' : r.wait ? 'calcul des bouchons…' : 'sans les bouchons'}</span>${clr}</div>
-    <div class="pcSt"><div class="pcS"><b>Shop</b><strong>${hhmm(t0)}</strong><br>si départ maintenant</div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS"><b>Shop</b><strong>${hhmm(t)}</strong><br>retour</div></div>${warn}`;
+    <div class="pcSt"><div class="pcS"><b>Shop</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS"><b>Shop</b><strong>${hhmm(t)}</strong><br>retour</div></div>${warn}`;
 }
 // ---- Carte Google Maps (clé d'affichage réglée par l'admin, limitée à notre adresse) ----
 function pcMsg(t, x) { $('pcNo').classList.toggle('hidden', !t); $('pcNo').innerHTML = t ? `<b>${t}</b><span>${x || ''}</span>` : ''; }
@@ -4378,60 +4831,161 @@ function pcMapLoad() {
   sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=quarterly&language=fr&region=BE&loading=async&callback=pcMapReady';
   document.head.appendChild(sc);
 }
+// Fond de carte sobre : routes claires, noms discrets ; ni commerces, ni transports, ni panneaux de routes (leurs couleurs se confondaient avec celles des commandes).
+// Vue satellite : la photo seule, avec les noms des villes et des rues ; aucun tracé de route par-dessus
+function pcSatStyle() {
+  const r = (featureType, elementType, o) => ({ featureType, elementType, stylers: [o] });
+  return [r('all', 'geometry', { visibility: 'off' }), r('all', 'labels.icon', { visibility: 'off' }), r('poi', 'all', { visibility: 'off' }), r('transit', 'all', { visibility: 'off' }), r('administrative.province', 'labels', { visibility: 'off' }),
+    r('all', 'labels.text.fill', { color: '#ffffff' }), r('all', 'labels.text.stroke', { color: '#1d201c' })];
+}
+function pcStyle(dark) {
+  const c = dark ? { land: '#1d201c', town: '#232722', park: '#1f231e', water: '#17242b', road: '#343a32', main: '#424a3f', way: '#525b4e', edge: '#1d201c', tx: '#a9b0a3', tx2: '#7d8578', bg: '#1d201c', lim: '#3b4238' }
+    : { land: '#f5f4ef', town: '#edece6', park: '#eff0e8', water: '#dbe4e7', road: '#ffffff', main: '#ffffff', way: '#ffffff', edge: '#d3d1c7', tx: '#4d534a', tx2: '#8b9085', bg: '#f5f4ef', lim: '#b9b7ab' };
+  const r = (featureType, elementType, o) => ({ featureType, elementType, stylers: [o] });
+  return [r('all', 'geometry', { color: c.land }), r('all', 'labels.icon', { visibility: 'off' }), r('all', 'labels.text.fill', { color: c.tx2 }), r('all', 'labels.text.stroke', { color: c.bg }),
+    r('landscape.man_made', 'geometry', { color: c.town }), r('landscape.natural.landcover', 'geometry', { color: c.park }), r('poi', 'all', { visibility: 'off' }), r('poi.park', 'geometry', { visibility: 'on', color: c.park }), r('transit', 'all', { visibility: 'off' }),
+    r('water', 'geometry', { color: c.water }), r('administrative', 'geometry', { visibility: 'off' }), r('administrative.land_parcel', 'all', { visibility: 'off' }), r('administrative.province', 'labels', { visibility: 'off' }), r('administrative.locality', 'labels.text.fill', { color: c.tx }),
+    r('road', 'geometry.fill', { color: c.road }), r('road', 'geometry.stroke', { color: c.edge }), r('road.arterial', 'geometry.fill', { color: c.main }), r('road.highway', 'geometry.fill', { color: c.way }), r('road.highway', 'geometry.stroke', { color: c.lim })];
+}
 function pcMapInit() {
   const G = google.maps, dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-  pcMap = new G.Map($('pcMap'), { center: { lat: pcShop.lat, lng: pcShop.lon }, zoom: 12, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: false, clickableIcons: false,
-    mapTypeControl: false, colorScheme: dark ? 'DARK' : 'LIGHT' });
-  pcMap.addListener('dragstart', () => { pcMoved = true; });
-  pcLine2 = new G.Polyline({ map: pcMap, strokeColor: '#ffffff', strokeWeight: 9, strokeOpacity: .9, zIndex: 1, clickable: false });
-  pcLine = new G.Polyline({ map: pcMap, strokeColor: '#1b1f1a', strokeWeight: 5, strokeOpacity: .85, zIndex: 2, clickable: false,
-    icons: [{ icon: { path: G.SymbolPath.FORWARD_OPEN_ARROW, scale: 2.4, strokeColor: '#ffffff', strokeWeight: 2, strokeOpacity: 1 }, offset: '60px', repeat: '130px' }] });
-  pcTraffic = new G.TrafficLayer(); if (localStorage.getItem(PC_TRAF_KEY) !== '0') pcTraffic.setMap(pcMap);
+  pcDark = dark; pcMap = new G.Map($('pcMap'), { center: { lat: pcShop.lat, lng: pcShop.lon }, zoom: 12, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: false, clickableIcons: false,
+    isFractionalZoomEnabled: true, mapTypeControl: false, cameraControl: false, zoomControl: false, styles: pcStyle(dark), colorScheme: dark ? 'DARK' : 'LIGHT' });
+  pcMap.addListener('dragstart', () => { pcMoved = true; pcZoomed = false; });
+  const stop = () => { pcAnim = null; };
+  $('pcMap').addEventListener('wheel', () => { stop(); pcZoomed = false; clearTimeout(pcZT); }, { passive: true, capture: true });
+  $('pcMap').addEventListener('pointerdown', stop, { passive: true, capture: true });   // la desk reprend la main tout de suite
+  pcLine = { _p: [] };   // le trajet, dessiné par Pins.route()
   class Pins extends G.OverlayView {   // toutes les étiquettes ensemble : elles s'écartent quand deux clients sont voisins
-    onAdd() { this.el = document.createElement('div'); this.el.className = 'pcOv'; this.getPanes().overlayMouseTarget.appendChild(this.el); G.OverlayView.preventMapHitsFrom(this.el); }
+    onAdd() { this.el = document.createElement('div'); this.el.className = 'pcOv'; this.getPanes().overlayMouseTarget.appendChild(this.el);
+      this.rt = document.createElement('div'); this.rt.className = 'pcRtL'; this.rt.innerHTML = '<svg width="1" height="1"><path class="a"/><path class="b"/><path class="c"/></svg>'; this.getPanes().overlayLayer.appendChild(this.rt); G.OverlayView.preventMapHitsFrom(this.el); }
+    // place de chaque étiquette autour de son adresse, sans se chevaucher ; keep : garder la place d'avant tant qu'elle est libre (rien ne saute)
+    // box : partie visible de la carte ; une étiquette qui serait coupée au bord passe de l'autre côté de son adresse
+    layout(px, keep, box) {
+      const w = 50, h = 36, used = [], out = new Map(), hit = (x, y) => used.some(u => x < u[0] + u[2] + 5 && u[0] < x + w + 5 && y < u[1] + u[3] + 5 && u[1] < y + h + 5);
+      const cut = (q, x, y) => q.x > box[0] && q.x < box[2] && q.y > box[1] && q.y < box[3] && (x < box[0] + 3 || x + w > box[2] - 3 || y < box[1] + 9 || y + h > box[3] - 3);
+      const D = [[-w / 2, -h - 12], [12, -h / 2], [-w - 12, -h / 2], [-w / 2, 12], [12, -h - 8], [-w - 12, -h - 8], [12, 8], [-w - 12, 8]];
+      const s = px(pcShop); used.push([s.x - 17, s.y - 17, 34, 34]);
+      const P = (this.pins || []).map(p => ({ id: p.r.id, q: px(p.r) })); P.forEach(({ q }) => used.push([q.x - 4, q.y - 4, 8, 8]));
+      P.forEach(({ id, q }) => {
+        let b = keep && this.off && this.off.get(id) || null; if (b && (hit(q.x + b[0], q.y + b[1]) || cut(q, q.x + b[0], q.y + b[1]))) b = null;
+        for (let k = 0; k < 5 && !b; k++) for (const [dx, dy] of D) { const x = dx + Math.sign(dx + w / 2) * k * 30, y = dy + Math.sign(dy + h / 2) * k * 26; if (!hit(q.x + x, q.y + y) && !cut(q, q.x + x, q.y + y)) { b = [x, y]; break; } }
+        b = b || [-w / 2, -h - 12]; used.push([q.x + b[0], q.y + b[1], w, h]); out.set(id, b);
+      });
+      return out;
+    }
     draw() {
       const pr = this.getProjection(); if (!pr || !this.el) return;
-      const px = o => pr.fromLatLngToDivPixel(new G.LatLng(+o.lat, +o.lon)), used = [], hit = (x, y, w, h) => used.some(u => x < u[0] + u[2] + 5 && u[0] < x + w + 5 && y < u[1] + u[3] + 5 && u[1] < y + h + 5);
-      const s = px(pcShop); used.push([s.x - 17, s.y - 17, 34, 34]);
-      let svg = '', html = `<div class="pcShop" style="left:${s.x}px;top:${s.y}px" title="Shop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/></svg></div>`;
-      const P = (this.pins || []).map(p => ({ p, q: px(p.r) }));
-      P.forEach(({ q }) => used.push([q.x - 4, q.y - 4, 8, 8]));
-      P.forEach(({ p, q }) => {
-        const w = p.go ? 34 : 50, h = p.go ? 24 : 36, D = [[-w / 2, -h - 12], [12, -h / 2], [-w - 12, -h / 2], [-w / 2, 12], [12, -h - 8], [-w - 12, -h - 8], [12, 8], [-w - 12, 8]];
-        let b = null; for (let k = 0; k < 5 && !b; k++) for (const [dx, dy] of D) { const x = q.x + dx + Math.sign(dx + w / 2) * k * 30, y = q.y + dy + Math.sign(dy + h / 2) * k * 26; if (!hit(x, y, w, h)) { b = [x, y]; break; } }
-        b = b || [q.x - w / 2, q.y - h - 12]; used.push([b[0], b[1], w, h]);
-        const col = { r: '#cf3434', o: '#b96a0c', g: '#3f7d50', b: '#3f70b3', x: '#6b7168' }[p.u];
-        svg += `<line x1="${q.x}" y1="${q.y}" x2="${b[0] + w / 2}" y2="${b[1] + h / 2}" stroke="${col}" stroke-width="2.5"/><circle cx="${q.x}" cy="${q.y}" r="5" fill="${col}" stroke="#fff" stroke-width="2"/>`;
-        html += p.go ? `<div class="pcPin go u-x" style="left:${b[0]}px;top:${b[1]}px" title="${esc(p.t)}">${esc(numOf(p.r))}</div>`
-          : `<button class="pcPin u-${p.u} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''} ${pcHov === p.r.id ? 'hov' : ''}" style="left:${b[0]}px;top:${b[1]}px" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small>${p.k >= 0 ? `<span class="pcN">${p.k + 1}</span>` : ''}</button>`;
+      const px = o => pr.fromLatLngToDivPixel(new G.LatLng(+o.lat, +o.lon)), pins = this.pins || [], C = { r: '#cf3434', o: '#b96a0c', g: '#3f7d50', b: '#3f70b3', x: '#9aa093' };
+      // le contenu n'est réécrit que s'il change ; pendant un mouvement, on ne fait que déplacer
+      const all = `<svg width="1" height="1">${pins.map(p => `<line stroke="${C[p.u]}" stroke-width="1.5"/><circle r="4.5" fill="${C[p.u]}" stroke="#fff" stroke-width="1.5"/>`).join('')}</svg><div class="pcShop" title="Shop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/></svg></div>`
+        + pins.map(p => `<button class="pcPin u-${p.u} ${p.late ? 'late' : ''} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small>${p.k >= 0 ? `<span class="pcN">${p.k + 1}</span>` : ''}</button>`).join('');
+      if (this._h !== all) { this.el.innerHTML = all; this._h = all; const sv = this.el.firstChild.children; this.ui = [...this.el.querySelectorAll('.pcPin')].map((b, i) => { b.classList.toggle('hov', !!pcHov && b.dataset.id === pcHov); return { b, l: sv[i * 2], c: sv[i * 2 + 1] }; }); this.shop = this.el.querySelector('.pcShop'); }
+      const A = pcAnim, m = $('pcMap'), s = px(pcShop), cs = pr.fromLatLngToContainerPixel(new G.LatLng(pcShop.lat, pcShop.lon)), ox = s.x - cs.x, oy = s.y - cs.y, now = A && A.to ? null : this.layout(px, true, [ox, oy, ox + m.clientWidth, oy + m.clientHeight]); if (now) this.off = now;
+      this.shop.style.translate = s.x + 'px ' + s.y + 'px';
+      const wk = pr.getWorldWidth() / 256, w0 = pcW2({ lat: pcShop.lat, lng: pcShop.lon }), box = [[s.x - 17, s.y - 17, 34, 34]];
+      pins.forEach((p, i) => {
+        const q = px(p.r), u = this.ui[i]; let b = now && now.get(p.r.id);
+        if (!b) { const t = A.to.get(p.r.id) || [-25, -48], f = A.from.get(p.r.id) || t; b = [f[0] + (t[0] - f[0]) * A.e, f[1] + (t[1] - f[1]) * A.e]; this.off.set(p.r.id, b); }
+        const x = q.x + b[0], y = q.y + b[1]; u.b.style.translate = x + 'px ' + y + 'px';
+        for (const [k, v] of [['x1', q.x], ['y1', q.y], ['x2', x + 25], ['y2', y + 18]]) u.l.setAttribute(k, v); u.c.setAttribute('cx', q.x); u.c.setAttribute('cy', q.y);
+        box.push([x, y, 50, 36], [q.x - 5, q.y - 5, 10, 10]);
       });
-      const all = `<svg width="1" height="1">${svg}</svg>${html}`; if (this._h !== all) { this.el.innerHTML = all; this._h = all; }
+      this.route({ x: s.x - w0.x * wk, y: s.y - w0.y * wk }, wk, now && box);
     }
-    onRemove() { this.el.remove(); this.el = null; }
+    // Le trajet : un trait net, avec de petits chevrons à l'intérieur pour le sens. Un chevron seulement là où la route est droite,
+    // loin des étiquettes et des autres chevrons (aller et retour par la même rue) ; ils s'effacent pendant un mouvement de la carte.
+    route(o, k, boxes) {
+      const path = pcLine._p, [a, b, c] = this.rt.firstChild.children; this.rt.classList.toggle('mv', !boxes);
+      if (this._rp !== path) { this._rp = path; this._rw = path.map(pcW2); if (path.length) this.rt.animate([{ opacity: 0 }, { opacity: 1 }], 260); }
+      if (!path.length) { [a, b, c].forEach(x => x.setAttribute('d', '')); return; }
+      const w = this._rw, P = [], f = v => v.toFixed(1); let last = null;
+      w.forEach((p, i) => { const x = p.x * k + o.x, y = p.y * k + o.y; if (!last || i === w.length - 1 || Math.hypot(x - last[0], y - last[1]) >= 3) P.push(last = [x, y]); });   // les détails de moins de 3 px font trembler le trait
+      const d = 'M' + P.map(p => f(p[0]) + ' ' + f(p[1])).join('L'); a.setAttribute('d', d); b.setAttribute('d', d);
+      if (!boxes) return;
+      const L = [0]; for (let i = 1; i < P.length; i++) L[i] = L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      let j = 1; const at = t => { while (j > 1 && L[j - 1] > t) j--; while (j < P.length - 1 && L[j] < t) j++; const r = (t - L[j - 1]) / (L[j] - L[j - 1] || 1); return [P[j - 1][0] + (P[j][0] - P[j - 1][0]) * r, P[j - 1][1] + (P[j][1] - P[j - 1][1]) * r]; };
+      const T = L[L.length - 1], got = []; let h = '';
+      for (let t = 26, next = 26; P.length > 1 && t < T - 20; t += 6) {
+        if (t < next) continue;
+        const m = at(t), p = at(t - 13), q = at(t + 13), u = [q[0] - p[0], q[1] - p[1]], n = Math.hypot(...u); if (n < 25) continue;   // virage
+        if (Math.abs((m[0] - p[0]) * u[1] - (m[1] - p[1]) * u[0]) / n > 1.2) continue;
+        if (boxes.some(z => m[0] > z[0] - 12 && m[0] < z[0] + z[2] + 12 && m[1] > z[1] - 12 && m[1] < z[1] + z[3] + 12) || got.some(g => Math.hypot(g[0] - m[0], g[1] - m[1]) < 34)) continue;
+        const e = [u[0] / n, u[1] / n], pt = (s1, s2) => f(m[0] + e[0] * s1 - e[1] * s2) + ' ' + f(m[1] + e[1] * s1 + e[0] * s2);
+        h += `M${pt(-1.5, -2.6)}L${pt(1.5, 0)}L${pt(-1.5, 2.6)}`; got.push(m); next = t + 84;
+      }
+      c.setAttribute('d', h);
+    }
+    onRemove() { this.el.remove(); this.rt.remove(); this.el = null; }
   }
   // un clic sur une étiquette ne remonte pas jusqu'à la page (Google l'arrête) : on l'écoute ici
-  $('pcMap').addEventListener('click', e => { const b = e.target.closest('.pcPin[data-id]'); if (b) { e.stopPropagation(); pcPick(b.dataset.id); } }, true);
+  $('pcMap').addEventListener('click', e => { const b = e.target.closest('.pcPin[data-id]'); if (b) { e.stopPropagation(); pcMapClick = Date.now(); pcPick(b.dataset.id); } }, true);
   pcOv = new Pins(); pcOv.setMap(pcMap);
   pcState = 'ok'; pcMsg(''); pcFitSig = ''; pcRender();
 }
 function pcDraw(pool, sel) {
   if (!pcMap || !pcOv) return;
-  const go = rows.filter(r => r.statut === 'attribuee' && hasPos(r));
-  pcOv.pins = pool.filter(hasPos).map(r => { const k = sel.findIndex(x => x.id === r.id); return { r, k, u: pcUrg(r), dim: r.lot != null && k < 0, t: shortAddress(r) }; })
-    .sort((a, b) => (b.k >= 0) - (a.k >= 0)).concat(go.map(r => ({ r, go: true, u: 'x', k: -1, t: 'En route avec ' + dn(r.livreur) + ' · ' + shortAddress(r) })));
-  pcOv.draw();
-  const rt = sel.length ? pcRouteOf(sel) : null, path = rt && rt.path || [];
-  if (pcLine._p !== path) { pcLine._p = path; pcLine.setPath(path); pcLine2.setPath(path); if (path.length) pcFitTo(path.map(p => p), true); }
+  // seulement les commandes à attribuer : une commande partie en livraison quitte la carte
+  pcOv.pins = pool.filter(hasPos).map(r => { const k = sel.findIndex(x => x.id === r.id); return { r, k, u: pcUrg(r), late: urgency(r) !== null && urgency(r) <= 0, dim: r.lot != null && k < 0, t: shortAddress(r) }; })
+    .sort((a, b) => (b.k >= 0) - (a.k >= 0));
+  const rt = sel.length ? pcRouteOf(sel) : null, path = rt && rt.path || [], neuf = pcLine._p !== path;
+  pcLine._p = path; pcOv.draw(); if (neuf) pcSeeRoute();
+  pcZoomRoute(sel);
   const sig = pool.filter(hasPos).map(r => r.id).sort().join();
-  if (!path.length && !pcMoved && sig !== pcFitSig) { pcFitSig = sig; pcFit(); }
+  if (!path.length && !pcMoved && !pcZKey && sig !== pcFitSig) { pcFitSig = sig; pcFit(); }
 }
-function pcFitTo(pts, soft) {   // soft : seulement si une partie est hors de l'écran
-  if (!pcMap || !pts.length) return;
-  const b = new google.maps.LatLngBounds(); pts.forEach(p => b.extend(p));
-  const v = pcMap.getBounds(); if (soft && v && v.contains(b.getNorthEast()) && v.contains(b.getSouthWest())) return;
-  pcMap.fitBounds(b, { top: 70, bottom: 40, left: 60, right: 60 });
+// Nouveau trajet : on s'en approche un peu, d'un seul mouvement. Quand la desk choisit sur la carte, on attend qu'elle ait fini de cliquer
+// (sinon la carte bougerait sous sa souris). Une seule fois par trajet : ensuite elle zoome et déplace comme elle veut.
+// Plus rien de choisi : retour à la vue d'ensemble.
+function pcZoomRoute(sel) {
+  const key = sel.filter(hasPos).map(r => r.id).join(); if (key === pcZKey) return;
+  pcZKey = key; clearTimeout(pcZT);
+  if (!key) { if (pcZoomed) { pcZoomed = false; pcZT = setTimeout(pcFit, 300); } return; }
+  pcZT = setTimeout(() => { if (pcZKey === key) pcFitRoute(); }, Date.now() - pcMapClick < 1500 ? 900 : 350);
 }
-function pcFit() { const L = pcPool().filter(hasPos); pcFitTo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))]); if (!L.length && pcMap) pcMap.setZoom(12); }
+function pcSeeRoute() {   // le tracé arrive parfois après le mouvement : s'il dépasse de l'écran, on élargit
+  const path = pcLine && pcLine._p || []; if (!path.length || !pcZoomed || pcAnim) return;
+  const v = pcMap.getBounds(); if (v && !path.every(p => v.contains(p))) pcFitRoute();
+}
+function pcFitRoute() {
+  const sel = pcSel().filter(hasPos); if (!pcMap || !sel.length) return;
+  pcZoomed = true; pcMoved = false; pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...sel.map(r => ({ lat: +r.lat, lng: +r.lon })), ...(pcLine && pcLine._p || [])], [64, 60, 36, 60], .04);
+}
+function pcFit() { const L = pcPool().filter(hasPos); pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))], [64, 60, 36, 60], L.length ? .02 : .16); }
+// Mouvement de la carte : Google saute d'un niveau à l'autre, alors on l'anime nous-mêmes, image par image.
+const pcW2 = p => { const s = Math.sin(p.lat * Math.PI / 180); return { x: (p.lng + 180) / 360 * 256, y: (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 }; };   // position -> pixels du monde au zoom 0
+const pcL2 = p => ({ lat: Math.atan(Math.sinh(Math.PI * (1 - p.y / 128))) * 180 / Math.PI, lng: p.x / 256 * 360 - 180 });
+function pcGo(pts, pad, min) {   // pad : marges haut, droite, bas, gauche ; min : hauteur minimale montrée, en degrés
+  const el = $('pcMap'), W = el.clientWidth, H = pcMapH(); if (!pcMap || !pts.length || !W || !H) return;
+  const w = pts.map(pcW2), X = w.map(p => p.x), Y = w.map(p => p.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), m = min / 360 * 256 * 1.58;
+  const fit = Math.min(Math.log2(Math.max(80, W - pad[1] - pad[3]) / Math.max(x1 - x0, m)), Math.log2(Math.max(80, H - pad[0] - pad[2]) / Math.max(y1 - y0, m)));
+  const z1 = Math.max(7, Math.min(15, Math.floor(fit * 2) / 2)), k = Math.pow(2, z1), c1 = { x: (x0 + x1) / 2 + (pad[1] - pad[3]) / 2 / k, y: (y0 + y1) / 2 + (pad[2] - pad[0]) / 2 / k };
+  pcGlide(c1, z1);
+}
+const pcMapH = () => $('pcMap').closest('.pcMid').clientHeight - $('pcBar').offsetHeight - pcBandH;   // hauteur de la carte une fois le bandeau en place
+function pcZoomBy(d) { if (!pcMap) return; clearTimeout(pcZT); pcMoved = true; pcZoomed = false; const a = pcAnim; pcGlide(a ? a.c : pcW2(pcMap.getCenter().toJSON()), Math.max(7, Math.min(18, (a ? a.z : pcMap.getZoom()) + d))); }   // clics rapprochés : ils s'additionnent
+function pcGlide(c1, z1) {
+  const k = Math.pow(2, z1), W = $('pcMap').clientWidth, H = pcMapH();
+  const z0 = pcMap.getZoom(), cc = pcMap.getCenter(), first = !pcMap._go; pcMap._go = true;
+  if (first || !cc || matchMedia('(prefers-reduced-motion: reduce)').matches) { pcAnim = null; pcMap.moveCamera({ center: pcL2(c1), zoom: z1 }); return; }
+  const c0 = pcW2(cc.toJSON()), far = Math.hypot(c1.x - c0.x, c1.y - c0.y) * Math.pow(2, Math.min(z0, z1)); if (Math.abs(z1 - z0) < .01 && far < 2) return;
+  const T = Math.max(600, Math.min(1050, 520 + 300 * Math.abs(z1 - z0) + far * .4)), i0 = Math.pow(2, -z0), i1 = Math.pow(2, -z1);
+  const a = pcAnim = { e: 0, c: c1, z: z1, from: new Map(pcOv.off || []), to: pcOv.layout(o => { const p = pcW2({ lat: +o.lat, lng: +o.lon }); return { x: p.x * k, y: p.y * k }; }, false, [c1.x * k - W / 2, c1.y * k - H / 2, c1.x * k + W / 2, c1.y * k + H / 2]) };
+  let last = 0, done = 0;
+  const step = now => {
+    if (pcAnim !== a) return;
+    done += last ? Math.min(26, now - last) : 16; last = now;   // PC lent : le mouvement dure un peu plus, mais il ne saute pas
+    const t = Math.min(1, done / T), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, z = z0 + (z1 - z0) * e, u = Math.abs(z1 - z0) < .01 ? e : (i0 - Math.pow(2, -z)) / (i0 - i1);
+    a.e = e; if (t >= 1) { pcOv.off = new Map([...a.to]); pcAnim = null; }
+    pcMap.moveCamera({ center: pcL2({ x: c0.x + (c1.x - c0.x) * u, y: c0.y + (c1.y - c0.y) * u }), zoom: z });
+    if (t < 1) requestAnimationFrame(step); else { pcOv.draw(); setTimeout(pcSeeRoute, 60); }
+  };
+  requestAnimationFrame(step);
+}
+function pcInfo(id) {   // « ··· », clic droit ou appui long dans la liste : détail de la commande, en haut à droite
+  if (tab !== 'work') setTab('work');
+  detailId = detailId === id ? null : id; render(); const c = $('detailCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
 function pcPick(id) {   // liste ou carte : même geste que toucher le N° à droite
   const r = rows.find(x => x.id === id); if (!r || r.statut !== 'a_attribuer') return;
   if (tab !== 'work') setTab('work');
@@ -4442,7 +4996,7 @@ function pcPick(id) {   // liste ou carte : même geste que toucher le N° à dr
   render();
 }
 function pcOffer() {   // sur grand écran, l'option se propose toute seule à la desk (une fois)
-  if (!pcCan() || localStorage.getItem(PC_KEY) != null) return '';
+  if (!pcCan() || pcOn() || localStorage.getItem(PC_KEY) != null) return '';
   return `<div class="card pcOffer" data-key="pc-offer"><div><b>Écran PC</b><div class="muted">La liste, la carte et l'app sur un seul écran.</div></div><button class="primary" data-a="pcToggle">Activer</button></div>`;
 }
 document.addEventListener('mouseover', e => {
@@ -4505,7 +5059,7 @@ $('instModal').onclick = e => { if (e.target === $('instModal')) closeInstall();
 showInstallBtns();
 
 function pushCard() {
-  if (me.role !== 'livreur' || localStorage.getItem(PUSH_KEY) === me.nom || localStorage.getItem('v2_push_skip')) return '';
+  if (window.SD_TEST || me.role !== 'livreur' || localStorage.getItem(PUSH_KEY) === me.nom || localStorage.getItem('v2_push_skip')) return '';
   if (!pushSupported()) {
     return isStandalone() ? '' : `<div class="card" data-key="push"><div class="name">Recevoir une notification à chaque tournée</div>
       <div class="muted" style="margin-top:4px">Il faut d'abord installer Sushi Drive sur ton écran d'accueil, puis l'ouvrir depuis l'icône.</div>
@@ -4639,12 +5193,13 @@ let longPressed = false, lpTimer = null;
 document.addEventListener('pointerdown', e => {
   const sc = e.target.closest('.shopChip');
   if (sc && me && me.role === 'desk') { lpTimer = setTimeout(() => { longPressed = true; if (navigator.vibrate) navigator.vibrate(30); askDrvOff(sc.dataset.nom); }, 480); return; }
-  const t = e.target.closest('.ntile[data-id]'); if (!t) return;   // pas la tuile « + »
-  lpTimer = setTimeout(() => { longPressed = true; detailId = t.dataset.id; render(); if (navigator.vibrate) navigator.vibrate(30);
+  const t = e.target.closest('.ntile[data-id], .pcRow[data-id]'); if (!t || e.button) return;   // pas la tuile « + »
+  lpTimer = setTimeout(() => { longPressed = true; if (tab !== 'work') setTab('work'); detailId = t.dataset.id; render(); if (navigator.vibrate) navigator.vibrate(30);
     const c = $('detailCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 480);
 });
 ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpTimer), true));
-document.addEventListener('contextmenu', e => { if (e.target.closest('.ntile, .shopChip')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { const pr = e.target.closest('.pcRow[data-id]'); if (pr) { e.preventDefault(); if (!longPressed) pcInfo(pr.dataset.id); return; }
+  if (e.target.closest('.ntile, .shopChip')) e.preventDefault(); });
 // ---- Confirmation aux couleurs de l'app : ask(titre, texte, bouton OK, { danger, input }) -> true / false (ou le texte tapé / null) ----
 let askDone = null, askAt = 0;   // askAt : le doigt qui relâche un appui long ne doit pas fermer la fenêtre tout de suite
 function ask(title, text, ok = 'OK', o = {}) {
@@ -4687,10 +5242,12 @@ document.addEventListener('click', async e => {
       case 'deskWake': { if (!('wakeLock' in navigator)) { toast('Pas disponible sur ce téléphone'); break; }
         localStorage.setItem(DESK_WAKE_KEY, deskWakeOn() ? '0' : '1'); await syncWake(); render(); break; }
       case 'pcToggle': { const on = !pcOn(); localStorage.setItem(PC_KEY, on ? '1' : '0'); render(); if (!on) toast('Écran PC fermé : à remettre dans Profil → Préférences'); break; }
-      case 'pcPick': pcPick(id); break;
-      case 'pcSat': if (pcMap) { pcMap.setMapTypeId(pcMap.getMapTypeId() === 'hybrid' ? 'roadmap' : 'hybrid'); pcRender(); } break;
-      case 'pcFit': pcMoved = false; pcFit(); break;
-      case 'pcTraf': { const on = localStorage.getItem(PC_TRAF_KEY) === '0'; localStorage.setItem(PC_TRAF_KEY, on ? '1' : '0'); if (pcTraffic) pcTraffic.setMap(on ? pcMap : null); pcRender(); break; }
+      case 'pcPick': if (longPressed) { longPressed = false; break; } pcPick(id); break;
+      case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
+      case 'pcIn': pcZoomBy(1); break;
+      case 'pcOut': pcZoomBy(-1); break;
+      case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(pcDark), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcRender(); } break;
+      case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); pcFit(); break;
       case 'pcKeySave': {
         const k = $('pcGKey').value.trim();
         if (k && !/^AIza[0-9A-Za-z_-]{35}$/.test(k)) { toast('Ce n\'est pas une clé Google : elle commence par AIza et fait 39 caractères'); break; }
@@ -4782,6 +5339,44 @@ document.addEventListener('click', async e => {
         break;
       }
       case 'profBack': profileView = 'main'; resetAnimations(); render(); window.scrollTo(0, 0); break;
+      case 'kpReload': kpErr = false; render(); await kpLoad(true); break;
+      case 'kpCalc': kpCalc = !kpCalc; render(); break;
+      case 'kpMore': kpAll[b.dataset.v] = !kpAll[b.dataset.v]; render(); break;
+      case 'kpGo': kpOpen(b.dataset.v); break;
+      case 'kpClose': kpClose(); break;
+      case 'kpCar': if (kpF) { kpF.car = b.dataset.v; kpF.err = ''; kpSheet(); } break;
+      case 'kpPhoto': $('kpCam').click(); break;
+      case 'kpGal': $('kpGal').click(); break;
+      case 'kpNoPhoto': if (kpF) { kpF.photo = ''; kpSheet(); } break;
+      case 'kpSkip': if (kpF) { kpF.skip = true; kpF.err = ''; kpSheet(); const i = document.querySelector('#tipBody .kpIn'); if (i) i.focus(); } break;
+      case 'kpSend': await kpSend(); break;
+      case 'kaTel': kaTelV = b.dataset.v; resetAnimations(); render(); window.scrollTo(0, 0); break;
+      case 'kaPer': kaP.per = b.dataset.v; if (kaP.per === 'x' && !kaP.du) { const n = new Date(); kaP.du = ymd(new Date(n.getFullYear(), n.getMonth(), 1)); kaP.au = ymd(n); } render(); break;
+      case 'kaView': kaP.view = b.dataset.v; kaP.cur = null; render(); break;
+      case 'kaSort': { const o = kaP.sort[kaP.view]; kaP.sort[kaP.view] = [b.dataset.v, o[0] === b.dataset.v ? -o[1] : 1]; render(); break; }
+      case 'kaPick': if (e.target.closest('input')) break; { const same = kaP.cur && kaP.cur.k === b.dataset.k && kaP.cur.id === (id || null); kaP.cur = { k: b.dataset.k, id: id || null }; render(); if (!same) kaSideDraw(true); } break;
+      case 'kaSideX': if (!kaP.cur) kaP.nom = ''; kaP.cur = null; render(); kaSideDraw(true); break;
+      case 'kaSaveS': await kaSaveS(); break;
+      case 'kaSaveP': await kaSaveP(); break;
+      case 'kaDebS': { const v = kpInt($('kf_a').value); if (v == null) { toast('Note le compteur de départ'); break; } if (await kaDo('admin_km_ouvert', { p_id: kaP.cur.id, p_debut: v }, 'Départ corrigé')) { render(); kaSideDraw(true); } break; }
+      case 'kaDelS': case 'kaDelP': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Cliquer encore pour confirmer'; break; }
+        if (await kaDo(b.dataset.a === 'kaDelS' ? 'admin_km_shift_suppr' : 'admin_km_plein_retirer', { p_id: kaP.cur.id }, b.dataset.a === 'kaDelS' ? 'Shift supprimé' : 'Plein supprimé')) { kaP.cur = null; render(); kaSideDraw(true); } break;
+      case 'kaSaveC': { const c = kpDec($('kf_c').value); if (!c || c < 2 || c > 25) { toast('Consommation invalide : entre 2 et 25'); break; } if (await kaDo('admin_km_conso', { p_nom: kaP.nom, p_conso: c }, 'Consommation enregistrée')) { render(); kaSideDraw(true); } break; }
+      case 'kaSaveJ': { const v = parseFloat($('kf_j').value.replace(/[−–]/g, '-').replace(/\s/g, '').replace(',', '.')); if (!v || Math.abs(v) > 500) { toast('Note un nombre de litres, par exemple 12 ou -5'); break; } if (await kaDo('admin_km_ajuste', { p_id: crypto.randomUUID(), p_nom: kaP.nom, p_litres: v, p_note: $('kf_jn').value }, 'Solde corrigé')) { render(); kaSideDraw(true); } break; }
+      case 'kaDelJ': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sûr ?'; break; } if (await kaDo('admin_km_ajuste', { p_id: id, p_nom: null, p_litres: null, p_note: null }, 'Correction retirée')) { render(); kaSideDraw(true); } break;
+      case 'kaCsv': kaCsv(); break;
+      case 'kaFull': tipRole = null; $('tipBody').classList.add('wide'); $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><img class="kaFull" alt="${esc(b.alt)}" src="${b.src}">`; $('tipModal').classList.remove('hidden', 'closing'); break;
+      case 'kaReload': kaD = null; render(); await kaLoad(true); break;
+      case 'kaDet': kaDet(id); break;
+      case 'kaZoom': b.classList.toggle('big'); break;
+      case 'kaOk': await kaDecide(); break;
+      case 'kaCpt': { const v = b.dataset.v === '' ? null : +b.dataset.v; if (await kaDo('admin_km_compte', { p_id: id, p_km: v }, v == null ? 'Calcul automatique repris' : nKm(v) + ' km comptés')) { kpClose(); render(); if ($('kaPcW')) kaSideDraw(true); } break; }
+      case 'kaOuvX': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Toucher encore pour confirmer'; break; }   // puis comme kaOuv, sans compteur
+      case 'kaOuv': { const v = b.dataset.a === 'kaOuv' ? kpInt($('kaA').value) : null; if (b.dataset.a === 'kaOuv' && v == null) { toast('Note le compteur de départ'); break; }
+        try { kaD = await rpc('admin_km_ouvert', { p_id: kaS.id, p_debut: v }); kpClose(); render(); } catch (e) { toast('Erreur réseau, réessaie'); } break; }
+      case 'kaTicket': kaTicket(id); break;
+      case 'kaPlX': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Toucher encore pour confirmer'; break; }
+        try { kaD = await rpc(b.dataset.f, { p_id: id }); kpClose(); render(); } catch (e) { toast('Erreur réseau, réessaie'); } break;
       case 'histOpen': openHist(id); break;
       case 'histFilt': histFilt = b.dataset.v; render(); histSearch(); break;
       case 'histDays': histDays = +b.dataset.v; loadHistory(); break;
@@ -4821,6 +5416,10 @@ document.addEventListener('click', async e => {
       case 'aBack': aDetail = (aDetail || '').startsWith('day:') ? (aBackTo || null) : null; aBackTo = ''; render(); window.scrollTo(0, 0); break;
       case 'aCaisse': aCaisseDay = b.dataset.v; render(); break;
       case 'aCsv': adminCsv(); break;
+      case 'lxOrg': lxOrg = b.dataset.v; render(); break;
+      case 'lxBy': lxBy = b.dataset.v; render(); break;
+      case 'lxPt': document.querySelectorAll('.lxMap circle.on').forEach(c => c.classList.remove('on')); b.classList.add('on'); $('lxTip').innerHTML = `<b>${esc(b.dataset.v)}</b>`; break;
+      case 'lxCsv': lxCsv(); break;
       case 'aPushOn':
         b.disabled = true; b.textContent = 'Activation…';
         try { await enableAdminPush(); render(); toast('Alertes activées : une notification de test arrive'); }
@@ -5432,11 +6031,12 @@ function maybeShowTip() {
   setTimeout(() => { if (me && me.role === role && tab === 'work' && !localStorage.getItem(t.key) && $('kmModal').classList.contains('hidden')) openTip(role); }, 500);
 }
 function closeTip() {
+  setTimeout(() => $('tipBody').classList.remove('wide'), 180);
   if (tipRole && TIPS[tipRole]) localStorage.setItem(TIPS[tipRole].key, '1');
   const m = $('tipModal'); m.classList.add('closing');
   setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
-$('tipModal').onclick = e => { if (e.target === $('tipModal')) { if (telAskOpen) $('telAskLater').click(); else closeTip(); } };
+$('tipModal').onclick = e => { if (e.target === $('tipModal')) { if (kpF && kpF.t !== 'plein') { if (!kpF.busy && !kpF.photo && !kpF.a && !kpF.b) kpClose(); return; } if (telAskOpen) $('telAskLater').click(); else closeTip(); } };
 // ---- Lien d'installation (admin → Réglages → Sécurité) : après un changement du code d'équipe ----
 function openTeamLink(fresh) {
   const link = installLink();
@@ -5506,6 +6106,7 @@ let telAskOpen = false;
 const TEL_ASK_SKIP = ['loic geerts'];   // comptes à qui on ne la montre jamais (gérant)
 function maybeTelAsk() {
   if (OLD_HOST) return;   // d'abord le déménagement ; le numéro sera demandé sur la nouvelle adresse
+  if (window.SD_TEST) return;   // version test : on ne demande pas de numéro
   if (telAskOpen || !me || (me.role !== 'livreur' && me.role !== 'desk') || !rowsLoaded || offline) return;
   if (TEL_ASK_SKIP.includes(nomKey(me.nom)) || !staff.some(x => nomKey(x.nom) === nomKey(me.nom)) || telOf(me.nom)) return;
   if (localStorage.getItem(TEL_ASK_KEY) === ymd(soireeNow())) return;

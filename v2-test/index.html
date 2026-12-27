@@ -2846,7 +2846,7 @@ async function loadAdminStats(force) {
       api('stats_log?select=soiree,livreur,tournee,livree_at,ville,paiement,montant,canal&order=livree_at.asc&limit=20000&soiree=gte.' + ymd(d)),
       rpc('admin_tour_log', { p_from: ymd(d) }).catch(() => []),
       loadStats(),
-      rpc('admin_lieux', { p_from: ymd(d) }).then(r => { if (r) aLieux = r; }).catch(() => {}),
+      window.SD_TEST && rpc('admin_lieux', { p_from: ymd(d) }).then(r => { if (r) aLieux = r; }).catch(() => {}),
       rpc('admin_presence', {}).then(r => { aPres = r || []; }).catch(() => {})]);
     aLog = log || []; aTours = tours || []; aStatsAt = Date.now();
   } catch (e) { if (!aLog) { aLog = []; aTours = []; } }
@@ -2935,8 +2935,7 @@ function renderAdminStats() {
   // communes
   const vc = {}; L.forEach(r => { const v = villeN(r.ville); vc[v] = (vc[v] || 0) + 1; });
   h += `<h2>Communes</h2><div class="card" data-key="as-ville">${hBars(Object.entries(vc).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([l, v]) => ({ label: l, v })), L.length ? 'Livraisons par commune, les 8 premières' : '')}</div>
-  <button class="dmore" data-a="aDet" data-v="ville" style="margin-top:10px">Toutes les communes, trajet et retard</button>
-  <button class="dmore" data-a="aDet" data-v="lieux" style="margin-top:10px">Carte : Takeaway ou commandes directes</button>`;
+  <button class="dmore" data-a="aDet" data-v="ville" style="margin-top:10px">Toutes les communes, trajet et retard</button>${window.SD_TEST ? '\n  <button class="dmore" data-a="aDet" data-v="lieux" style="margin-top:10px">Carte : Takeaway ou commandes directes</button>' : ''}`;   // « Où on livre » : version test, pour l'instant
   // paiements
   const pay = { paye: 0, cb: 0, especes: 0 }; L.forEach(r => { if (pay[r.paiement] !== undefined) pay[r.paiement]++; });
   h += `<h2>Paiements</h2><div class="tiles">
