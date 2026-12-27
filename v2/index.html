@@ -4919,16 +4919,16 @@ function pcScene() {
   const lieu = (cote, y, l, h, max) => { let b = 1e9; for (let yy = y - h / 2; yy <= y + h / 2; yy += 6) b = Math.min(b, cote * pcRouteX(yy, H) + large / 2 - 27); const s = Math.min(max, (b - 2) / l); if (s < .5) return null; return { x: cote * (-large / 2 + b - l * s / 2 - Math.min(10, (b - l * s) / 2)), y, s, b: b - l * s }; };
   const objets = [], met = (L, d) => objets.push([L.y, `<g transform="translate(${X(L.x)} ${n(L.y)}) scale(${n(L.s * 100) / 100})">${d}</g>`]), pris = [];
   const wal = lieu(1, H * .56, 136, 90, 1.25); if (wal) { met(Object.assign({}, wal), parc()); pris.push([wal.x, wal.y, 70 * wal.s]); }
-  const T = [['#d6604a', '#a94634'], ['#5c86b5', '#44688f'], ['#c98a3c', '#a06c2b']];
-  const M = ['#f5efe2', '#d8d0bf', '#ddd5c4', '#bdb4a1'], choix = melange([banque, ecole, hopital, () => boutique(M, '#8a9484'), () => boutique(M, '#8a9484'), () => immeuble(['#fff', '#ece7da', '#cfc8b8', '#ded8c9', '#b9b2a2'], 4), () => immeuble(['#fff', '#ece7da', '#cfc8b8', '#ded8c9', '#b9b2a2'], 3), () => maisons(['#b9b2a2', '#9f9888'])]);
+  const T = melange([['#d6604a', '#a94634'], ['#5c86b5', '#44688f'], ['#c98a3c', '#a06c2b']]);
+  const choix = melange([banque, ecole, hopital, () => boutique(['#f3c9b9', '#d9a491', '#e0ab98', '#bf8874'], '#d6604a'), () => boutique(['#cfe3cf', '#a9c6aa', '#b2cfb3', '#8bad8d'], '#4c8a5c'), () => immeuble(['#fff', '#e9b9a0', '#cb957b', '#d9a78d', '#b98268'], 4), () => immeuble(['#fff', '#b9d2dd', '#93b1bf', '#a5c2ce', '#7f9eac'], 3), () => maisons(T[0])]);
   const places = []; for (const [cote, y0, y1] of [[-1, 20, H + 20], [1, 20, wal ? wal.y - 138 * wal.s : H + 20], [1, wal ? wal.y + 134 * wal.s : 1e9, H + 20]]) for (let y = y1 > H ? y0 + (cote < 0 ? 24 : 0) : y1; y1 > H ? y < y1 : y > y0 - 30;) { const L = lieu(cote, y, 100, 56, 1.12), pas = 150 * (L ? L.s : 1) + 10; if (L) { places.push(L); } y += y1 > H ? pas : -pas; }
   places.sort((a, b) => b.y - a.y).forEach((L, i) => { met(L, choix[i % choix.length]()); pris.push([L.x, L.y, 44 * L.s]); });
   const libre = (x, y, r) => { for (let k = -4; k <= 4; k++) { const yy = y + k * 8; if (Math.hypot(x - pcRouteX(yy, H), y - yy) < r + 27) return false; } return pris.every(p => Math.hypot(x - p[0], (y - p[1]) * 1.5) > r + p[2]); };
   for (let i = 0, ok = 0; i < 260 && ok < H * W / 24000; i++) { const r = rnd(6, 10), x = rnd(-W / 2, W / 2), y = rnd(0, H + 10); if (!libre(x, y, r)) continue; pris.push([x, y, r]); objets.push([y, arbre(W / 2 + x, y, r)]); ok++; }
   objets.sort((a, b) => a[0] - b[0]);
-  // toutes les couleurs ramenées à une seule gamme douce, claire ou sombre selon le thème
-  const [c0, c1] = nuit ? [[31, 35, 31], [66, 73, 65]] : [[190, 197, 181], [249, 250, 246]];
-  const doux = h => h.replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi, (m, v) => { if (v.length === 3) v = v.replace(/./g, '$&$&'); const t = Math.pow((parseInt(v.slice(0, 2), 16) * .3 + parseInt(v.slice(2, 4), 16) * .59 + parseInt(v.slice(4), 16) * .11) / 255, 1.1); return 'rgb(' + c0.map((a, i) => Math.round(a + (c1[i] - a) * t)).join() + ')'; });
+  // couleurs adoucies : un peu moins vives, puis fondues vers le fond clair ou sombre
+  const fond = nuit ? [24, 29, 25] : [255, 255, 255], vif = .82, voile = nuit ? .5 : .28;
+  const doux = h => h.replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi, (m, v) => { if (v.length === 3) v = v.replace(/./g, '$&$&'); const c = [0, 2, 4].map(i => parseInt(v.slice(i, i + 2), 16)), g = c[0] * .3 + c[1] * .59 + c[2] * .11; return 'rgb(' + c.map((a, i) => Math.round((g + (a - g) * vif) * (1 - voile) + fond[i] * voile)).join() + ')'; });
   let d = ''; for (let y = -40; y <= H + 40; y += 10) d += (d ? 'L' : 'M') + X(pcRouteX(y, H)) + ' ' + y;
   const html = `<div class="pcRue" aria-hidden="true"><div class="pcPay" style="width:${W}px;height:${H}px;margin-left:${-W / 2}px" data-h="${H}"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path d="${d}" class="r2"/><path d="${d}" class="r3"/><g class="vl">${doux(objets.map(o => o[1]).join(''))}</g></svg>
     <svg class="pcCar" viewBox="0 0 26 48"><rect x="3" y="7" width="24" height="42" rx="6" class="om"/><g class="pn"><rect x="0" y="12" width="4" height="9" rx="1.5"/><rect x="22" y="12" width="4" height="9" rx="1.5"/><rect x="1" y="37" width="5" height="10" rx="1.5"/><rect x="20" y="37" width="5" height="10" rx="1.5"/></g><path d="M2 11Q2 5 8 5H18Q24 5 24 11V40Q24 45 20 45H6Q2 45 2 40Z" class="ca"/><path d="M2 36H24V40Q24 45 20 45H6Q2 45 2 40Z" fill="rgba(0,0,0,.24)"/>
@@ -4936,7 +4936,7 @@ function pcScene() {
     <g fill="#fff3b8"><rect x="3.5" y="37.5" width="5" height="3.4" rx="1.5"/><rect x="17.5" y="37.5" width="5" height="3.4" rx="1.5"/></g><rect x="9.5" y="38" width="7" height="2.5" rx="1" fill="rgba(0,0,0,.45)"/><rect x="9.5" y="41.8" width="7" height="2" rx=".5" fill="#fff"/></svg></div></div>`;
   pcSc = { key, html }; return html;
 }
-const PC_COUL = ['#1b1d1b', '#3d5a45', '#7d847c', '#d9d6ca'];   // la noire du shop passe en premier, puis revient une fois sur trois
+const PC_COUL = ['#1b1d1b', '#c2554a', '#4f7cb3', '#dda53f', '#4f8a60'];   // la noire du shop passe en premier, puis revient une fois sur trois
 function pcRoule() {   // une descente à vitesse constante, puis une autre voiture, plus rapide ou plus lente
   const v = document.querySelector('.pcCar'); if (!v || v._on) return;
   const H = +v.parentNode.dataset.h, pose = y => { const p = (pcRouteX(y + 1, H) - pcRouteX(y - 1, H)) / 2; return `translate(${pcRouteX(y, H).toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(-Math.atan(p) * 57.3).toFixed(1)}deg)`; };
