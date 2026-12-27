@@ -2078,7 +2078,7 @@ function tourProgress(cur, inTour, who, noLabel, etas) {   // who : nom du livre
     const st = r.statut === 'livree' ? 'done' : i === nextIdx ? 'curr' : '';
     // dans la bulle : le numéro de commande (sinon le n° du sac) ; bulle pleine = commande livrée
     const num = String(r.commande || '').replace(/^#/, '').trim() || String(r.sac ?? i + 1);
-    return `<div class="pstep ${st}"><div class="pdot${num.length > 2 ? ' long' : ''}">${esc(num)}</div><small>${esc(when(r) || ordFem(r.sac ?? i + 1))}</small></div>`;
+    return `<div class="pstep ${st}"><div class="pdot${num.length > 2 ? ' long' : ''}">${esc(num)}</div><small>${esc(when(r) || ordFem(r.sac ?? i + 1)).replace('~', TILDE)}</small></div>`;   // la vague de la police est trop haute
   };
   const shopIco = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg>`;
   const start = `<div class="pstep done shop"><div class="pdot">${shopIco}</div><small>Départ</small></div>`;
@@ -3251,7 +3251,7 @@ function gmapsCard() {   // compteur des calculs Google Maps (plafond gratuit Go
     <div><b>${ok ? 'Actif' : err ? 'Erreur Google' : 'Pas encore branché'}</b> · <span class="muted">${ok ? 'dernier calcul ' + when(u.ok_at) : err ? esc(u.err || '') + ' (' + when(u.err_at) + ')' : 'clé Google à ajouter dans Supabase'}</span></div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px"><span style="font-size:26px;font-weight:700;letter-spacing:-.02em">${fmt(u.mois)}<span class="muted" style="font-size:16px;font-weight:500"> / ${fmt(u.cap_mois)} ce mois</span></span><b>${pct} %</b></div>
     <div class="gBar ${pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></div>
-    <div class="muted" style="margin-top:8px;font-size:14px">Aujourd'hui : <b>${fmt(u.jour)}</b> (max ${fmt(u.cap_jour)} / jour) · fin du mois à ce rythme : <b>~${fmt(proj)}</b>${u.mois_passe ? ' · mois passé : ' + fmt(u.mois_passe) : ''}</div>
+    <div class="muted" style="margin-top:8px;font-size:14px">Aujourd'hui : <b>${fmt(u.jour)}</b> (max ${fmt(u.cap_jour)} / jour) · fin du mois à ce rythme : <b>${TILDE}${fmt(proj)}</b>${u.mois_passe ? ' · mois passé : ' + fmt(u.mois_passe) : ''}</div>
     <div class="muted" style="margin-top:8px;font-size:13px">Un calcul au départ du shop, après chaque livraison et à « Je rentre ». Gratuit chez Google jusqu'à 5 000 par mois : au plafond (ou sans clé, ou en cas d'erreur), l'app calcule avec OpenStreetMap, sans trafic, jusqu'au 1er du mois.</div></div>`;
 }
 function renderAdminSettings() {
@@ -3635,7 +3635,7 @@ function returnsCard() {   // prochains livreurs de retour au shop (heure annonc
   return `<h2>Prochains retours au shop</h2><div class="card" data-key="dash-ret" style="padding-top:6px;padding-bottom:6px">${L.map(x => {
     const m = Math.round((x.t - Date.now()) / 60000);
     return `<div class="line"><div class="who"><b>${esc(dn(x.n))}</b> <span class="muted">· ${x.ret ? 'rentre' : plural(x.left, 'commande') + ' à livrer'}</span></div>
-      <span class="st st-attribuee">${x.ret ? '' : '~'}${hhmm(new Date(x.t).toISOString())}${m > 0 ? ' · ' + m + ' min' : ''}</span></div>`;
+      <span class="st st-attribuee">${x.ret ? '' : TILDE}${hhmm(new Date(x.t).toISOString())}${m > 0 ? ' · ' + m + ' min' : ''}</span></div>`;
   }).join('')}</div>`;
 }
 function dashDesk() {
