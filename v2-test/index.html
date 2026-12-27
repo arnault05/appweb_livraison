@@ -4378,8 +4378,7 @@ function kpRender() {
   const past = kpD.shifts.filter(x => x.statut !== 'ouvert'), cut = (L, k) => kpAll[k] ? L : L.slice(0, 5), more = (L, k) => L.length > 5 ? `<button class="undoLink" data-a="kpMore" data-v="${k}">${kpAll[k] ? 'Montrer moins' : 'Tout voir (' + L.length + ')'}</button>` : '';
   h += `<h2>Mes shifts</h2><div class="card kpL" data-key="kp-shifts">${cut(past, 'shifts').map(x => { const km = kpKm(x);
     return `<div class="kpR"><span><b>${kpDay(x.debut_at)}</b><small>${hhmm(x.debut_at)} – ${hhmm(x.fin_at)}${x.voiture === 'shop' ? ' · voiture du shop' : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></span><span class="kpV"><b>${km != null ? nKm(km) + ' km' : '–'}</b>${x.voiture === 'perso' ? `<i class="${KP_ST[x.statut][1]}">${KP_ST[x.statut][0]}</i>` : ''}</span></div>`; }).join('') || '<div class="muted" style="padding:12px 0">Tes shifts apparaîtront ici.</div>'}${more(past, 'shifts')}</div>`;
-  h += `<h2>Mes pleins</h2><div class="card kpL" data-key="kp-pleins">${cut(kpD.pleins, 'pleins').map(x => { const rec = Date.now() - Date.parse(x.fait_at) < 864e5;
-    return `<div class="kpR"><span><b>${kpDay(x.fait_at)}</b><small>${hhmm(x.fait_at)} · ${KP_CAR[x.voiture].toLowerCase()}</small></span><span class="kpV"><b>${nL(x.litres)} L</b></span>${rec ? `<button class="mini" data-a="kpDelP" data-id="${x.id}">Retirer</button>` : ''}</div>`; }).join('') || '<div class="muted" style="padding:12px 0">Aucun plein noté.</div>'}${more(kpD.pleins, 'pleins')}</div>`;
+  h += `<h2>Mes pleins</h2><div class="card kpL" data-key="kp-pleins">${cut(kpD.pleins, 'pleins').map(x => `<div class="kpR"><span><b>${kpDay(x.fait_at)}</b><small>${hhmm(x.fait_at)} · ${KP_CAR[x.voiture].toLowerCase()}</small></span><span class="kpV"><b>${nL(x.litres)} L</b></span></div>`).join('') || '<div class="muted" style="padding:12px 0">Aucun plein noté.</div>'}${more(kpD.pleins, 'pleins')}</div>`;
   if (kpErr) h += '<div class="muted" style="text-align:center;margin-top:12px">Pas de réseau : ce sont tes derniers chiffres connus.</div>';
   $('list').innerHTML = h;
 }
@@ -4400,7 +4399,7 @@ function kpPlein() {
     <div class="card" data-key="kpp-photo"><div class="name" style="font-size:19px">Photo pompe + voiture</div>${f.photo ? `<div class="kpPh kpBigPh"><img alt="Photo de la pompe et de la voiture" src="data:image/jpeg;base64,${f.photo}"><button class="mini" data-a="kpNoPhoto">Reprendre</button></div>`
       : `<div class="kpBig2"><button data-a="kpPhoto">${kpSvg('cam')}<span>Caméra</span></button><button data-a="kpGal">${kpSvg('gal')}<span>Galerie</span></button></div><div class="kpSub" style="margin-top:12px">La pompe et la voiture doivent être nettes et bien visibles.</div>`}</div>
     <div class="card" data-key="kpp-l"><div class="name" style="font-size:19px">Détails du plein</div><label for="kp_a">Litres</label><input id="kp_a" class="kpIn" data-k="a" type="text" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(f.a)}" placeholder="35,5"><div class="kpHint" id="kpHint">${kpHint()}</div></div>
-    ${f.err ? `<div class="hLate ko">${f.err}</div>` : ''}<button class="primary kpGo" id="kpSave" data-a="kpSend" ${kpFull() ? '' : 'disabled'}>${f.busy ? 'Envoi…' : 'Enregistrer le plein'}</button>`;
+    ${f.err ? `<div class="hLate ko">${f.err}</div>` : ''}<button class="primary kpGo" id="kpSave" data-a="kpSend" ${kpFull() ? '' : 'disabled'}>${f.busy ? 'Envoi…' : 'Enregistrer le plein'}</button><div class="muted" style="margin-top:10px;font-size:13px;text-align:center">Vérifie bien : tu ne pourras plus le modifier ni le retirer après.</div>`;
 }
 // ---- Fenêtre : démarrer, clôturer. Une fois envoyés, les chiffres ne bougent plus : seul un admin peut les corriger ----
 function kpOpen(t) {
@@ -4433,7 +4432,7 @@ function kpSheet() {
     <button class="primary" style="margin-top:14px" data-a="kpSend" ${f.busy ? 'disabled' : ''}>${f.busy ? 'Envoi…' : f.t === 'debut' ? 'Démarrer' : 'Clôturer'}</button><div class="muted" style="margin-top:10px;font-size:13px;text-align:center">Vérifie bien : tu ne pourras plus modifier après.</div>${f.photo ? '' : '<button class="undoLink" data-a="kpPhoto">Ajouter la photo</button>'}`;
 }
 document.addEventListener('input', e => { if (kpF && e.target.classList && e.target.classList.contains('kpIn')) { kpF[e.target.dataset.k] = e.target.value; if (kpF.err) { kpF.err = ''; document.querySelectorAll('#tipBody .hLate.ko, #list .hLate.ko').forEach(n => n.remove()); } const h = $('kpHint'); if (h) h.innerHTML = kpHint(); const sv = $('kpSave'); if (sv) sv.disabled = !kpFull(); } });
-const KP_ERR = [[/compteur plus bas/, 'Le compteur de fin est plus bas que celui du départ. Si le départ est faux, demande à un admin de le corriger.'], [/trop de km/, 'Plus de 1 000 km en un shift : vérifie les chiffres.'], [/compteur/, 'Note les chiffres de ton compteur.'], [/deja en cours/, 'Un shift est déjà en cours.'], [/litres/, 'Note le nombre de litres, entre 1 et 120.'], [/trop tard/, 'Trop tard pour le retirer : demande à un admin.'], [/photo/, 'La photo n\'a pas pu être envoyée. Reprends-la.']];
+const KP_ERR = [[/compteur plus bas/, 'Le compteur de fin est plus bas que celui du départ. Si le départ est faux, demande à un admin de le corriger.'], [/trop de km/, 'Plus de 1 000 km en un shift : vérifie les chiffres.'], [/compteur/, 'Note les chiffres de ton compteur.'], [/deja en cours/, 'Un shift est déjà en cours.'], [/litres/, 'Note le nombre de litres, entre 1 et 120.'], [/photo/, 'La photo n\'a pas pu être envoyée. Reprends-la.']];
 const kpErrTx = e => e.network ? 'Pas de réseau. Tes chiffres restent ici, réessaie dans un instant.' : (KP_ERR.find(x => x[0].test(e.message)) || [0, 'Ça n\'a pas marché. Réessaie.'])[1];
 async function kpSend() {
   const f = kpF; if (!f || f.busy) return;
@@ -4462,7 +4461,7 @@ function kaRender() {
   const V = kaD.a_valider, ok = V.filter(s => !kaWarn(s).length);
   h += `<h2>À valider (${V.length})</h2><div class="card kpL" data-key="ka-v">${V.map(kaRow).join('') || '<div class="muted" style="padding:12px 0">Rien à valider.</div>'}</div>${ok.length > 1 ? `<button class="primary" style="margin-top:10px" data-a="kaAll">Valider les ${ok.length} sans remarque</button>` : ''}`;
   h += `<h2>Livreurs</h2><div class="card kpL" data-key="ka-l">${kaD.livreurs.map(l => `<button class="kpR" data-a="kaConso" data-v="${esc(l.nom)}"><span><b>${esc(dn(l.nom))}</b><small>${nL(l.conso)} L / 100 km${l.dernier_plein ? ' · plein ' + kpDay(l.dernier_plein) : ''}${+l.attente_km ? ' · ' + nKm(l.attente_km) + ' km à valider' : ''}</small></span><span class="kpV"><b class="${l.dispo < 0 ? 'ko' : ''}">${nL(l.dispo)} L</b></span><span class="go">›</span></button>`).join('')}</div>`;
-  h += `<h2>Pleins</h2><div class="card kpL" data-key="ka-p">${kaD.pleins.slice(0, 30).map(p => `<div class="kpR"><span><b>${esc(dn(p.nom))}</b><small>${kpDay(p.fait_at)} à ${hhmm(p.fait_at)} · ${KP_CAR[p.voiture] === KP_CAR.shop ? 'voiture du shop' : 'sa voiture'}</small></span><span class="kpV"><b>${nL(p.litres)} L</b></span>${p.photo ? `<button class="mini" data-a="kaTicket" data-id="${p.id}">Photo</button>` : ''}</div>`).join('') || '<div class="muted" style="padding:12px 0">Aucun plein depuis 60 jours.</div>'}</div>`;
+  h += `<h2>Pleins</h2><div class="card kpL" data-key="ka-p">${kaD.pleins.slice(0, 30).map(p => `<button class="kpR" data-a="kaTicket" data-id="${p.id}"><span><b>${esc(dn(p.nom))}</b><small>${kpDay(p.fait_at)} à ${hhmm(p.fait_at)} · ${KP_CAR[p.voiture] === KP_CAR.shop ? 'voiture du shop' : 'sa voiture'}</small></span><span class="kpV"><b>${nL(p.litres)} L</b></span><span class="go">›</span></button>`).join('') || '<div class="muted" style="padding:12px 0">Aucun plein depuis 60 jours.</div>'}</div>`;
   h += `<h2>30 derniers jours</h2><div class="card kpL" data-key="ka-r">${kaD.recents.map(kaRow).join('') || '<div class="muted" style="padding:12px 0">Aucun shift traité.</div>'}</div>`;
   $('list').innerHTML = h;
 }
@@ -4491,9 +4490,14 @@ function kaForm(kind, nom) {   // petites fenêtres admin : consommation d'un li
     : '<label for="kaN">Motif, vu par le livreur (facultatif)</label><input id="kaN" maxlength="120" autocomplete="off" placeholder="ex. photo illisible"><button class="primary" style="margin-top:14px" data-a="kaNoOk">Refuser</button>'}`;
   tipRole = null; $('tipModal').classList.remove('hidden', 'closing');
 }
-async function kaTicket(id) {
-  tipRole = null; kaS = null; $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em">Photo du plein</div><div class="kpPh" id="kaTk" style="margin-top:14px">Chargement…</div>`; $('tipModal').classList.remove('hidden', 'closing');
-  let d = null; try { d = await rpc('admin_km_photo', { p_ref: id, p_genre: 'ticket' }); } catch (e) {} const b = $('kaTk'); if (b) b.innerHTML = d && /^[A-Za-z0-9+/=]+$/.test(d) ? `<img alt="Pompe et voiture" src="data:image/jpeg;base64,${d}">` : 'Photo indisponible';
+async function kaTicket(id) {   // fiche d'un plein : photo, et retrait (admin seulement)
+  const p = kaD.pleins.find(y => y.id === id); if (!p) return; tipRole = null; kaS = null;
+  $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${esc(dn(p.nom))} · ${nL(p.litres)} L</div>
+    <div class="muted" style="margin-top:4px">${kpDay(p.fait_at)} à ${hhmm(p.fait_at)} · ${p.voiture === 'shop' ? 'voiture du shop' : 'sa voiture'}</div>
+    <div class="kpPh" id="kaTk" data-id="${id}" style="margin-top:14px">${p.photo ? 'Chargement…' : 'Pas de photo'}</div>
+    <button class="undoLink" style="color:var(--warn)" data-a="kaPlX" data-id="${id}">Retirer ce plein</button>${p.voiture === 'perso' ? `<div class="muted" style="font-size:13px;text-align:center">Ses ${nL(p.litres)} L lui seront rendus.</div>` : ''}`;
+  $('tipModal').classList.remove('hidden', 'closing'); if (!p.photo) return;
+  let d = null; try { d = await rpc('admin_km_photo', { p_ref: id, p_genre: 'ticket' }); } catch (e) {} const b = $('kaTk'); if (b && b.dataset.id === id) b.innerHTML = d && /^[A-Za-z0-9+/=]+$/.test(d) ? `<img alt="Pompe et voiture" src="data:image/jpeg;base64,${d}">` : 'Photo indisponible';
 }
 
 // ================= Écran PC de la desk (option) : liste, carte Google Maps et trajets =================
@@ -5170,8 +5174,6 @@ document.addEventListener('click', async e => {
       case 'kpNoPhoto': if (kpF) { kpF.photo = ''; kpSheet(); } break;
       case 'kpSkip': if (kpF) { kpF.skip = true; kpF.err = ''; kpSheet(); const i = document.querySelector('#tipBody .kpIn'); if (i) i.focus(); } break;
       case 'kpSend': await kpSend(); break;
-      case 'kpDelP': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirmer'; break; }
-        try { kpPutD(await apiRaw('rpc/km_plein_retirer', { method: 'POST', body: { p_id: id, p_nom: me.nom } })); } catch (e) { toast(e.network ? 'Erreur réseau, réessaie' : kpErrTx(e) + ' Réessaie.'); } render(); break;
       case 'kaOpen': kaOpen = true; resetAnimations(); render(); window.scrollTo(0, 0); break;
       case 'kaBack': kaOpen = false; resetAnimations(); render(); window.scrollTo(0, 0); break;
       case 'kaReload': kaD = null; render(); await kaLoad(true); break;
@@ -5189,6 +5191,8 @@ document.addEventListener('click', async e => {
       case 'kaConsoOk': { const c = kpDec($('kaC').value); if (!c || c < 2 || c > 25) { toast('Consommation invalide : entre 2 et 25'); break; }
         try { kaD = await rpc('admin_km_conso', { p_nom: b.dataset.v, p_conso: c }); kpClose(); render(); } catch (e) { toast('Erreur réseau, réessaie'); } break; }
       case 'kaTicket': kaTicket(id); break;
+      case 'kaPlX': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Toucher encore pour confirmer'; break; }
+        try { kaD = await rpc('admin_km_plein_retirer', { p_id: id }); kpClose(); render(); } catch (e) { toast('Erreur réseau, réessaie'); } break;
       case 'histOpen': openHist(id); break;
       case 'histFilt': histFilt = b.dataset.v; render(); histSearch(); break;
       case 'histDays': histDays = +b.dataset.v; loadHistory(); break;
