@@ -687,7 +687,16 @@
   .gpsPrefRow .ic img { width: 30px !important; height: 30px !important; }
   .gpsPrefRow.sel .tx { color: var(--blue); font-weight: 700; }
   .gpsPrefRow.sel .go { color: var(--blue); font-weight: 800; font-size: 18px; }
-  .avatar { width: 64px; height: 64px; border-radius: 22px; background: var(--blue); color: var(--on-blue); display: flex; align-items: center; justify-content: center;
+  .avi { width: var(--s); height: var(--s); flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; background: var(--soft); color: var(--mute); font-size: calc(var(--s) * .38); font-weight: 700; letter-spacing: 0; vertical-align: middle; margin-right: 8px; }
+  .avi img, .meBtn img, .avatar img, .phNow img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+  .meBtn.ph { padding: 0; overflow: hidden; } .tshop b.wph { display: inline-flex; align-items: center; padding: 3px 11px 3px 3px; } .tshop b.wph .avi { background: var(--card); margin-right: 6px; }
+  button.avatar { padding: 0; min-height: 0; border: 0; position: relative; flex: none; cursor: pointer; } .avatar .cam { position: absolute; right: -3px; bottom: -3px; width: 26px; height: 26px; border-radius: 50%; background: var(--card); color: var(--txt); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+  .phNow { width: 168px; height: 168px; margin: 18px auto; } #phBody > .primary { margin: 0; } .phDel { color: var(--warn); }
+  #phStage { width: min(280px, 74vw); aspect-ratio: 1; margin: 16px auto 14px; position: relative; overflow: hidden; border-radius: 20px; background: var(--soft); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  #phStage img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; } #phStage::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 200px rgba(15, 18, 16, .5); pointer-events: none; }
+  #phZ { display: block; width: min(280px, 74vw); margin: 0 auto 16px; padding: 0; accent-color: var(--blue); }
+  @media (min-width: 720px) { #phModal .sheet { max-width: 420px; margin: 0 auto; } }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--blue); color: var(--on-blue); display: flex; align-items: center; justify-content: center;
     font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
   .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--blue-l); color: var(--blue); font-size: 13px; font-weight: 600; margin-top: 6px; }
   .picker { width: 100%; min-height: 54px; justify-content: space-between; padding: 0 16px; background: var(--field);
@@ -809,10 +818,10 @@
   /* ---- Couche « esprit Sushi Shop » ---- */
   h1 { font-weight: 500; letter-spacing: -.01em; }
   #count { margin-top: 7px; }
-  #askBody .askT { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
-  #askBody .askX { margin-top: 6px; color: var(--muted); font-size: 16px; line-height: 1.4; }
-  #askBody .askBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
-  #askBody .askBtns button { min-height: 54px; margin: 0; }
+  :is(#askBody, #phBody) .askT { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
+  :is(#askBody, #phBody) .askX { margin-top: 6px; color: var(--muted); font-size: 16px; line-height: 1.4; }
+  :is(#askBody, #phBody) .askBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  :is(#askBody, #phBody) .askBtns button { min-height: 54px; margin: 0; }
   #askBody .primary.danger { background: var(--warn); color: #fff; }
   #askBody input { margin-top: 14px; font-size: 22px; text-align: center; }
   .swL { animation: swL .22s ease-out; } .swR { animation: swR .22s ease-out; }
@@ -983,6 +992,7 @@
   <input type="file" id="galInput" accept="image/*" multiple>
   <input type="file" id="kpCam" accept="image/*" capture="environment">
   <input type="file" id="kpGal" accept="image/*">
+  <input type="file" id="phFile" accept="image/*">
 
   <div id="list"></div>
 </section>
@@ -1100,6 +1110,11 @@
 <!-- ===== Appeler quelqu'un de l'équipe (feuille en bas de l'écran) ===== -->
 <div class="modal sheetBottom hidden" id="callModal">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Appeler" style="text-align:left" id="callBody"></div>
+</div>
+
+<!-- ===== Photo de profil : choisir, cadrer, retirer ===== -->
+<div class="modal sheetBottom hidden" id="phModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Ma photo" style="text-align:left" id="phBody"></div>
 </div>
 
 <!-- ===== Confirmation aux couleurs de l'app (remplace les fenêtres grises du téléphone) ===== -->
@@ -1492,7 +1507,7 @@ function geoAlert() {   // carte rouge en haut de l'écran desk quand GeoLoc n'e
 }
 function codeRefused() {   // le code d'équipe a été changé (quelqu'un a quitté l'équipe) : cet appareil doit recevoir le nouveau lien
   if (localStorage.getItem(CODE_KEY)) localStorage.setItem(KO_KEY, localStorage.getItem(CODE_KEY));
-  localStorage.removeItem(CODE_KEY);
+  localStorage.removeItem(CODE_KEY); localStorage.removeItem(PH_KEY); phMap = {}; phOk = false; phAt = 0;   // plus dans l'équipe : plus de photos
   if ($('vCode').classList.contains('hidden')) show('vCode');
   banner("Le code d'équipe a changé : ouvre le nouveau lien d'installation (demande-le à la desk ou à Loïc).");
 }
@@ -1510,6 +1525,7 @@ async function refresh() {
       if (localStorage.getItem(CODE_KEY) === codeAt) codeRefused();   // (réponse en retard pour l'ancien code : on garde le nouveau)
       return;
     }
+    loadPhotos();
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
     staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeMoveEnd(); maybeTelAsk();
     offline = false; banner(''); saveCache();
@@ -1557,6 +1573,96 @@ function requestRender() {
   if (openEdits.size || (a && a.matches && a.matches('#list input, #list select, #list textarea'))) { dirty = true; return; }
   render();
 }
+
+// ================= Photo de profil (livreurs et desks) =================
+// Une petite image carrée par nom, dans staff_photos. Relue toutes les 5 min : seules les photos changées sont téléchargées.
+const PH_KEY = 'v2_photos', PH_RE = /^\/9j\/[A-Za-z0-9+/]+={0,2}$/, PH_PX = 240;
+let phMap = {}, phAt = 0, phOk = false, phBusy = false;   // phOk : la base connaît les photos (sinon rien ne s'affiche)
+const phUrls = {};   // nom -> { at, u } : adresse courte de l'image en mémoire
+try { const j = JSON.parse(localStorage.getItem(PH_KEY) || '{}'); Object.keys(j).forEach(n => { if (j[n] && PH_RE.test(j[n].p)) phMap[n] = { p: j[n].p, at: String(j[n].at) }; }); } catch (e) { phMap = {}; }
+const phSave = () => { try { localStorage.setItem(PH_KEY, JSON.stringify(phMap)); } catch (e) { /* mémoire pleine : retéléchargées au prochain démarrage */ } };
+function phSrc(n) {
+  const x = Object.prototype.hasOwnProperty.call(phMap, n) ? phMap[n] : null; if (!x) return '';
+  if (!phUrls[n] || phUrls[n].at !== x.at) {
+    if (phUrls[n]) { const vieux = phUrls[n].u; setTimeout(() => URL.revokeObjectURL(vieux), 5000); }
+    const b = atob(x.p), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    phUrls[n] = { at: x.at, u: URL.createObjectURL(new Blob([a], { type: 'image/jpeg' })) };
+  }
+  return phUrls[n].u;
+}
+const phIn = n => { const u = phSrc(n); return u ? `<img src="${u}" alt="" decoding="sync">` : esc(initials(n)); };
+// Bulle à côté d'un prénom : seulement si au moins une personne de la liste a une photo (les autres ont alors leurs initiales)
+const phAny = noms => noms.some(n => !!phSrc(n));
+const avi = (n, noms, px = 28) => phAny(noms) ? `<span class="avi${phSrc(n) ? ' ph' : ''}" style="--s:${px}px" aria-hidden="true">${phIn(n)}</span>` : '';
+async function loadPhotos(force) {
+  if (!me || phBusy || (!force && Date.now() - phAt < 300000)) return;
+  phBusy = true; phAt = Date.now();
+  try {
+    const L = await apiRaw('staff_photos?select=nom,maj_at'); if (!Array.isArray(L)) return;
+    let neuf = !phOk; phOk = true;
+    Object.keys(phMap).forEach(n => { if (!L.some(x => x.nom === n)) { delete phMap[n]; neuf = true; } });
+    const vus = L.filter(x => !phMap[x.nom] || phMap[x.nom].at !== String(x.maj_at)).map(x => x.nom);
+    for (let i = 0; i < vus.length; i += 15) {
+      const R = await apiRaw('staff_photos?select=nom,photo,maj_at&nom=in.(' + encodeURIComponent(vus.slice(i, i + 15).map(n => '"' + n + '"').join(',')) + ')');
+      (R || []).forEach(x => { if (PH_RE.test(x.photo)) { phMap[x.nom] = { p: x.photo, at: String(x.maj_at) }; neuf = true; } });
+    }
+    if (neuf) { phSave(); requestRender(); }
+  } catch (e) { /* hors ligne, ou base sans photos : on garde ce qu'on a */ }
+  finally { phBusy = false; }
+}
+async function phSend(nom, p) {   // p vide = retirer
+  const t = await apiRaw('rpc/photo_set', { method: 'POST', body: { p_nom: nom, p_photo: p || null } });
+  if (p) phMap[nom] = { p, at: String(t) }; else delete phMap[nom];
+  phSave(); render();
+}
+let phC = null;   // recadrage en cours : { img, w, h, z, x, y }
+function phClose() { phC = null; const m = $('phModal'); if (m.classList.contains('hidden')) return; m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180); }
+function phShow(html) { $('phBody').innerHTML = html; $('phModal').classList.remove('hidden', 'closing'); }
+function phOpen() {   // bulle du profil : pas de photo -> on choisit tout de suite ; sinon changer ou retirer
+  if (!phSrc(me.nom)) return $('phFile').click();
+  phShow(`<div class="askT">Ma photo</div><div class="phNow"><img src="${phSrc(me.nom)}" alt="Ma photo"></div>
+    <button class="primary" id="phChange">Changer de photo</button><div class="askBtns"><button class="ghost" id="phNo">Fermer</button><button class="ghost phDel" id="phDel">Retirer</button></div>`);
+  $('phNo').onclick = phClose; $('phChange').onclick = () => $('phFile').click();
+  $('phDel').onclick = async e => { e.target.disabled = true; try { await phSend(me.nom, null); phClose(); toast('Photo retirée'); } catch (x) { e.target.disabled = false; toast('Erreur réseau, réessaie'); } };
+}
+function phPlace() {   // garde l'image dans le cadre, sans bord vide
+  const c = phC, S = $('phStage').clientWidth, k = S / Math.min(c.w, c.h) * c.z, W = c.w * k, H = c.h * k;
+  c.x = Math.min(0, Math.max(S - W, c.x)); c.y = Math.min(0, Math.max(S - H, c.y)); c.k = k;
+  c.img.style.width = W + 'px'; c.img.style.height = H + 'px'; c.img.style.transform = `translate(${c.x}px, ${c.y}px)`;
+}
+function phZoom(z) { const c = phC, S = $('phStage').clientWidth, k0 = c.k, mx = (S / 2 - c.x) / k0, my = (S / 2 - c.y) / k0; c.z = Math.min(4, Math.max(1, z)); const k = S / Math.min(c.w, c.h) * c.z; c.x = S / 2 - mx * k; c.y = S / 2 - my * k; phPlace(); $('phZ').value = c.z; }
+function phCrop(file) {
+  const u = URL.createObjectURL(file), img = new Image();
+  img.onerror = () => { URL.revokeObjectURL(u); toast('Cette photo ne se lit pas, essaie avec une autre'); };
+  img.onload = () => {
+    phShow(`<div class="askT">Cadre ta photo</div><div class="askX">Glisse pour déplacer, zoome avec la barre.</div>
+      <div id="phStage"></div><input type="range" id="phZ" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
+      <div class="askBtns"><button class="ghost" id="phNo">Annuler</button><button class="primary" id="phOkB">Enregistrer</button></div>`);
+    const st = $('phStage'), P = new Map(); img.alt = ''; img.draggable = false; st.appendChild(img);
+    phC = { img, w: img.naturalWidth, h: img.naturalHeight, z: 1, x: 0, y: 0 };
+    { const S = st.clientWidth, k = S / Math.min(phC.w, phC.h); phC.x = (S - phC.w * k) / 2; phC.y = (S - phC.h * k) / 2; } phPlace();
+    let d0 = 0, z0 = 1; const ecart = () => { const [a, b] = [...P.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    st.onpointerdown = e => { e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (x) {} P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 2) { d0 = ecart(); z0 = phC.z; } };
+    st.onpointermove = e => { const a = P.get(e.pointerId); if (!a || !phC) return; const dx = e.clientX - a.x, dy = e.clientY - a.y; a.x = e.clientX; a.y = e.clientY;
+      if (P.size === 2 && d0) phZoom(z0 * ecart() / d0); else if (P.size === 1) { phC.x += dx; phC.y += dy; phPlace(); } };
+    st.onpointerup = st.onpointercancel = e => { P.delete(e.pointerId); d0 = 0; };
+    st.onwheel = e => { e.preventDefault(); phZoom(phC.z * (e.deltaY < 0 ? 1.08 : .93)); };
+    $('phZ').oninput = e => phZoom(+e.target.value); $('phNo').onclick = phClose;
+    $('phOkB').onclick = async e => {
+      const b = e.target, c = phC, S = st.clientWidth; b.disabled = true; b.textContent = 'Enregistrement…';
+      try {   // redessinée en petit : la position GPS et les autres infos de la photo d'origine disparaissent
+        const cv = document.createElement('canvas'); cv.width = cv.height = PH_PX; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, PH_PX, PH_PX); g.imageSmoothingQuality = 'high';
+        g.drawImage(img, -c.x / c.k, -c.y / c.k, S / c.k, S / c.k, 0, 0, PH_PX, PH_PX);
+        let q = .84, p = ''; do { p = cv.toDataURL('image/jpeg', q).split(',')[1]; q -= .12; } while (p.length > 58000 && q > .2);
+        await phSend(me.nom, p); URL.revokeObjectURL(u); phClose(); toast('Photo enregistrée');
+      } catch (x) { b.disabled = false; b.textContent = 'Enregistrer'; toast('Pas enregistrée : vérifie le réseau et réessaie'); }
+    };
+  };
+  img.src = u;
+}
+$('phFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && me && me.role !== 'admin') phCrop(f); };
+$('phModal').onclick = e => { if (e.target === $('phModal') && !phC) phClose(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') phClose(); });
 
 // ================= Lecture des tickets (n8n) =================
 function compress(file, max = 1600, q = 0.8) {
@@ -2675,7 +2781,7 @@ function tourCards(order) {
           <button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button>
           <button class="mini arrow trash" data-a="delTour" data-id="${r.id}" aria-label="Supprimer cette commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>` : ''}
       </div>`).join('') + movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur${t.tour !== cur ? ' · suivantes' : ''} (${plural(t.n, 'commande')})</button>`).join('');
-    return `<div class="card tcCard"><div class="tcHead"><span class="name">${esc(dn(n))}</span>${when}${left0 > 0 ? `<small class="tcMin">${left0} min</small>` : ''}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div>
+    return `<div class="card tcCard"><div class="tcHead">${avi(n, names, 34)}<span class="name">${esc(dn(n))}</span>${when}${left0 > 0 ? `<small class="tcMin">${left0} min</small>` : ''}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div>
       ${come ? `<div class="tback" style="margin-top:4px">Arrive au shop${minsLeft(rec.vient_eta) > 0 ? ' dans ' + minsLeft(rec.vient_eta) + ' min' : ' d\'un instant à l\'autre'}</div>` : ''}${prog}${lines}</div>`;
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
 }
@@ -2759,7 +2865,8 @@ function adminRow(x) {
       <div class="chips"><button data-a="aeRole" data-v="livreur" class="${x.role === 'livreur' ? 'on' : ''}">Livreur</button>
         <button data-a="aeRole" data-v="desk" class="${x.role === 'desk' ? 'on' : ''}">Desk</button></div>
       <div class="small" style="grid-template-columns:1fr 1fr"><button data-a="aeCancel">Annuler</button>
-        <button class="ok" data-a="aeSave" data-k="${esc(key)}">Enregistrer</button></div></div>`;
+        <button class="ok" data-a="aeSave" data-k="${esc(key)}">Enregistrer</button></div>
+      ${phSrc(x.nom) ? `<button class="ghost" style="width:100%;margin-top:8px;color:var(--warn)" data-a="phAdm" data-nom="${esc(x.nom)}">Retirer sa photo</button>` : ''}</div>`;
   return `<div class="line"><div class="who" style="font-size:17px">${esc(x.nom)}</div>
     <button class="mini" data-a="aeOpen" data-k="${esc(key)}">Modifier</button>
     <button class="mini" style="color:var(--warn)" data-a="aeDel" data-k="${esc(key)}">Supprimer</button></div>`;
@@ -3262,7 +3369,7 @@ function renderAdminStaff() {
   const both = new Set(L.map(x => x.nom).filter(n => D.some(y => y.nom === n)));
   // prénom seul (initiale du nom si deux prénoms identiques) ; « aussi desk / livreur » seulement si c'est le cas
   const row = x => adminRow(x).replace('<div class="who" style="font-size:17px">' + esc(x.nom) + '</div>',
-    `<div class="who" style="font-size:17px">${esc(dn(x.nom))} ${staffStatus(x)}${both.has(x.nom) ? `<small class="muted" style="display:block;font-size:13px">aussi ${x.role === 'livreur' ? 'desk' : 'livreur'}</small>` : ''}</div>`);
+    `<div class="who" style="font-size:17px">${avi(x.nom, staff.map(y => y.nom), 32)}${esc(dn(x.nom))} ${staffStatus(x)}${both.has(x.nom) ? `<small class="muted" style="display:block;font-size:13px">aussi ${x.role === 'livreur' ? 'desk' : 'livreur'}</small>` : ''}</div>`);
   $('list').innerHTML = `
     <h2>Livreurs (${L.length})</h2><div class="card adm">${L.map(row).join('') || '<div class="muted">Aucun livreur.</div>'}</div>
     <h2>Desks (${D.length})</h2><div class="card adm">${D.map(row).join('') || '<div class="muted">Aucune desk.</div>'}</div>
@@ -3514,7 +3621,7 @@ function closeFb() {
 }
 const capName = v => v.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 const rpc = (fn, args) => api('rpc/' + fn, { method: 'POST', body: Object.assign({ p_code: localStorage.getItem(ADMIN_KEY) || '' }, args) });
-async function reloadStaff() { staff = await api(STAFF_Q); }
+async function reloadStaff() { staff = await api(STAFF_Q); loadPhotos(true); }
 
 // ================= Stats (journal anonyme, sans données client) =================
 let statsData = [], statsPeriod = 'soir', statsAt = 0, statsLoaded = false;
@@ -3708,7 +3815,7 @@ function updateTabbar() {
   document.querySelector('[data-tab=profile]').classList.add('hidden');
   const mb = $('meBtn'), onP = tab === 'profile';
   mb.classList.toggle('on', onP); mb.setAttribute('aria-label', onP ? 'Fermer le profil' : 'Profil');
-  mb.innerHTML = onP ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' : esc(initials(me.nom));
+  { const ph = !onP && me.role !== 'admin' && !!phSrc(me.nom), hb = onP ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' : ph ? phIn(me.nom) : esc(initials(me.nom)); mb.classList.toggle('ph', ph); if (mb._h !== hb) { mb.innerHTML = hb; mb._h = hb; } }
   { const cb = $('callBtn'); cb.classList.toggle('hidden', me.role !== 'livreur'); if (!cb.innerHTML) cb.innerHTML = I_PHONE; }
   { const pb = $('planBtn'), onH = tab === 'horaire';
     pb.classList.toggle('on', onH); pb.setAttribute('aria-label', onH ? 'Fermer l\'horaire' : 'Horaire de l\'équipe');
@@ -4109,7 +4216,7 @@ const agoLabel = t => { const m = Math.round((Date.now() - Date.parse(t)) / 6000
 // « ~ » dessiné (centré quelle que soit la police)
 const TILDE = '<svg class="tilde" viewBox="0 0 12 6" aria-label="environ"><path d="M1 4.2C2.4 1.4 4.2 1.2 6 3s3.6 1.6 5-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 // « Au shop » : appui long sur un prénom -> le retirer du service (il s'est connecté mais ne travaille pas aujourd'hui)
-const shopChips = noms => `<div class="tshop" data-key="team-shop"><span>Au shop</span>${noms.map(n => `<b class="shopChip" data-a="callDrv" data-nom="${esc(n)}">${esc(dn(n))}${telOf(n) ? TEL_DOT : ''}</b>`).join('')}</div>`;
+const shopChips = noms => `<div class="tshop" data-key="team-shop"><span>Au shop</span>${noms.map(n => `<b class="shopChip${phAny(noms) ? ' wph' : ''}" data-a="callDrv" data-nom="${esc(n)}">${avi(n, noms, 26)}${esc(dn(n))}${telOf(n) ? TEL_DOT : ''}</b>`).join('')}</div>`;
 // « Arrivent » : livreurs de l'horaire qui commencent plus tard dans ce service
 // (ceux qui ont touché « Je viens au shop » sont, eux, dans la liste des livreurs avec leur heure d'arrivée : voir teamSummary)
 const soonChips = (skip = []) => {
@@ -4142,7 +4249,7 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
       : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
     const dots = d.coming ? '<span class="tback">arrive au shop</span>' : d.returning ? '<span class="tback">temps de retour</span>'
       : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
-    return `<div class="trow tap" data-a="callDrv" data-nom="${esc(d.n)}"><span class="tname">${esc(dn(d.n))}${telOf(d.n) ? TEL_DOT : ''}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
+    return `<div class="trow tap" data-a="callDrv" data-nom="${esc(d.n)}"><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? TEL_DOT : ''}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
   }).join('') + `</div>`;
   else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
   if (atShop.length) h += shopChips(atShopNoms);
@@ -4225,7 +4332,7 @@ function renderProfile() {
   const other = me.role === 'livreur' ? 'desk' : me.role === 'desk' ? 'livreur' : null;
   const canSwap = other && staff.some(x => x.nom === me.nom && x.role === other);   // même nom dans les 2 rôles : bascule en 1 appui
   let h = `<div class="card" data-key="prof-id" style="display:flex;gap:14px;align-items:center">
-    <div class="avatar">${esc(initials)}</div>
+    ${me.role !== 'admin' && phOk ? `<button class="avatar" data-a="phOpen" aria-label="${phSrc(me.nom) ? 'Changer ma photo' : 'Ajouter ma photo'}">${phSrc(me.nom) ? phIn(me.nom) : esc(initials)}<span class="cam"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>` : `<div class="avatar">${esc(initials)}</div>`}
     <div><div class="name" style="font-size:20px">${esc(me.role === 'admin' ? 'Administrateur' : me.nom)}</div><span class="pill">${roleLabel(me.role)}</span></div></div>`;
   h += `<div class="card" data-key="prof-rows" style="padding-top:4px;padding-bottom:4px">`;
   if (me.role !== 'admin') { const t = telOf(me.nom);
@@ -5429,6 +5536,8 @@ document.addEventListener('click', async e => {
         catch (e) { toast('Erreur réseau, réessaie'); }
         break;
       }
+      case 'phOpen': phOpen(); break;
+      case 'phAdm': if (await ask('Retirer la photo de ' + dn(b.dataset.nom) + ' ?', 'Cette personne pourra en remettre une depuis son profil.', 'Retirer', { danger: true })) try { await phSend(b.dataset.nom, null); toast('Photo retirée'); } catch (e) { toast('Erreur réseau, réessaie'); } break;
       case 'myTel': {
         const cur = telOf(me.nom), v = await ask('Mon numéro de GSM', 'Visible seulement par l\'équipe, pour que la desk ou un livreur puisse t\'appeler pendant le service. Laisse vide pour le retirer.', 'Enregistrer', { input: '0470 12 34 56', tel: true, value: fmtTel(cur) });
         if (v === null) break;
