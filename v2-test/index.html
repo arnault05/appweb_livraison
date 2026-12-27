@@ -870,16 +870,20 @@
   .pcWrap { position: relative; flex: 1; min-height: 0; display: flex; container-type: inline-size; }
   .pcList { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--card); }
   .pcRows { flex: 1; overflow-y: auto; min-height: 0; padding-bottom: 14px; }
-  /* liste vide : une petite voiture descend la route (que des transform : léger pour le vieux PC du shop) */
+  /* liste vide : petit paysage dessiné une fois, et une voiture qui descend la route */
+  .pcRows:has(.pcVide) { padding: 0; overflow: hidden; }
   .pcVide { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
-  .pcRue { flex: 1; min-height: 0; position: relative; overflow: hidden; pointer-events: none; }
-  .pcRue::before, .pcRue::after { content: ''; position: absolute; left: 0; right: 0; height: 56px; z-index: 2; } .pcRue::before { top: 0; background: linear-gradient(var(--card), transparent); } .pcRue::after { bottom: 0; background: linear-gradient(transparent, var(--card)); }
-  .pcVoie { position: absolute; top: -12%; height: 124%; left: 50%; width: 100px; margin-left: -50px; } .pcVoie > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .pcVoie > svg path { fill: none; vector-effect: non-scaling-stroke; stroke: var(--soft); stroke-width: 38px; } .pcVoie > svg path + path { stroke: var(--mute); stroke-width: 2px; stroke-dasharray: 9 13; opacity: .4; }
-  .pcY, .pcX { position: absolute; inset: 0; } .pcY { animation: pcY 16s linear infinite; } .pcX { animation: pcX 4s cubic-bezier(.37, 0, .63, 1) -2s infinite alternate; }
-  .pcCar { position: absolute; left: 50%; top: 0; width: 26px; height: 48px; margin: -24px 0 0 -13px; animation: pcTurn 4s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
-  @keyframes pcY { from { transform: translateY(0); } to { transform: translateY(100%); } } @keyframes pcX { from { transform: translateX(-30px); } to { transform: translateX(30px); } } @keyframes pcTurn { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
-  @media (prefers-reduced-motion: reduce) { .pcY, .pcX, .pcCar { animation: none; } .pcY { transform: translateY(50%); } .pcCar { transform: rotate(-20deg); } }
+  .pcRue { flex: 1; min-height: 0; position: relative; overflow: hidden; pointer-events: none; background: #e4ebd6; }
+  .pcRue::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 34px; z-index: 2; background: linear-gradient(var(--card), transparent); }
+  .pcPay { position: absolute; top: 0; left: 50%; } .pcPay > svg:first-child { display: block; }
+  .pcCar { position: absolute; left: 50%; top: 0; width: 26px; height: 48px; margin: -24px 0 0 -13px; transform: translateY(-60px); overflow: visible; will-change: transform; }
+  .pcPay .r1, .pcPay .r2, .pcPay .r3 { fill: none; stroke: #cdd6ba; stroke-width: 44px; } .pcPay .r2 { stroke: #c9c8c0; stroke-width: 37px; } .pcPay .r3 { stroke: #fff; stroke-width: 2px; stroke-dasharray: 10 13; opacity: .85; }
+  .pcPay .om { fill: rgba(40, 55, 35, .16); } .pcPay .lu { fill: rgba(255, 255, 255, .22); } .pcPay .a1 { fill: #7fa46a; } .pcPay .a2 { fill: #96b57a; } .pcPay .a3 { fill: #6c9360; } .pcPay .s1 { fill: #4f7a56; } .pcPay .s2 { fill: #64906a; }
+  .pcPay .t1 { fill: #c67a5c; } .pcPay .t2 { fill: #8d8f93; } .pcPay .f { filter: brightness(.86); } .pcPay .ch { fill: #f1ece0; } .pcPay .ri { fill: #d6d3b4; } .pcPay .ea { fill: #9cc7d6; } .pcPay .va { fill: none; stroke: #fff; stroke-width: 1.4; opacity: .7; stroke-linecap: round; }
+  .pcPay .f1 { fill: #e2736b; } .pcPay .f2 { fill: #f2c14e; } .pcPay .f3 { fill: #fff; } .pcPay .he { fill: none; stroke: #a9bf8c; stroke-width: 1.5; stroke-linecap: round; } .pcPay .ro { fill: #b4b3aa; }
+  .pcCar .ca { fill: var(--car, #1b1d1b); stroke: rgba(0, 0, 0, .22); stroke-width: .8; } .pcCar .pn { fill: #1c1c1c; } .pcCar .vi { fill: #2b343b; } .pcCar .lo { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 1.2; } .pcCar.noire .vi { fill: #d8d3c4; }
+  :root[data-theme="dark"] .pcRue { background: #1f2a20; } :root[data-theme="dark"] .pcPay > svg:first-child { filter: brightness(.55); } :root[data-theme="dark"] .pcCar .ca { stroke: rgba(255, 255, 255, .45); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme]) .pcRue { background: #1f2a20; } :root:not([data-theme]) .pcPay > svg:first-child { filter: brightness(.55); } :root:not([data-theme]) .pcCar .ca { stroke: rgba(255, 255, 255, .45); } }
   .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
   .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
   .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .go { background: var(--blue); color: var(--on-blue); padding: 0 16px; }
@@ -4779,10 +4783,51 @@ function pcBandSet(h) {   // vide : le contenu reste affiché le temps que le ba
   pcBandSize();
 }
 new ResizeObserver(pcBandSize).observe($('pcRoute'));
-const PC_RUE = `<div class="pcRue" aria-hidden="true"><div class="pcVoie"><svg viewBox="0 0 100 1000" preserveAspectRatio="none"><path d="M50.0 0 L57.8 21 L65.0 42 L71.2 62 L76.0 83 L79.0 104 L80.0 125 L79.0 146 L76.0 167 L71.2 188 L65.0 208 L57.8 229 L50.0 250 L42.2 271 L35.0 292 L28.8 312 L24.0 333 L21.0 354 L20.0 375 L21.0 396 L24.0 417 L28.8 438 L35.0 458 L42.2 479 L50.0 500 L57.8 521 L65.0 542 L71.2 562 L76.0 583 L79.0 604 L80.0 625 L79.0 646 L76.0 667 L71.2 688 L65.0 708 L57.8 729 L50.0 750 L42.2 771 L35.0 792 L28.8 812 L24.0 833 L21.0 854 L20.0 875 L21.0 896 L24.0 917 L28.8 938 L35.0 958 L42.2 979 L50.0 1000"/><path d="M50.0 0 L57.8 21 L65.0 42 L71.2 62 L76.0 83 L79.0 104 L80.0 125 L79.0 146 L76.0 167 L71.2 188 L65.0 208 L57.8 229 L50.0 250 L42.2 271 L35.0 292 L28.8 312 L24.0 333 L21.0 354 L20.0 375 L21.0 396 L24.0 417 L28.8 438 L35.0 458 L42.2 479 L50.0 500 L57.8 521 L65.0 542 L71.2 562 L76.0 583 L79.0 604 L80.0 625 L79.0 646 L76.0 667 L71.2 688 L65.0 708 L57.8 729 L50.0 750 L42.2 771 L35.0 792 L28.8 812 L24.0 833 L21.0 854 L20.0 875 L21.0 896 L24.0 917 L28.8 938 L35.0 958 L42.2 979 L50.0 1000"/></svg>
-  <div class="pcY"><div class="pcX"><svg class="pcCar" viewBox="0 0 26 48"><g fill="var(--txt)"><rect x="0" y="9" width="4" height="9" rx="1.5"/><rect x="22" y="9" width="4" height="9" rx="1.5"/><rect x="0" y="32" width="4" height="9" rx="1.5"/><rect x="22" y="32" width="4" height="9" rx="1.5"/><rect x="2" y="1" width="22" height="46" rx="7"/></g>
-    <g fill="var(--card)"><path d="M5.5 33.5Q13 37.5 20.5 33.5L19 28H7Z"/><path d="M6 9.5Q13 7 20 9.5L19 13.5H7Z"/></g><circle cx="13" cy="20.5" r="4" fill="none" stroke="var(--card)" stroke-width="1.3"/>
-    <g fill="#f7e9b0"><rect x="4.5" y="44" width="5" height="2.4" rx="1.2"/><rect x="16.5" y="44" width="5" height="2.4" rx="1.2"/></g><g fill="#c0453a"><rect x="4.5" y="1.6" width="4.5" height="2" rx="1"/><rect x="17" y="1.6" width="4.5" height="2" rx="1"/></g></svg></div></div></div></div>`;
+// ---- Liste vide : une petite voiture descend une route de campagne ----
+// Le paysage est un seul dessin fixe ; seule la voiture bouge (transform uniquement) : léger pour le vieux PC du shop.
+let pcSc = null;   // paysage gardé tant que la liste reste vide ; un nouveau à chaque fois qu'elle se vide
+const pcRouteX = (y, H) => 30 * Math.sin(4 * Math.PI * (y / H + .06));   // écart de la route par rapport au milieu
+function pcScene() {
+  const box = $('pcRows'), W = Math.ceil(box.clientWidth / 40) * 40 + 40, H = Math.ceil(box.clientHeight / 40) * 40, key = W + 'x' + H;
+  if (H < 200) return '';
+  if (pcSc && pcSc.key === key) return pcSc.html;
+  const R = Math.random, rnd = (a, b) => a + R() * (b - a), n = v => v.toFixed(1), pris = [], X = x => n(W / 2 + x);
+  const libre = (x, y, r) => { for (let k = -5; k <= 5; k++) { const yy = y + k * 9; if (Math.hypot(x - pcRouteX(yy, H), y - yy) < r + 23) return false; } return pris.every(p => Math.hypot(x - p[0], y - p[1]) > r + p[2] + 2); };
+  const pose = (nb, r0, r1, dessin, bord) => { let h = '', ok = 0; for (let i = 0; i < nb * 14 && ok < nb; i++) { const r = rnd(r0, r1), m = bord ? r + 24 : 0, x = rnd(-W / 2 + m, W / 2 - m), y = rnd(bord ? r + 14 : 0, H - (bord ? r + 14 : 0)); if (!libre(x, y, r)) continue; pris.push([x, y, r]); h += dessin(x, y, r); ok++; } return h; };
+  const rond = (x, y, r, c, o) => `<circle cx="${X(x)}" cy="${n(y)}" r="${n(r)}" class="${c}"${o ? ` opacity="${o}"` : ''}/>`, S = H * W / 1e5;   // S : nombre d'éléments selon la place
+  const maison = (x, y, r) => { const l = r * 1.5, p = r * 1.05, t = R() < .5 ? 't1' : 't2'; return `<g transform="translate(${X(x)} ${n(y)}) rotate(${n(rnd(-14, 14))})"><rect x="${n(-l / 2 + 3)}" y="${n(-p / 2 + 4)}" width="${n(l)}" height="${n(p)}" rx="2" class="om"/><rect x="${n(-l / 2)}" y="${n(-p / 2)}" width="${n(l)}" height="${n(p / 2)}" class="${t}"/><rect x="${n(-l / 2)}" y="0" width="${n(l)}" height="${n(p / 2)}" class="${t} f"/><rect x="${n(l * .2)}" y="${n(-p * .34)}" width="5" height="5" class="ch"/></g>`; };
+  const mare = (x, y, r) => `<g transform="translate(${X(x)} ${n(y)}) rotate(${n(rnd(-25, 25))})"><ellipse rx="${n(r)}" ry="${n(r * .66)}" class="ri"/><ellipse rx="${n(r - 3.5)}" ry="${n(r * .66 - 3.5)}" class="ea"/><path d="M${n(-r * .5)} ${n(-r * .1)}q${n(r * .18)} -3 ${n(r * .36)} 0M${n(r * .05)} ${n(r * .2)}q${n(r * .18)} -3 ${n(r * .36)} 0" class="va"/></g>`;
+  const arbre = (x, y, r) => { const c = 'a' + (1 + Math.floor(R() * 3)); let h = rond(x + 3, y + 4, r, 'om'); for (let i = 0, d = rnd(0, 6); i < 6; i++, d += Math.PI / 3) h += rond(x + Math.cos(d) * r * .52, y + Math.sin(d) * r * .52, r * .48, c); return h + rond(x, y, r * .62, c) + rond(x - r * .24, y - r * .28, r * .34, 'lu'); };
+  const sapin = (x, y, r) => { const et = (q, d) => 'M' + Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8 + d, u = i % 2 ? q * .68 : q; return X(x + Math.cos(a) * u) + ' ' + n(y + Math.sin(a) * u); }).join('L') + 'Z', d = rnd(0, 1); return rond(x + 3, y + 4, r * .85, 'om') + `<path d="${et(r, d)}" class="s1"/><path d="${et(r * .62, d + .2)}" class="s2"/>` + rond(x, y, r * .16, 'lu'); };
+  const buisson = (x, y, r) => rond(x + 1.5, y + 2, r, 'om') + rond(x - r * .4, y, r * .65, 'a3') + rond(x + r * .4, y + r * .1, r * .65, 'a3') + rond(x, y - r * .3, r * .6, 'a2');
+  const fleurs = (x, y, r) => { const c = 'f' + (1 + Math.floor(R() * 3)); let h = ''; for (let i = 0; i < 4; i++) h += rond(x + rnd(-r, r), y + rnd(-r, r), 1.7, c); return h; };
+  const herbe = (x, y) => `<path d="M${X(x - 3)} ${n(y)}l-1.5 -5M${X(x)} ${n(y)}v-6M${X(x + 3)} ${n(y)}l1.5 -5" class="he"/>`;
+  const rocher = (x, y, r) => `<ellipse cx="${X(x)}" cy="${n(y)}" rx="${n(r)}" ry="${n(r * .75)}" class="ro"/><ellipse cx="${X(x - r * .2)}" cy="${n(y - r * .2)}" rx="${n(r * .5)}" ry="${n(r * .3)}" class="lu"/>`;
+  let deco = pose(Math.max(2, Math.round(S * 1.1)), 19, 24, maison, true) + pose(S > 1.6 ? 1 : 0, 24, 31, mare, true) + pose(Math.round(S * 7), 11, 18, (x, y, r) => R() < .35 ? sapin(x, y, r) : arbre(x, y, r)) + pose(Math.round(S * 7), 5, 8, buisson) + pose(Math.round(S * 2), 3, 5, rocher) + pose(Math.round(S * 7), 4, 6, fleurs) + pose(Math.round(S * 9), 4, 4, herbe);
+  let d = ''; for (let y = -40; y <= H + 40; y += 10) d += (d ? 'L' : 'M') + X(pcRouteX(y, H)) + ' ' + y;
+  const html = `<div class="pcRue" aria-hidden="true"><div class="pcPay" style="width:${W}px;height:${H}px;margin-left:${-W / 2}px" data-h="${H}"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${`<path d="${d}" class="r1"/><path d="${d}" class="r2"/><path d="${d}" class="r3"/>`}${deco}</svg>
+    <svg class="pcCar" viewBox="0 0 26 48"><rect x="4" y="4" width="22" height="45" rx="7" class="om"/><g class="pn"><rect x="0" y="9" width="4" height="9" rx="1.5"/><rect x="22" y="9" width="4" height="9" rx="1.5"/><rect x="0" y="32" width="4" height="9" rx="1.5"/><rect x="22" y="32" width="4" height="9" rx="1.5"/></g><rect x="2" y="1" width="22" height="46" rx="7" class="ca"/>
+    <g class="vi"><path d="M5.5 33.5Q13 37.5 20.5 33.5L19 28H7Z"/><path d="M6 9.5Q13 7 20 9.5L19 13.5H7Z"/><path d="M4 15.5L5.7 16V26L4 28.5ZM22 15.5L20.3 16V26L22 28.5Z"/></g><circle cx="13" cy="20.5" r="3.6" class="lo"/>
+    <g fill="#fbeeb4"><rect x="4.5" y="44" width="5" height="2.4" rx="1.2"/><rect x="16.5" y="44" width="5" height="2.4" rx="1.2"/></g><g fill="#d6382c"><rect x="4.5" y="1.6" width="4.5" height="2" rx="1"/><rect x="17" y="1.6" width="4.5" height="2" rx="1"/></g></svg></div></div>`;
+  pcSc = { key, html }; return html;
+}
+const PC_COUL = ['#1b1d1b', '#c2413a', '#3f6fae', '#e0a52e', '#4c7a55', '#f4f1e8', '#d9713c', '#7b5ea7'];   // la noire du shop passe en premier, puis revient une fois sur trois
+function pcRoule() {   // une descente : vitesse qui varie en route, puis une autre voiture
+  const v = document.querySelector('.pcCar'); if (!v || v._on) return;
+  const H = +v.parentNode.dataset.h, pose = y => { const p = (pcRouteX(y + 1, H) - pcRouteX(y - 1, H)) / 2; return `translate(${pcRouteX(y, H).toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(-Math.atan(p) * 57.3).toFixed(1)}deg)`; };
+  v._on = true; let nb = 0, avant = 0;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !v.animate) { v.style.transform = pose(H * .45); return; }
+  const go = () => {
+    if (!v.isConnected) return;
+    let c = 0; if (nb && Math.random() > .33) do c = 1 + Math.floor(Math.random() * (PC_COUL.length - 1)); while (c === avant);
+    avant = c; nb++; v.style.setProperty('--car', PC_COUL[c]); v.classList.toggle('noire', !c);
+    // vitesses en px/s à 7 endroits du parcours, reliées en douceur : tantôt lent, tantôt rapide
+    let rap = Math.random() < .5; const vit = Array.from({ length: 7 }, () => { rap = !rap; return rap ? 120 + Math.random() * 110 : 28 + Math.random() * 32; }), N = 70, pts = []; let t = 0;
+    for (let i = 0; i <= N; i++) { const q = i / N * 6, k = Math.min(5, Math.floor(q)), f = (1 - Math.cos((q - k) * Math.PI)) / 2, y = -40 + (H + 80) * i / N; if (i) t += (H + 80) / N / (vit[k] + (vit[k + 1] - vit[k]) * f); pts.push([t, y]); }
+    v.animate(pts.map(p => ({ offset: Math.min(1, p[0] / t), transform: pose(p[1]) })), { duration: t * 1000, fill: 'both' }).onfinish = e => { setTimeout(() => { e.target.cancel(); go(); }, 300 + Math.random() * 1500); };
+  };
+  go();
+}
 function pcRender() {
   if (me && me.role === 'desk' && pcWide.matches) loadAppSettings();
   const on = pcOn(); document.body.classList.toggle('pc', on);
@@ -4799,7 +4844,8 @@ function pcRender() {
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
       <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span></button>`; };
-  put('pcRows', free.map(row).join('') || `<div class="pcVide"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div>${PC_RUE}</div>`);
+  put('pcRows', free.map(row).join('') || `<div class="pcVide"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div>${pcScene()}</div>`);
+  if (free.length) pcSc = null; else pcRoule();
   put('pcLeg', [['r', '- de 10 min'], ['o', '10 à 20'], ['g', '+ de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
   put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>${[['pcOut', 'Dézoomer', 'M5 12h14'], ['pcIn', 'Zoomer', 'M5 12h14M12 5v14']].map(([a, t, d]) => `<button class="pcZ" data-a="${a}" title="${t}" aria-label="${t}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}` : '');
   pcBandSet(pcRouteHtml(sel));
