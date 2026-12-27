@@ -809,7 +809,6 @@
   body.pc { --pcR: 430px; --pcL: clamp(270px, 21vw, 350px); margin-left: calc(100% - var(--pcR)); }
   body.pc #pc { display: grid; grid-template-columns: var(--pcL) minmax(0, 1fr); position: fixed; left: 0; top: var(--pcTop, 0px); bottom: 0; right: var(--pcR); z-index: 5; background: var(--bg); border-right: 1px solid var(--line); }
   body.pc .modal { left: auto; width: var(--pcR); }
-  body.pc .tabbar { left: auto; right: 12px; width: calc(var(--pcR) - 24px); }
   body.pc .toast { left: calc(100% - var(--pcR) / 2); max-width: calc(var(--pcR) - 32px); }
   @media (max-width: 1500px) { body.pc { --pcR: 390px; } }
   /* bords à glisser entre liste | carte | app (double clic : taille d'origine) */
@@ -821,7 +820,10 @@
   .pcWrap { position: relative; flex: 1; min-height: 0; display: flex; container-type: inline-size; }
   .pcList { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--card); }
   .pcRows { flex: 1; overflow-y: auto; min-height: 0; padding-bottom: 14px; }
-  .pcSep { font-size: 13px; color: var(--mute); padding: 14px 14px 6px; border-top: 1px solid var(--line); }
+  .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
+  .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
+  .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .go { background: var(--blue); color: var(--on-blue); padding: 0 16px; }
+  body.pc .tabbar { display: none; } .tcMin { color: var(--mute); font-size: 14px; white-space: nowrap; } .lotTop small em { font-style: normal; font-weight: 700; color: var(--u); }
   .pcRow { width: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 11px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: transparent; padding: 9px 12px 9px 10px; position: relative; border-bottom: 1px solid var(--line); }
   .pcRow:hover, .pcRow.hov { background: var(--soft); } .pcRow.on { background: var(--blue-l); }
   .pcRow:focus-visible, .pcPin:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
@@ -939,7 +941,7 @@
 
 <!-- ===== Écran PC de la desk (option) ===== -->
 <section id="pc" aria-label="Commandes en attente et carte">
-  <aside class="pcList"><div class="pcRows" id="pcRows"></div></aside>
+  <aside class="pcList"><div class="pcRows" id="pcRows"></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
   <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcLeg" id="pcLeg"></div><div class="pcTools" id="pcTools"></div></div>
     <div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div></div>
     <div class="pcBand" id="pcBand"><div class="pcRoute" id="pcRoute"></div></div></div>
@@ -2559,25 +2561,31 @@ function renderDesk() {
   const free = pool.filter(r => r.lot == null), lots = lotsOf(pool);
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
   $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
+  const pc = pcOn();   // écran PC : les commandes sont déjà dans la liste à gauche, la droite est réservée aux livreurs
   let h = geoAlert() + pcOffer() + pendingCards();
-  h += free.length
+  if (!pc) h += free.length
     ? `<div class="ngrid">${free.map(numTile).join('')}${ADD_TILE}</div>
        ${sendBar(pool)}`
     : `<div class="ngrid">${ADD_TILE}</div><div class="muted" style="margin-top:8px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>`;
   if (lots.length) {
-    h += `<h2>Tournées en attente</h2>` + lots.map(l => {
-      const open = deskLot === l.n;
+    h += `<h2>${pc ? 'À envoyer' : 'Tournées en attente'}</h2>` + lots.map(l => {
+      const open = deskLot === l.n, first = pc && l.items.filter(r => r.heure_prevue).sort((a, b) => (urgency(a) ?? 9e3) - (urgency(b) ?? 9e3))[0];
       return `<div class="card lot ${open ? 'open' : ''}" data-a="lotOpen" data-v="${l.n}">${open ? `<button class="lotX" data-a="lotClose" aria-label="Fermer la tournée"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
         <div class="lotTop"><span class="lotNums">${open
           ? l.items.map(r => `<button class="lchip ${addrIssue(r) ? 'bad' : ''} ${r.sac == null ? 'off' : ''}" data-a="lotTap" data-id="${r.id}">${esc(numOf(r))}${r.sac != null ? `<span class="lbadge">${r.sac}</span>` : ''}</button>`).join('')
-          : l.items.filter(r => r.sac != null).map(r => `<b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b>`).join('<i>→</i>') + l.items.filter(r => r.sac == null).map(r => `<b class="offn">${esc(numOf(r))}</b>`).join('')}</span><small>Tournée ${l.n}</small></div>
+          : l.items.filter(r => r.sac != null).map(r => `<b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b>`).join('<i>→</i>') + l.items.filter(r => r.sac == null).map(r => `<b class="offn">${esc(numOf(r))}</b>`).join('')}</span><small>Tournée ${l.n}${first ? ` · la première pour <em class="u-${pcUrg(first)}">${esc(first.heure_prevue)}</em>` : ''}</small></div>
         ${open ? lotDrivers(l) : ''}
         ${group.ids.length ? `<div class="lotActs"><button data-a="lotAdd" data-v="${l.n}">+ Ajouter ${group.ids.map(id => esc(numOf(rows.find(r => r.id === id) || {}))).join(', ')}</button></div>` : ''}
       </div>`;
     }).join('');
   }
   if (detailId) { const r = pool.find(x => x.id === detailId); if (r) h += detailSheet(r); else detailId = null; }
-  h += `<h2>Tournées en cours</h2>` + teamSummary().h;   // toujours affiché (plus de bouton Voir / Masquer)
+  if (pc) {
+    const { list, atShop, atShopNoms } = teamSummary();
+    $('hello').textContent = 'Livreurs'; $('count').textContent = teamCount(list, atShop);
+    if (lots.length && list.length) h += '<h2>En livraison</h2>';
+    h += (list.length ? tourCards(list.map(d => d.n)) : '<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>') + (atShop.length ? shopChips(atShopNoms) : '') + soonChips(list.map(d => d.n).concat(atShopNoms));
+  } else h += `<h2>Tournées en cours</h2>` + teamSummary().h;   // toujours affiché (plus de bouton Voir / Masquer)
   h += sigLink();
   $('list').innerHTML = h;
   $('sendHost').innerHTML = driverSheet();
@@ -2598,6 +2606,7 @@ function tourCards(order) {
     const come = !ret && cur === null && isComing(rec);   // pas en tournée, en route vers le shop
     const e = ret || come ? null : estFor(n);
     const when = come ? `<span class="tcWhen">${hhmm(rec.vient_eta)}</span>` : ret ? `<span class="tcWhen">${hhmm(rec.retour_eta)}</span>` : e ? `<span class="tcWhen">${TILDE}${hhmm(e)}</span>` : '';
+    const back = pcOn() && (come ? Date.parse(rec.vient_eta) : ret ? Date.parse(rec.retour_eta) : e), left0 = back ? Math.round((back - Date.now()) / 60000) : 0;
     const tourNow = cur === null ? [] : tourRows(n, cur);
     const etas = (driverState(n) || {}).etas || {}, inMin = t => { const m = Math.round((t - Date.now()) / 60000); return m <= 1 ? 'd\'un instant à l\'autre' : 'dans ' + m + ' min'; };
     const open = tcOpen.has(n), nAct = list.filter(r => r.statut === 'attribuee').length;
@@ -2617,7 +2626,7 @@ function tourCards(order) {
           <button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button>
           <button class="mini arrow trash" data-a="delTour" data-id="${r.id}" aria-label="Supprimer cette commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>` : ''}
       </div>`).join('') + movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur${t.tour !== cur ? ' · suivantes' : ''} (${plural(t.n, 'commande')})</button>`).join('');
-    return `<div class="card tcCard"><div class="tcHead"><span class="name">${esc(dn(n))}</span>${when}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div>
+    return `<div class="card tcCard"><div class="tcHead"><span class="name">${esc(dn(n))}</span>${when}${left0 > 0 ? `<small class="tcMin">${left0} min</small>` : ''}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div>
       ${come ? `<div class="tback" style="margin-top:4px">Arrive au shop${minsLeft(rec.vient_eta) > 0 ? ' dans ' + minsLeft(rec.vient_eta) + ' min' : ' d\'un instant à l\'autre'}</div>` : ''}${prog}${lines}</div>`;
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
 }
@@ -4051,11 +4060,12 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   h += soonChips(names.concat(atShopNoms, come.map(d => d.n)));
   return { h, list, atShop, atShopNoms };
 }
+const teamCount = (list, atShop) => { const c = list.filter(d => d.coming).length; return `${list.length - c} en tournée · ${c ? c + (c > 1 ? ' arrivent · ' : ' arrive · ') : ''}${atShop.length} au shop`; };
 function renderTeam() {   // onglet Livreurs : tout le détail des tournées, dans l'ordre de retour au shop
+  if (pcOn()) return renderDesk();   // écran PC : une seule page pour les livreurs
   $('hello').textContent = 'En livraison';
   const { list, atShop, atShopNoms } = teamSummary();
-  const nCome = list.filter(d => d.coming).length;
-  $('count').textContent = `${list.length - nCome} en tournée · ${nCome ? nCome + (nCome > 1 ? ' arrivent · ' : ' arrive · ') : ''}${atShop.length} au shop`;
+  $('count').textContent = teamCount(list, atShop);
   let h = tourCards(list.map(d => d.n));
   if (atShop.length) h += shopChips(atShopNoms);
   h += soonChips(list.map(d => d.n).concat(atShopNoms));
@@ -4365,7 +4375,7 @@ function pcRender() {
   if (!on) return;
   if (!pcW) pcSetW();
   if (!pcShop) { pcShop = PC_SHOP; shopCoords().then(v => { pcShop = v; pcRender(); }).catch(() => {}); }
-  const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel(), lots = lotsOf(pool);
+  const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel();
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
   const dl = d => fmtDelay(d).replace(/^dans /, '');   // « 56 min » suffit ; un retard reste écrit « retard … »
   const row = r => {
@@ -4374,9 +4384,8 @@ function pcRender() {
       <span class="pcT"><b>${esc(numOf(r))}</b><span>${esc(r.heure_prevue || '--:--')}</span></span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
-      ${k >= 0 ? `<span class="pcN">${k + 1}</span>` : '<span></span>'}</button>`; };
-  put('pcRows', (free.map(row).join('') || '<div class="muted" style="padding:16px 14px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>')
-    + lots.map(l => `<div class="pcSep">Tournée ${l.n} en attente</div>` + l.items.map(row).join('')).join(''));
+      <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span></button>`; };
+  put('pcRows', free.map(row).join('') || `<div class="muted" style="padding:16px 14px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div>`);
   put('pcLeg', [['r', '- de 10 min'], ['o', '10 à 20'], ['g', '+ de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
   put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>${[['pcOut', 'Dézoomer', 'M5 12h14'], ['pcIn', 'Zoomer', 'M5 12h14M12 5v14']].map(([a, t, d]) => `<button class="pcZ" data-a="${a}" title="${t}" aria-label="${t}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}` : '');
   pcBandSet(pcRouteHtml(sel));
@@ -4428,7 +4437,7 @@ function pcRouteHtml(sel) {
   if (!sel.length) return '';   // rien de choisi : pas de bandeau, la carte prend toute la hauteur
   const r = pcRouteOf(sel), miss = sel.filter(x => !hasPos(x)), nums = sel.map(x => esc(numOf(x))).join(' → ');
   const warn = miss.length ? `<div class="err" style="margin-top:8px">${miss.map(x => 'La ' + esc(numOf(x))).join(', ')} n'${miss.length > 1 ? 'ont' : 'a'} pas de position : ${miss.length > 1 ? 'elles ne comptent' : 'elle ne compte'} pas dans ce trajet.</div>` : '';
-  const clr = group.ids.length ? '<button data-a="clearSel">Vider</button>' : '';
+  const clr = group.ids.length ? '<span class="pcGo"><button data-a="clearSel">Vider</button><button class="go" data-a="tourValidate">Valider la tournée</button></span>' : '';
   if (!r || !r.legs) return `<div class="pcRt"><b>${nums}</b><span class="muted">${r && r.fail ? 'Trajet indisponible, nouvel essai dans un instant' : r ? 'Calcul du trajet…' : ''}</span>${clr}</div>${warn}`;
   let t = Date.now(); const stop = etaStop(), t0 = t;
   const steps = r.list.map((x, i) => { t += r.legs[i] * 60000; const at = t, d = urgency(x), lateBy = d === null ? null : Math.round((at - Date.now()) / 60000 - d); t += stop * 60000;
@@ -4602,6 +4611,10 @@ function pcGlide(c1, z1) {
     if (t < 1) requestAnimationFrame(step); else { pcOv.draw(); setTimeout(pcSeeRoute, 60); }
   };
   requestAnimationFrame(step);
+}
+function pcInfo(id) {   // « ··· », clic droit ou appui long dans la liste : détail de la commande, en haut à droite
+  if (tab !== 'work') setTab('work');
+  detailId = detailId === id ? null : id; render(); const c = $('detailCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function pcPick(id) {   // liste ou carte : même geste que toucher le N° à droite
   const r = rows.find(x => x.id === id); if (!r || r.statut !== 'a_attribuer') return;
@@ -4810,12 +4823,13 @@ let longPressed = false, lpTimer = null;
 document.addEventListener('pointerdown', e => {
   const sc = e.target.closest('.shopChip');
   if (sc && me && me.role === 'desk') { lpTimer = setTimeout(() => { longPressed = true; if (navigator.vibrate) navigator.vibrate(30); askDrvOff(sc.dataset.nom); }, 480); return; }
-  const t = e.target.closest('.ntile[data-id]'); if (!t) return;   // pas la tuile « + »
-  lpTimer = setTimeout(() => { longPressed = true; detailId = t.dataset.id; render(); if (navigator.vibrate) navigator.vibrate(30);
+  const t = e.target.closest('.ntile[data-id], .pcRow[data-id]'); if (!t || e.button) return;   // pas la tuile « + »
+  lpTimer = setTimeout(() => { longPressed = true; if (tab !== 'work') setTab('work'); detailId = t.dataset.id; render(); if (navigator.vibrate) navigator.vibrate(30);
     const c = $('detailCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 480);
 });
 ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpTimer), true));
-document.addEventListener('contextmenu', e => { if (e.target.closest('.ntile, .shopChip')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { const pr = e.target.closest('.pcRow[data-id]'); if (pr) { e.preventDefault(); if (!longPressed) pcInfo(pr.dataset.id); return; }
+  if (e.target.closest('.ntile, .shopChip')) e.preventDefault(); });
 // ---- Confirmation aux couleurs de l'app : ask(titre, texte, bouton OK, { danger, input }) -> true / false (ou le texte tapé / null) ----
 let askDone = null, askAt = 0;   // askAt : le doigt qui relâche un appui long ne doit pas fermer la fenêtre tout de suite
 function ask(title, text, ok = 'OK', o = {}) {
@@ -4858,7 +4872,8 @@ document.addEventListener('click', async e => {
       case 'deskWake': { if (!('wakeLock' in navigator)) { toast('Pas disponible sur ce téléphone'); break; }
         localStorage.setItem(DESK_WAKE_KEY, deskWakeOn() ? '0' : '1'); await syncWake(); render(); break; }
       case 'pcToggle': { const on = !pcOn(); localStorage.setItem(PC_KEY, on ? '1' : '0'); render(); if (!on) toast('Écran PC fermé : à remettre dans Profil → Préférences'); break; }
-      case 'pcPick': pcPick(id); break;
+      case 'pcPick': if (longPressed) { longPressed = false; break; } pcPick(id); break;
+      case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
       case 'pcIn': pcZoomBy(1); break;
       case 'pcOut': pcZoomBy(-1); break;
       case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(pcDark), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcRender(); } break;
