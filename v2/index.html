@@ -4789,18 +4789,19 @@ function pcScene() {
   pcSc = { key, html }; return html;
 }
 const PC_COUL = ['#1b1d1b', '#c2413a', '#3f6fae', '#e0a52e', '#4c7a55', '#f4f1e8', '#d9713c', '#7b5ea7'];   // la noire du shop passe en premier, puis revient une fois sur trois
-function pcRoule() {   // une descente : vitesse qui varie en route, puis une autre voiture
+function pcRoule() {   // une descente à vitesse constante, puis une autre voiture, plus rapide ou plus lente
   const v = document.querySelector('.pcCar'); if (!v || v._on) return;
   const H = +v.parentNode.dataset.h, pose = y => { const p = (pcRouteX(y + 1, H) - pcRouteX(y - 1, H)) / 2; return `translate(${pcRouteX(y, H).toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(-Math.atan(p) * 57.3).toFixed(1)}deg)`; };
-  v._on = true; let nb = 0, avant = 0;
+  v._on = true; let nb = 0, avant = 0, vitAvant = 0;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !v.animate) { v.style.transform = pose(H * .45); return; }
   const go = () => {
     if (!v.isConnected) return;
     let c = 0; if (nb && Math.random() > .33) do c = 1 + Math.floor(Math.random() * (PC_COUL.length - 1)); while (c === avant);
     avant = c; nb++; v.style.setProperty('--car', PC_COUL[c]); v.classList.toggle('noire', !c);
-    // vitesses en px/s à 7 endroits du parcours, reliées en douceur : tantôt lent, tantôt rapide
-    let rap = Math.random() < .5; const vit = Array.from({ length: 7 }, () => { rap = !rap; return rap ? 120 + Math.random() * 110 : 28 + Math.random() * 32; }), N = 70, pts = []; let t = 0;
-    for (let i = 0; i <= N; i++) { const q = i / N * 6, k = Math.min(5, Math.floor(q)), f = (1 - Math.cos((q - k) * Math.PI)) / 2, y = -40 + (H + 80) * i / N; if (i) t += (H + 80) / N / (vit[k] + (vit[k + 1] - vit[k]) * f); pts.push([t, y]); }
+    // même vitesse du début à la fin d'un passage (mesurée le long de la route) ; elle change d'une voiture à l'autre
+    let vit; do vit = 50 + Math.random() * 170; while (Math.abs(vit - vitAvant) < 45); vitAvant = vit;
+    const N = 70, dy = (H + 80) / N, pts = []; let t = 0;
+    for (let i = 0; i <= N; i++) { const y = -40 + dy * i; if (i) t += Math.hypot(dy, pcRouteX(y, H) - pcRouteX(y - dy, H)) / vit; pts.push([t, y]); }
     v.animate(pts.map(p => ({ offset: Math.min(1, p[0] / t), transform: pose(p[1]) })), { duration: t * 1000, fill: 'both' }).onfinish = e => { setTimeout(() => { e.target.cancel(); go(); }, 300 + Math.random() * 1500); };
   };
   go();
