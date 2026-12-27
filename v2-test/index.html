@@ -878,12 +878,11 @@
   body.pcDrag, body.pcDrag * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; } body.pcDrag #pcMap { pointer-events: none; }
   .pcWrap { position: relative; flex: 1; min-height: 0; display: flex; container-type: inline-size; }
   .pcList { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--card); }
-  .pcRows { flex: 1; overflow-y: auto; min-height: 0; padding-bottom: 14px; }
+  .pcZone { flex: 1; min-height: 0; position: relative; } .pcRows { position: absolute; inset: 0; overflow-y: auto; }
+  .pcTas { position: relative; background: var(--card); box-shadow: 0 5px 14px rgba(20, 28, 18, .16); }   /* les commandes, posées par-dessus le paysage */
   /* liste vide : petit paysage dessiné une fois, et une voiture qui descend la route */
-  .pcRows:has(.pcVide) { padding: 0; overflow: hidden; }
-  .pcVide { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
-  .pcRue { flex: 1; min-height: 0; position: relative; overflow: hidden; pointer-events: none; background: #e4ebd6; }
-  .pcRue::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 34px; z-index: 2; background: linear-gradient(var(--card), transparent); }
+  .pcVide { position: relative; background: var(--card); } .pcVide::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 34px; background: linear-gradient(var(--card), transparent); }
+  #pcDecor.off { display: none; } .pcRue { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: #e4ebd6; }
   .pcPay { position: absolute; top: 0; left: 50%; } .pcPay > svg:first-child { display: block; }
   .pcCar { position: absolute; left: 50%; top: 0; width: 26px; height: 48px; margin: -24px 0 0 -13px; transform: translateY(-60px); overflow: visible; will-change: transform; }
   .pcPay .r1, .pcPay .r2, .pcPay .r3 { fill: none; stroke: #cdd6ba; stroke-width: 44px; } .pcPay .r2 { stroke: #c9c8c0; stroke-width: 37px; } .pcPay .r3 { stroke: #fff; stroke-width: 2px; stroke-dasharray: 10 13; opacity: .85; }
@@ -1020,7 +1019,7 @@
 
 <!-- ===== Écran PC de la desk (option) ===== -->
 <section id="pc" aria-label="Commandes en attente et carte">
-  <aside class="pcList"><div class="pcRows" id="pcRows"></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
+  <aside class="pcList"><div class="pcZone"><div id="pcDecor"></div><div class="pcRows" id="pcRows"></div></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
   <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcLeg" id="pcLeg"></div><div class="pcTools" id="pcTools"></div></div>
     <div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div></div>
     <div class="pcBand" id="pcBand"><div class="pcRoute" id="pcRoute"></div></div></div>
@@ -4895,10 +4894,10 @@ function pcBandSet(h) {   // vide : le contenu reste affiché le temps que le ba
 new ResizeObserver(pcBandSize).observe($('pcRoute'));
 // ---- Liste vide : une petite voiture descend une route de campagne ----
 // Le paysage est un seul dessin fixe ; seule la voiture bouge (transform uniquement) : léger pour le vieux PC du shop.
-let pcSc = null;   // paysage gardé tant que la liste reste vide ; un nouveau à chaque fois qu'elle se vide
+let pcSc = null, pcPlein = false;   // paysage gardé tel quel derrière les commandes ; un nouveau à chaque fois que la liste se vide
 const pcRouteX = (y, H) => 30 * Math.sin(4 * Math.PI * (y / H + .06));   // écart de la route par rapport au milieu
 function pcScene() {
-  const box = $('pcRows'), W = Math.ceil(box.clientWidth / 40) * 40 + 40, H = Math.ceil(box.clientHeight / 40) * 40, key = W + 'x' + H;
+  const box = $('pcDecor').parentNode, W = Math.ceil(box.clientWidth / 40) * 40 + 40, H = Math.ceil(box.clientHeight / 40) * 40, key = W + 'x' + H;
   if (H < 200) return '';
   if (pcSc && pcSc.key === key) return pcSc.html;
   const R = Math.random, rnd = (a, b) => a + R() * (b - a), n = v => v.toFixed(1), pris = [], X = x => n(W / 2 + x);
@@ -4918,7 +4917,7 @@ function pcScene() {
     let b = 1e9; for (let yy = y - h / 2; yy <= y + h / 2; yy += 6) b = Math.min(b, cote * pcRouteX(yy, H) + large / 2 - 24);   // place libre de ce côté
     const s = Math.min(max, (b - 6) / l); if (s < .55) return null;
     const x = cote * (-large / 2 + b - Math.min(b / 2, l * s / 2 + 16)) * 1; return { x, y, s, t: `translate(${X(x)} ${n(y)}) scale(${s.toFixed(2)})`, r: Math.hypot(l, h) / 2 * s * .92 }; };
-  const wal = lieu(1, H * .565, 104, 100, 1.3), qui = lieu(-1, H * .315, 92, 74, 1.25), acces = L => L ? `<path d="M${X(L.x)} ${n(L.y + 24 * L.s)}L${X(pcRouteX(L.y + 24 * L.s, H))} ${n(L.y + 24 * L.s)}" class="r1 ac"/><path d="M${X(L.x)} ${n(L.y + 24 * L.s)}L${X(pcRouteX(L.y + 24 * L.s, H))} ${n(L.y + 24 * L.s)}" class="r2 ac"/>` : '';
+  const wal = lieu(1, H * .565, 104, 100, 1.3), qui = lieu(-1, H * .815, 92, 74, 1.25), acces = L => L ? `<path d="M${X(L.x)} ${n(L.y + 24 * L.s)}L${X(pcRouteX(L.y + 24 * L.s, H))} ${n(L.y + 24 * L.s)}" class="r1 ac"/><path d="M${X(L.x)} ${n(L.y + 24 * L.s)}L${X(pcRouteX(L.y + 24 * L.s, H))} ${n(L.y + 24 * L.s)}" class="r2 ac"/>` : '';
   [wal, qui].forEach(L => { if (L) pris.push([L.x, L.y, L.r]); });
   const boule = (x, y, r) => `<circle cx="${x + 1.5}" cy="${y + 2}" r="${r}" class="om"/><circle cx="${x}" cy="${y}" r="${r}" class="a2"/><circle cx="${x - 1}" cy="${y - 1.5}" r="${r * .5}" class="lu"/>`;
   const coaster = 'M-42 14C-46 -14 -40 -40 -24 -40S-4 -26 -12 -14S-34 -4 -30 -20S-8 -42 2 -30S-2 2 -16 4S-40 26 -42 14Z';
@@ -4961,8 +4960,10 @@ function pcRoule() {   // une descente à vitesse constante, puis une autre voit
     avant = c; nb++; v.style.setProperty('--car', PC_COUL[c]); v.classList.toggle('noire', !c);
     // même vitesse du début à la fin d'un passage (mesurée le long de la route) ; elle change d'une voiture à l'autre
     let vit; do vit = 50 + Math.random() * 170; while (Math.abs(vit - vitAvant) < 45); vitAvant = vit;
-    const N = 70, dy = (H + 80) / N, pts = []; let t = 0;
-    for (let i = 0; i <= N; i++) { const y = -40 + dy * i; if (i) t += Math.hypot(dy, pcRouteX(y, H) - pcRouteX(y - dy, H)) / vit; pts.push([t, y]); }
+    // elle part cachée sous la dernière commande, pas du haut : on la voit presque tout de suite
+    const tas = $('pcRows').firstElementChild, y0 = tas && v.getBoundingClientRect().height ? tas.offsetHeight - 40 : -40;
+    const N = 70, dy = (H + 40 - y0) / N, pts = []; let t = 0;
+    for (let i = 0; i <= N; i++) { const y = y0 + dy * i; if (i) t += Math.hypot(dy, pcRouteX(y, H) - pcRouteX(y - dy, H)) / vit; pts.push([t, y]); }
     v.animate(pts.map(p => ({ offset: Math.min(1, p[0] / t), transform: pose(p[1]) })), { duration: t * 1000, fill: 'both' }).onfinish = e => { setTimeout(() => { e.target.cancel(); go(); }, 300 + Math.random() * 1500); };
   };
   go();
@@ -4983,8 +4984,11 @@ function pcRender() {
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
       <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span></button>`; };
-  put('pcRows', free.map(row).join('') || `<div class="pcVide"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div>${pcScene()}</div>`);
-  if (free.length) pcSc = null; else pcRoule();
+  put('pcRows', free.length ? `<div class="pcTas">${free.map(row).join('')}</div>` : `<div class="pcVide"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
+  if (!free.length && pcPlein) pcSc = null; pcPlein = !!free.length;
+  // la route et ses voitures restent dans la place libre sous les commandes ; liste pleine : tout s'arrête
+  $('pcDecor').classList.toggle('off', $('pcRows').firstElementChild.offsetHeight > $('pcRows').clientHeight - 60);
+  put('pcDecor', pcScene()); pcRoule();
   put('pcLeg', [['r', '- de 10 min'], ['o', '10 à 20'], ['g', '+ de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
   put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>${[['pcOut', 'Dézoomer', 'M5 12h14'], ['pcIn', 'Zoomer', 'M5 12h14M12 5v14']].map(([a, t, d]) => `<button class="pcZ" data-a="${a}" title="${t}" aria-label="${t}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}` : '');
   pcBandSet(pcRouteHtml(sel));
