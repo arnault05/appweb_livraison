@@ -9,6 +9,12 @@
 <meta name="apple-mobile-web-app-title" content="SD Test">
 <meta name="theme-color" content="#f8f7f2">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-pc-192.png">
+<script>
+  // Ordinateur : fiche d'installation à part, avec une adresse d'ouverture fixe. Surtout pas sur téléphone : l'iPhone garde le lien d'installation tel quel (il contient le code d'équipe).
+  window.SD_PC = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (window.SD_PC) document.querySelector('link[rel=manifest]').href = 'manifest-pc.json';
+</script>
 <!--TEST-ONLY-->
 <script>
   // Version TEST : réglages du téléphone séparés de la version officielle (même adresse github.io) -> préfixe « t_ »
@@ -47,7 +53,7 @@
     --cream: #eef2df; --gold: #8aa66f; --green: #6f8f63;
     --field: #ffffff; --field-line: #cdd2c4; --sheet: #ffffff; --bar: rgba(248,247,242,.92);
     --inv-bg: #17161b; --inv-tx: #ffffff; --warn-bg: #fde2e2; color-scheme: light;
-    --blue: #3d5a45; --blue-d: #2f4736; --blue-l: #e3eadb; --on-blue: #ffffff; --dark: #1b1f1a;
+    --blue: #3d5a45; --blue-14: rgba(61, 90, 69, .14); --blue-d: #2f4736; --blue-l: #e3eadb; --on-blue: #ffffff; --dark: #1b1f1a;
     --done-bg: #1b1f1a; --done-tx: #ffffff; --hi: #a9c79c; --on-hi: #1b1f1a; --now-bg: #3d5a45; --now-tx: #ffffff;
     --call: var(--blue); --warn: #d93b3b;
     --sans: "Futura", "Jost", "Century Gothic", "Avenir Next", -apple-system, "Segoe UI", sans-serif;
@@ -56,13 +62,13 @@
   /* ---- Mode sombre : automatique (réglage de l'iPhone) ou forcé dans Profil ---- */
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f1210; --card: #181c19; --line: #2a302b; --txt: #eef1ea; --mute: #9ea59a; --soft: #212622;
     --cream: #1f2a1f; --gold: #a9c79c;
-    --blue: #a9c79c; --blue-d: #94b588; --blue-l: rgba(169,199,156,.18); --on-blue: #121512; --dark: #212622;
+    --blue: #a9c79c; --blue-14: rgba(169, 199, 156, .14); --blue-d: #94b588; --blue-l: rgba(169,199,156,.18); --on-blue: #121512; --dark: #212622;
     --done-bg: #eef1ea; --done-tx: #121512; --hi: #a9c79c; --on-hi: #121512; --now-bg: #2b4232; --now-tx: #eef1ea;   /* carte « En ce moment » : vert sombre, pas de flash la nuit */
     --field: #1b201c; --field-line: #353c36; --sheet: #181c19; --bar: rgba(24,28,25,.92);
     --inv-bg: #f3f0ea; --inv-tx: #121110; --warn-bg: rgba(217,59,59,.18); color-scheme: dark; } }
   :root[data-theme="dark"] { --bg: #0f1210; --card: #181c19; --line: #2a302b; --txt: #eef1ea; --mute: #9ea59a; --soft: #212622;
     --cream: #1f2a1f; --gold: #a9c79c;
-    --blue: #a9c79c; --blue-d: #94b588; --blue-l: rgba(169,199,156,.18); --on-blue: #121512; --dark: #212622;
+    --blue: #a9c79c; --blue-14: rgba(169, 199, 156, .14); --blue-d: #94b588; --blue-l: rgba(169,199,156,.18); --on-blue: #121512; --dark: #212622;
     --done-bg: #eef1ea; --done-tx: #121512; --hi: #a9c79c; --on-hi: #121512; --now-bg: #2b4232; --now-tx: #eef1ea;   /* carte « En ce moment » : vert sombre, pas de flash la nuit */
     --field: #1b201c; --field-line: #353c36; --sheet: #181c19; --bar: rgba(24,28,25,.92);
     --inv-bg: #f3f0ea; --inv-tx: #121110; --warn-bg: rgba(217,59,59,.18); color-scheme: dark; }
@@ -294,7 +300,7 @@
   .spin { width: 24px; height: 24px; border: 3px solid var(--blue-l); border-top-color: var(--blue); border-radius: 50%; animation: s .7s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
   .err { color: var(--warn); font-weight: 600; }
-  .geoAlert { border: 2px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--card)); color: var(--txt); }
+  .geoAlert { border: 2px solid var(--warn); background: linear-gradient(rgba(217, 59, 59, .1), rgba(217, 59, 59, .1)), var(--card); color: var(--txt); }
   .geoAlert b { display: block; color: var(--warn); font-size: 17px; margin-bottom: 4px; }
   .geoAlert div { font-size: 14px; }
   .autoFix { margin-top: 6px; font-size: 12.5px; color: var(--mute); }
@@ -394,7 +400,7 @@
   .ntile small.gone.annul { color: var(--warn); }
   .ntile small.gone { display: block; font-size: 10px; font-weight: 600; color: var(--mute); margin-top: -2px; letter-spacing: 0; }
   .shopChip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
-  .ntile.diff { border-color: #6f9bd8; border-width: 2px; background: color-mix(in srgb, #6f9bd8 7%, var(--card)); }
+  .ntile.diff { border-color: #6f9bd8; border-width: 2px; background: linear-gradient(rgba(111, 155, 216, .07), rgba(111, 155, 216, .07)), var(--card); }
   .ntile.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); } .ntile.on small { color: var(--on-blue); opacity: .85; }
   .ntile .ord { position: absolute; top: -7px; left: -5px; font: 800 12px var(--mono); background: #fff; color: var(--blue); border: 1.5px solid var(--blue); border-radius: 999px; min-width: 20px; height: 20px; display: grid; place-items: center; }
   .ntile .warn { position: absolute; top: -7px; right: -5px; width: 20px; height: 20px; border-radius: 50%; background: var(--warn); color: #fff; font: 800 14px var(--sans); display: grid; place-items: center; }
@@ -415,11 +421,11 @@
   .lotActs { display: flex; gap: 16px; margin-top: 10px; }
   .lchip { font: 800 22px var(--mono); letter-spacing: -.04em; padding: 2px 4px; min-height: 0; border-radius: 10px; background: none; border: 1.5px solid transparent; color: inherit; }
   .lchip.bad { color: var(--warn); }
-  .lchip { position: relative; margin: 6px 4px 0 0; border: 1.5px solid var(--blue); background: color-mix(in srgb, var(--blue) 14%, transparent); padding: 4px 6px; }
+  .lchip { position: relative; margin: 6px 4px 0 0; border: 1.5px solid var(--blue); background: var(--blue-14); padding: 4px 6px; }
   .lchip.off { border: 1.5px dashed var(--line); background: none; color: var(--mute); }
   .lbadge { position: absolute; top: -8px; right: -7px; width: 18px; height: 18px; border-radius: 50%; background: var(--blue); color: var(--on-blue); font: 700 11px var(--mono); display: grid; place-items: center; letter-spacing: 0; }
   .lot .lotNums b.offn { color: var(--mute); text-decoration: line-through; margin-left: 10px; font-size: 18px; }
-  .lchip.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, transparent); }
+  .lchip.on { border-color: var(--blue); background: var(--blue-14); }
   .dtile.free small { color: var(--ok, #1e9e5a); font-weight: 600; }
   .lotGo { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-top: 12px; }
   .lotGo button { min-height: 54px; margin: 0; }
@@ -908,7 +914,8 @@
   .pcPin .pcN { position: absolute; top: -12px; right: -12px; width: 22px; height: 22px; font-size: 13px; line-height: 22px; background: #1b1f1a; color: #fff; }
   .pcPin.dim { opacity: .55; }
   /* heure prévue atteinte ou dépassée, toujours pas partie : sur la carte seulement, le cadre rouge s'éclaircit doucement */
-  @keyframes pcLate { 0%, 100% { border-color: var(--u); } 50% { border-color: color-mix(in srgb, var(--u) 22%, var(--card)); } }
+  /* PC du shop : Windows 7, bloqué sur Chrome 109. Rien de plus récent dans l'app (color-mix, toSorted, light-dark…) */
+  @keyframes pcLate { 0%, 100% { border-color: var(--u); } 50% { border-color: rgba(207, 52, 52, .22); } }
   .pcPin.late:not(.on) { animation: pcLate 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .pcPin.late:not(.on) { animation: none; } }
   :root[data-theme="dark"] .pcPin.on { box-shadow: 0 0 0 3px #f2f0e8, 0 2px 8px rgba(0,0,0,.6); } :root[data-theme="dark"] .pcPin .pcN { background: #f2f0e8; color: #17161b; }
@@ -2611,7 +2618,7 @@ function renderDesk() {
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
   $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
   const pc = pcOn();   // écran PC : les commandes sont déjà dans la liste à gauche, la droite est réservée aux livreurs
-  let h = geoAlert() + pcOffer() + pendingCards();
+  let h = geoAlert() + pcOffer() + (window.SD_PC ? installCard() : '') + pendingCards();
   if (!pc) h += free.length
     ? `<div class="ngrid">${free.map(numTile).join('')}${ADD_TILE}</div>
        ${sendBar(pool)}`
@@ -5038,17 +5045,19 @@ const isStandalone = () => window.navigator.standalone === true || matchMedia('(
 // Android / Chrome : vraie fenêtre d'installation. iPhone : Apple n'autorise aucun bouton direct,
 // on montre donc un guide en 3 étapes avec une flèche vers le bouton Partager de Safari.
 let installPrompt = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; showInstallBtns(); });
-window.addEventListener('appinstalled', () => { installPrompt = null; showInstallBtns(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; showInstallBtns(); if (window.SD_PC && me) requestRender(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; showInstallBtns(); if (window.SD_PC && me) requestRender(); });
+// installée sur ordinateur : la première ouverture prend tout l'écran (l'écran PC a besoin de largeur) ; ensuite Chrome retient la taille choisie
+if (window.SD_PC && isStandalone() && !localStorage.getItem('v2_pc_fen')) { localStorage.setItem('v2_pc_fen', '1'); try { moveTo(screen.availLeft || 0, screen.availTop || 0); resizeTo(screen.availWidth, screen.availHeight); } catch (e) {} }
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const canInstall = () => !isStandalone() && (isIOS() || !!installPrompt);
-function showInstallBtns() { document.querySelectorAll('.installBtn').forEach(b => b.style.display = canInstall() ? '' : 'none'); }
+function showInstallBtns() { document.querySelectorAll('.installBtn').forEach(b => { b.style.display = canInstall() ? '' : 'none'; if (window.SD_PC) b.textContent = 'Installer Sushi Drive sur cet ordinateur'; }); }
 function installCard() {
   if (!canInstall() || localStorage.getItem('v2_install_skip')) return '';
   return `<div class="card" data-key="install" style="display:flex;gap:14px;align-items:center">
     <img src="../icon-180.png?v=9" alt="" width="54" height="54" style="border-radius:14px;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.12)">
-    <div style="flex:1;min-width:0"><div class="name" style="font-size:17px">Installe Sushi Drive sur ton téléphone</div>
-      <div class="muted" style="font-size:14px;margin-top:2px">Une icône sur l'écran d'accueil, plein écran et notifications.</div>
+    <div style="flex:1;min-width:0"><div class="name" style="font-size:17px">Installe Sushi Drive sur ${window.SD_PC ? 'cet ordinateur' : 'ton téléphone'}</div>
+      <div class="muted" style="font-size:14px;margin-top:2px">${window.SD_PC ? 'Une icône sur le bureau, dans sa propre fenêtre.' : 'Une icône sur l\'écran d\'accueil, plein écran et notifications.'}</div>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" style="min-height:42px;flex:1" data-a="install">Installer</button>
       <button class="ghost" style="min-height:42px;width:auto;padding:0 14px" data-a="installSkip">Plus tard</button></div></div></div>`;
 }
