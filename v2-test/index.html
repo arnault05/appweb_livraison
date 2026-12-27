@@ -205,13 +205,13 @@
   .callList { margin-top: 12px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
   .callRow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 14px 16px; border-top: 1px solid var(--line); }
   .callRow:first-child { border-top: 0; }
-  .cQui { display: flex; align-items: center; min-width: 0; } .cQui .avi { margin-right: 12px; } .cQui b { overflow-wrap: anywhere; }
+  .cQui { display: flex; align-items: center; min-width: 0; } .cQui .avi { margin-right: 12px; } .cQui b { overflow-wrap: break-word; }
   @media (max-width: 430px) { .cQui .avi { width: 44px; height: 44px; margin-right: 10px; } .callRow .cQui b { font-size: 16px; } }
-  @media (max-width: 350px) { .cQui .avi { width: 36px; height: 36px; margin-right: 8px; } .callRow .cQui b { font-size: 15px; } .cQui ~ .callBtn { padding-left: 12px; padding-right: 14px; } }
+  @media (max-width: 350px) { .cQui .avi { width: 36px; height: 36px; margin-right: 8px; } .callRow .cQui b { font-size: 15px; } }
   .callRow .cInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .callRow .cInfo b { font-size: 17px; } .callRow .cInfo small { color: var(--mute); font-size: 13px; }
   .callNum { grid-column: 1 / -1; white-space: nowrap; font: 600 26px var(--mono); letter-spacing: .01em; font-variant-numeric: tabular-nums; margin-top: 4px; user-select: all; -webkit-user-select: all; }
-  .callBtn { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 999px;
+  .callBtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%;
     background: var(--blue); color: var(--on-blue); font-weight: 700; text-decoration: none; }
   .prow.hi small { color: var(--blue); }
   .codeLine { grid-column: 1 / -1; margin-top: 6px; padding: 8px 12px; border-radius: 12px; background: var(--soft); font-size: 15px; }
@@ -2221,7 +2221,7 @@ function openCallSheet(title, people, note) {   // people : [{ label, sub, tel, 
   const noms = (people || []).map(p => p.nom || ''), tete = p => `<div class="cQui">${avi(p.nom || p.label, noms, 50)}<div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}`;
   const row = p => (p.tel
     ? `<div class="callRow">${tete(p)}</div></div>
-        <a class="callBtn" href="tel:${esc(p.tel)}" data-a="callClose">${I_PHONE}<span>Appeler</span></a><span class="callNum">${esc(fmtTel(p.tel))}</span>${codeLine(p)}</div>`
+        <a class="callBtn" href="tel:${esc(p.tel)}" data-a="callClose" aria-label="Appeler ${esc(p.label)}" title="Appeler">${I_PHONE}</a><span class="callNum">${esc(fmtTel(p.tel))}</span>${codeLine(p)}</div>`
     : `<div class="callRow off">${tete(p)}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mon numéro</span></div></div>${codeLine(p)}</div>`);
   $('callBody').innerHTML = callShell(title, '', (people === null ? '<div class="loading" style="padding:18px 0"><div class="spin"></div></div>'
       : people.length ? `<div class="callList">${people.map(row).join('')}</div>` : '')
