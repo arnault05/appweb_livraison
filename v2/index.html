@@ -911,7 +911,8 @@
   :root[data-theme="dark"] .pcCar .ca { stroke: rgba(255, 255, 255, .45); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme]) .pcCar .ca { stroke: rgba(255, 255, 255, .45); } }
   .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
-  .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
+  .pcE { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 4px; } .pcE .pcN { grid-area: 1 / 1; justify-self: end; } .pcE .pcI { grid-area: 1 / 2; justify-self: end; } .pcKm { grid-row: 2; grid-column: 1 / -1; text-align: right; font-size: 13.5px; line-height: 16px; font-weight: 700; color: var(--txt); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pcKmR { position: absolute; left: 0; top: 0; margin: -9px 0 0 -19px; width: 38px; text-align: center; font: 700 11.5px/18px var(--sans); color: #4d534a; background: rgba(255, 255, 255, .88); border-radius: 9px; } :root[data-theme="dark"] .pcKmR { color: #e6e6dc; background: rgba(29, 32, 28, .85); } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
   .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .sbGo { background: var(--blue); color: var(--on-blue); padding: 0 16px; } .pcRt .pcGo .sbAlt { width: 34px; padding: 0; }
   /* écran PC : une ligne par livreur (points + heure de retour), qui déroule le détail de la tournée */
   .tpc { border-top: 1px solid var(--line); } .tpc:first-child { border-top: 0; } .tpc .trow { width: 100%; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; justify-content: flex-start; } .tpc button.trow { cursor: pointer; } .tpc button.trow:hover .tcChev { color: var(--txt); }
@@ -5143,7 +5144,8 @@ function pcRender() {
       <span class="pcT"><b>${esc(numOf(r))}</b><span>${esc(r.heure_prevue || '--:--')}</span></span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
-      <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span></button>`; };
+      <span class="pcE">${pcKmTx(r) ? `<span class="pcKm" title="Depuis le shop, par la route">${pcKmTx(r)}</span>` : ''}${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span></button>`; };
+  pcKmLoad(pool);
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
   put('pcFil', filBar(free));
   put('pcRows', free.length ? vues.map(row).join('') + filReste(free, vues) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
@@ -5235,14 +5237,17 @@ function pcSatStyle() {
     r('all', 'labels.text.fill', { color: '#ffffff' }), r('all', 'labels.text.stroke', { color: '#1d201c' })];
 }
 function pcStyle(dark) {
-  const c = dark ? { land: '#1d201c', town: '#232722', park: '#1f231e', water: '#17242b', road: '#343a32', main: '#424a3f', way: '#525b4e', edge: '#1d201c', tx: '#a9b0a3', tx2: '#7d8578', bg: '#1d201c', lim: '#3b4238' }
-    : GRAND.matches ? { land: '#f1f4ea', town: '#e9ede0', park: '#eaf0e1', water: '#d2e1e7', road: '#ffffff', main: '#ffffff', way: '#ffffff', edge: '#d3d1c7', tx: '#4d534a', tx2: '#8b9085', bg: '#f1f4ea', lim: '#b9b7ab' }
-    : { land: '#f5f4ef', town: '#edece6', park: '#eff0e8', water: '#dbe4e7', road: '#ffffff', main: '#ffffff', way: '#ffffff', edge: '#d3d1c7', tx: '#4d534a', tx2: '#8b9085', bg: '#f5f4ef', lim: '#b9b7ab' };
+  const c = dark ? { land: '#1d201c', town: '#232722', park: '#1f231e', water: '#17242b', road: '#343a32', main: '#424a3f', way: '#a98a45', wayE: '#6e5a2e', nat: '#5d5844', edge: '#1d201c', tx: '#a9b0a3', tx2: '#7d8578', bg: '#1d201c', lim: '#3b4238' }
+    : GRAND.matches ? { land: '#f1f4ea', town: '#e9ede0', park: '#eaf0e1', water: '#d2e1e7', road: '#ffffff', main: '#ffffff', way: '#f4cf73', wayE: '#cf9f35', nat: '#fbeab8', edge: '#bdbcae', tx: '#33382f', tx2: '#8b9085', bg: '#f1f4ea', lim: '#b9b7ab' }
+    : { land: '#f5f4ef', town: '#edece6', park: '#eff0e8', water: '#dbe4e7', road: '#ffffff', main: '#ffffff', way: '#f4cf73', wayE: '#cf9f35', nat: '#fbeab8', edge: '#bdbcae', tx: '#33382f', tx2: '#8b9085', bg: '#f5f4ef', lim: '#b9b7ab' };
   const r = (featureType, elementType, o) => ({ featureType, elementType, stylers: [o] });
   return [r('all', 'geometry', { color: c.land }), r('all', 'labels.icon', { visibility: 'off' }), r('all', 'labels.text.fill', { color: c.tx2 }), r('all', 'labels.text.stroke', { color: c.bg }),
     r('landscape.man_made', 'geometry', { color: c.town }), r('landscape.natural.landcover', 'geometry', { color: c.park }), r('poi', 'all', { visibility: 'off' }), r('poi.park', 'geometry', { visibility: 'on', color: c.park }), r('transit', 'all', { visibility: 'off' }),
     r('water', 'geometry', { color: c.water }), r('administrative', 'geometry', { visibility: 'off' }), r('administrative.land_parcel', 'all', { visibility: 'off' }), r('administrative.province', 'labels', { visibility: 'off' }), r('administrative.locality', 'labels.text.fill', { color: c.tx }),
-    r('road', 'geometry.fill', { color: c.road }), r('road', 'geometry.stroke', { color: c.edge }), r('road.arterial', 'geometry.fill', { color: c.main }), r('road.highway', 'geometry.fill', { color: c.way }), r('road.highway', 'geometry.stroke', { color: c.lim })];
+    r('road', 'geometry.fill', { color: c.road }), r('road', 'geometry.stroke', { color: c.edge }), r('road.arterial', 'geometry.fill', { color: c.main }), r('road.local', 'geometry.stroke', { visibility: 'off' }),
+    // les grands axes sautent aux yeux : autoroutes en jaune sable (E411, E40), nationales au bord bien marqué, numéros de route en gris
+    r('road.highway', 'geometry.fill', { color: c.nat }), r('road.highway', 'geometry.stroke', { color: c.lim }), r('road.highway.controlled_access', 'geometry.fill', { color: c.way }), r('road.highway.controlled_access', 'geometry.stroke', { color: c.wayE }),
+    { featureType: 'road.highway', elementType: 'labels.icon', stylers: [{ visibility: 'on' }, { saturation: -100 }] }];
 }
 // Zone livrée : contour extérieur des 10 communes réunies (Wavre, Grez-Doiceau, Ottignies-Louvain-la-Neuve, Chaumont-Gistoux, Rixensart,
 // Overijse, Huldenberg, Mont-Saint-Guibert, Walhain, Court-Saint-Étienne), simplifié à 40 m, en « encoded polyline ». La Hulpe : livrée par Waterloo. Limites : © les contributeurs d'OpenStreetMap (ODbL)
@@ -5253,12 +5258,30 @@ function pcZonePts() {
   while (i < PC_ZONE.length) { a += lit(); b += lit(); P.push({ lat: a / 1e5, lng: b / 1e5 }); }
   return P;
 }
+// Cercles à 5 et 10 km du shop : le zoom change selon les commandes, eux donnent toujours l'échelle
+const PC_RONDS = [5, 10]; let pcRonds = [];
+const pcRondTrait = sat => ({ strokeColor: sat || pcDark ? '#ffffff' : '#4d534a', strokeOpacity: sat ? .8 : .38, strokeWeight: 1.5 });
+const pcRondPt = (km, deg) => ({ lat: pcShop.lat + km / 111.2 * Math.cos(deg * Math.PI / 180), lon: pcShop.lon + km / (111.2 * Math.cos(pcShop.lat * Math.PI / 180)) * Math.sin(deg * Math.PI / 180) });
+// Distance par la route depuis le shop (OpenStreetMap, gratuit) : une seule demande pour toutes les nouvelles commandes, gardée en mémoire
+const pcKmM = {}; let pcKmBusy = false, pcKmFail = 0;
+const pcKmK = r => (+r.lat).toFixed(4) + ',' + (+r.lon).toFixed(4), pcKmDe = r => hasPos(r) ? pcKmM[pcKmK(r)] : null;
+async function pcKmLoad(L) {
+  const T = [...new Set(L.filter(r => hasPos(r) && pcKmM[pcKmK(r)] == null).map(pcKmK))].slice(0, 80); if (!T.length || pcKmBusy || Date.now() - pcKmFail < 60000) return;
+  pcKmBusy = true;
+  try {
+    const pts = [pcShop.lon + ',' + pcShop.lat, ...T.map(k => k.split(',').reverse().join(','))], j = await (await fetch('https://router.project-osrm.org/table/v1/driving/' + pts.join(';') + '?sources=0&annotations=distance')).json(), d = j.distances[0];
+    T.forEach((k, i) => { pcKmM[k] = d[i + 1] == null ? -1 : d[i + 1] / 1000; });
+  } catch (e) { pcKmFail = Date.now(); }
+  pcKmBusy = false; pcRender();
+}
+const pcKmTx = r => { const k = pcKmDe(r); return k > 0 ? (k < 1 ? '< 1' : Math.round(k)) + ' km' : ''; };
 const pcZoneTrait = sat => ({ strokeColor: sat ? '#ffffff' : pcDark ? '#8fb39a' : '#3d5a45', strokeOpacity: sat ? .85 : .6, strokeWeight: 2 });
 function pcMapInit() {
   const G = google.maps, dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
   pcDark = dark; pcMap = new G.Map($('pcMap'), { center: { lat: pcShop.lat, lng: pcShop.lon }, zoom: 12, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: false, clickableIcons: false,
     isFractionalZoomEnabled: true, mapTypeControl: false, cameraControl: false, zoomControl: false, styles: pcStyle(dark), colorScheme: dark ? 'DARK' : 'LIGHT' });
   pcZone = new G.Polyline(Object.assign({ map: pcMap, path: pcZonePts(), clickable: false, zIndex: 1 }, pcZoneTrait(false)));
+  pcRonds = PC_RONDS.map(km => new G.Circle(Object.assign({ map: pcMap, center: { lat: pcShop.lat, lng: pcShop.lon }, radius: km * 1000, fillOpacity: 0, clickable: false, zIndex: 1 }, pcRondTrait(false))));
   pcMap.addListener('dragstart', () => { pcMoved = true; pcZoomed = false; });
   const stop = () => { pcAnim = null; };
   $('pcMap').addEventListener('wheel', () => { stop(); pcZoomed = false; clearTimeout(pcZT); }, { passive: true, capture: true });
@@ -5266,7 +5289,7 @@ function pcMapInit() {
   pcLine = { _p: [] };   // le trajet, dessiné par Pins.route()
   class Pins extends G.OverlayView {   // toutes les étiquettes ensemble : elles s'écartent quand deux clients sont voisins
     onAdd() { this.el = document.createElement('div'); this.el.className = 'pcOv'; this.getPanes().overlayMouseTarget.appendChild(this.el);
-      this.rt = document.createElement('div'); this.rt.className = 'pcRtL'; this.rt.innerHTML = '<svg width="1" height="1"><path class="a"/><path class="b"/><path class="c"/></svg>'; this.getPanes().overlayLayer.appendChild(this.rt); G.OverlayView.preventMapHitsFrom(this.el); }
+      this.rt = document.createElement('div'); this.rt.className = 'pcRtL'; this.rt.innerHTML = '<svg width="1" height="1"><path class="a"/><path class="b"/><path class="c"/></svg>'; this.km = PC_RONDS.flatMap(km => [135, 315].map(deg => { const e = document.createElement('span'); e.className = 'pcKmR'; e.textContent = km + ' km'; this.rt.appendChild(e); return { e, p: pcRondPt(km, deg) }; })); this.getPanes().overlayLayer.appendChild(this.rt); G.OverlayView.preventMapHitsFrom(this.el); }
     // place de chaque étiquette autour de son adresse, sans se chevaucher ; keep : garder la place d'avant tant qu'elle est libre (rien ne saute)
     // box : partie visible de la carte ; une étiquette qui serait coupée au bord passe de l'autre côté de son adresse
     layout(px, keep, box) {
@@ -5290,7 +5313,7 @@ function pcMapInit() {
         + pins.map(p => `<button class="pcPin u-${p.u} ${p.late ? 'late' : ''} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small>${p.k >= 0 ? `<span class="pcN">${p.k + 1}</span>` : ''}</button>`).join('');
       if (this._h !== all) { this.el.innerHTML = all; this._h = all; const sv = this.el.firstChild.children; this.ui = [...this.el.querySelectorAll('.pcPin')].map((b, i) => { b.classList.toggle('hov', !!pcHov && b.dataset.id === pcHov); return { b, l: sv[i * 2], c: sv[i * 2 + 1] }; }); this.shop = this.el.querySelector('.pcShop'); }
       const A = pcAnim, m = $('pcMap'), s = px(pcShop), cs = pr.fromLatLngToContainerPixel(new G.LatLng(pcShop.lat, pcShop.lon)), ox = s.x - cs.x, oy = s.y - cs.y, now = A && A.to ? null : this.layout(px, true, [ox, oy, ox + m.clientWidth, oy + m.clientHeight]); if (now) this.off = now;
-      this.shop.style.translate = s.x + 'px ' + s.y + 'px';
+      this.shop.style.translate = s.x + 'px ' + s.y + 'px'; this.km.forEach(k => { const q = px(k.p); k.e.style.translate = q.x + 'px ' + q.y + 'px'; });
       const wk = pr.getWorldWidth() / 256, w0 = pcW2({ lat: pcShop.lat, lng: pcShop.lon }), box = [[s.x - 17, s.y - 17, 34, 34]];
       pins.forEach((p, i) => {
         const q = px(p.r), u = this.ui[i]; let b = now && now.get(p.r.id);
@@ -5334,7 +5357,7 @@ function pcMapInit() {
 function pcDraw(pool, sel) {
   if (!pcMap || !pcOv) return;
   // seulement les commandes à attribuer : une commande partie en livraison quitte la carte
-  pcOv.pins = pool.filter(hasPos).map(r => { const k = sel.findIndex(x => x.id === r.id); return { r, k, u: pcUrg(r), late: urgency(r) !== null && urgency(r) <= 0, dim: r.lot != null && k < 0, t: shortAddress(r) }; })
+  pcOv.pins = pool.filter(hasPos).map(r => { const k = sel.findIndex(x => x.id === r.id); return { r, k, u: pcUrg(r), late: urgency(r) !== null && urgency(r) <= 0, dim: r.lot != null && k < 0, t: shortAddress(r) + (pcKmTx(r) ? ' · ' + pcKmTx(r) + ' du shop' : '') }; })
     .sort((a, b) => (b.k >= 0) - (a.k >= 0));
   const rt = sel.length ? pcRouteOf(sel) : null, path = rt && rt.path || [], neuf = pcLine._p !== path;
   pcLine._p = path; pcOv.draw(); if (neuf) pcSeeRoute();
@@ -5357,9 +5380,9 @@ function pcSeeRoute() {   // le tracé arrive parfois après le mouvement : s'il
 }
 function pcFitRoute() {
   const sel = pcSel().filter(hasPos); if (!pcMap || !sel.length) return;
-  pcZoomed = true; pcMoved = false; pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...sel.map(r => ({ lat: +r.lat, lng: +r.lon })), ...(pcLine && pcLine._p || [])], pcPad(), .04);
+  pcZoomed = true; pcMoved = false; pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...sel.map(r => ({ lat: +r.lat, lng: +r.lon })), ...(pcLine && pcLine._p || [])], pcPad(), .06);
 }
-function pcFit() { const L = pcPool().filter(r => hasPos(r) && (r.lot != null || filVoit(r))); pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))], pcPad(), L.length ? .02 : .16); }
+function pcFit() { const L = pcPool().filter(r => hasPos(r) && (r.lot != null || filVoit(r))); pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))], pcPad(), L.length ? .1 : .16); }   // jamais plus près qu'une dizaine de km : deux commandes voisines ont l'air voisines
 // Mouvement de la carte : Google saute d'un niveau à l'autre, alors on l'anime nous-mêmes, image par image.
 const pcW2 = p => { const s = Math.sin(p.lat * Math.PI / 180); return { x: (p.lng + 180) / 360 * 256, y: (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 }; };   // position -> pixels du monde au zoom 0
 const pcL2 = p => ({ lat: Math.atan(Math.sinh(Math.PI * (1 - p.y / 128))) * 180 / Math.PI, lng: p.x / 256 * 360 - 180 });
@@ -5374,7 +5397,7 @@ function pcTout() {   // version douce : la vue actuelle montre déjà toutes le
   const v = pcMap._go && pcMap.getBounds(), L = pcPool().filter(r => hasPos(r) && (r.lot != null || filVoit(r))); if (!v || !L.length) return false;
   const P = L.map(r => ({ lat: +r.lat, lng: +r.lon })).concat({ lat: pcShop.lat, lng: pcShop.lon }), e = v.toJSON(), h = e.north - e.south, w = e.east - e.west;
   const la = P.map(p => p.lat), lo = P.map(p => p.lng), max = Math.max(...la), min = Math.min(...la), x0 = Math.min(...lo), x1 = Math.max(...lo);
-  return max < e.north - h * .08 && min > e.south + h * (pcFixe() ? PC_BANDE / pcMapH() + .02 : .04) && x0 > e.west + w * .04 && x1 < e.east - w * .04 && ((max - min) / h > .35 || (x1 - x0) / w > .35); }
+  return max < e.north - h * .08 && min > e.south + h * (pcFixe() ? PC_BANDE / pcMapH() + .02 : .04) && x0 > e.west + w * .04 && x1 < e.east - w * .04 && (h < .2 || (max - min) / h > .35 || (x1 - x0) / w > .35); }
 const pcMapH = () => $('pcMap').closest('.pcMid').clientHeight - $('pcBar').offsetHeight - (pcFixe() ? 0 : pcBandH);   // hauteur de la carte une fois le bandeau en place
 function pcZoomBy(d) { if (!pcMap) return; clearTimeout(pcZT); pcMoved = true; pcZoomed = false; const a = pcAnim; pcGlide(a ? a.c : pcW2(pcMap.getCenter().toJSON()), Math.max(7, Math.min(18, (a ? a.z : pcMap.getZoom()) + d))); }   // clics rapprochés : ils s'additionnent
 function pcGlide(c1, z1) {
@@ -5664,7 +5687,7 @@ document.addEventListener('click', async e => {
       case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
       case 'pcIn': pcZoomBy(1); break;
       case 'pcOut': pcZoomBy(-1); break;
-      case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(pcDark), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRender(); } break;
+      case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(pcDark), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRonds.forEach(x => x.setOptions(pcRondTrait(sat))); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); (pcDoux() && pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
       case 'pcKeySave': {
         const k = $('pcGKey').value.trim();
