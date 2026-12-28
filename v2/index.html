@@ -1000,7 +1000,7 @@
 <!-- ===== Écran PC de la desk (option) ===== -->
 <section id="pc" aria-label="Commandes en attente et carte">
   <aside class="pcList"><div class="pcZone"><div id="pcDecor"></div><div class="pcRows" id="pcRows"></div></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
-  <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcLeg" id="pcLeg"></div><div class="pcTools" id="pcTools"></div></div>
+  <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcLeg" id="pcLeg" title="Limites des communes : © les contributeurs d'OpenStreetMap"></div><div class="pcTools" id="pcTools"></div></div>
     <div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div></div>
     <div class="pcBand" id="pcBand"><div class="pcRoute" id="pcRoute"></div></div></div>
   <div class="pcGrip" id="pcGripL" role="separator" aria-orientation="vertical" aria-label="Largeur de la liste" tabindex="0"></div>
@@ -4818,7 +4818,7 @@ const PC_SHOP = { lat: 50.7262, lon: 4.6246 };   // en attendant la position exa
 const pcWide = matchMedia('(min-width: ' + PC_MIN + 'px)');
 const pcCan = () => !!me && me.role === 'desk' && pcWide.matches && !!appSettings && 'gmaps_js_key' in appSettings;   // la base doit connaître l'option
 const pcOn = () => pcCan() && (localStorage.getItem(PC_KEY) || (window.SD_TEST ? '1' : '0')) === '1';   // version test : ouvert d'office sur un PC, sauf si on l'a fermé
-let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0, pcDark = false;
+let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0, pcDark = false, pcZone = null;
 // Couleur d'urgence, d'après les vraies livraisons : envoyée à moins de 10 min de l'heure prévue, 6 sur 10 arrivent en retard
 function pcUrg(r) {
   const d = urgency(r);
@@ -5077,10 +5077,21 @@ function pcStyle(dark) {
     r('water', 'geometry', { color: c.water }), r('administrative', 'geometry', { visibility: 'off' }), r('administrative.land_parcel', 'all', { visibility: 'off' }), r('administrative.province', 'labels', { visibility: 'off' }), r('administrative.locality', 'labels.text.fill', { color: c.tx }),
     r('road', 'geometry.fill', { color: c.road }), r('road', 'geometry.stroke', { color: c.edge }), r('road.arterial', 'geometry.fill', { color: c.main }), r('road.highway', 'geometry.fill', { color: c.way }), r('road.highway', 'geometry.stroke', { color: c.lim })];
 }
+// Zone livrée : contour extérieur des 11 communes réunies (Wavre, Grez-Doiceau, Ottignies-Louvain-la-Neuve, Chaumont-Gistoux, Rixensart, La Hulpe,
+// Overijse, Huldenberg, Mont-Saint-Guibert, Walhain, Court-Saint-Étienne), simplifié à 40 m, en « encoded polyline ». Limites : © les contributeurs d'OpenStreetMap (ODbL)
+const PC_ZONE = 'wertHy`_ZmcA_@wb@owAcmAumCmEoNtFeF_CwH`CmI~FyAQyE`E{H{Dk_@fFuWwQmMtOsQwKe\\uEsEvAuE{QwKsCmd@gOgMlA_L{BoU_IcPyClCgSgFQ|TeGkDyFjlAtCzIfCjp@qX`BoIt^eBmE~@wKoD`BcAaK_JF|@bF_B`DdCtDiHu@GbHmNtEiC`^rKp@|CjP{MnOM|JzAzGlJDpA|DmDb[~H|K}`@rm@u_@yhAq^etB{DfK_DsCnDcLw[ox@cTwmEsGcu@|CLNyHfN~@v@rVpPmTkHqTq@yUaRhCoCyKuDeUd@_QxGkKkF_ReLA_Nae@cHgi@sU}GuDkLIqSqLkd@{HyN}BgOmMqQcJgb@oDd@Y}D}HzB{F`M}IhB{Zo_@wSof@h`@gYoLmr@jWuf@cZ{t@i@yUzFkp@iB[`@sHvIiKxMtN|AyKx@pLlF_F[`KdBoAx@pGjEXdFwA@uCnDbAPoEfEfDbC}D[oHrD~DdCkBIqErI{D`DvRvFUzVpRrLfc@~W`LvL{Cv[xBqDuPaHaEvJa\\mByO~CkJlAlArAc[bG_F{@oFtTyn@VgW~EeVqCkBL{NoByBjDcCz@aM}ScDrMyTuCsTbEcSsK{EhL}KjDxCdEwAiEiV|DyCjP^{CiLJiK}CnAi@|HkBeEvEcXbI{BdEdGjH`@zJg]dHvAhCkDjH@pCuHxAfDzCgHbDfCpTw`AqBqLh@cJlBaDnFnDgAdExANfGeVnD~B~@}EjPxG`u@{wAhSwp@pz@}@|ZgGfe@hVjFzH`FwRbMe@zSuJpEtCfNa^{A_ApAqFbU`WzCbL~V~OtN\\tEiHwIua@|J}TxDkg@xUaMzPq]~ArEdDyCpDmTpLgGjA|JnJs@FcFpH{ArE`TvNcIoI`{ABhXvCvUiGhKvFrN|A|\\lGfOhDxA~@cMvO}FnNra@xPuArRgt@tNuO`Ik@eAqGdNoi@{@sCbGkIdk@laAxBmFx^nWhAcc@jL~CzCtN`Ee@bAzCpYwKvNxg@vZwYv@`Bl@eG}BmGpQQx[dVbCr[gBj@|DvNpFkDc@uJzC{PfPgBhZaYp^~ApM{E~JpAhAkCbD`Cb\\tz@bArOtI~EcPxTlAhAyAxItMlDpBnEsGxVpKjKt@pHeDbJjS|WfF~OxIgDjEuRxGhJlIkM~JYhBxGDnh@dEmHzApCk]bo@pE`KeLxXjCjBm]~}@`GlIy^`e@fKbl@hCc@hEnOCxNdNdFoAtKdEhAmXjTpBrEcArH_O_F{NxP}BqBD_HsCcBrAcEqNkc@yEuCqBgIkD|AkAqPiRpKoTdTyFlXbBpEg]dJfQzr@{LcJuGWpLt_@oJt\\cHuFwBjCzKdGdLzRzKqGtJw`@rMvDRdX|AzCrHeMzCjGfDcIr\\ll@rGz@fY`]}CdJ~BzB{Ltq@jFf@?tDqEd@eA`G`B|LcBX\\lGwMpu@z@xPbBkBrBpGsClDiA|MhVtLjz@npAwHzt@|EnCeF|[gF|BhFAnTt^}_@zvB|Nr@bQdV{DGwCrJa\\hWFjHkFMdH`f@cFtArBjYcJ|D{UeICi[wByLkKcc@}\\y|@cHpF~AfF_DfFoTpI{EjUsMcNcJN}IwG_AaIuUsW_EYwRuY{EsAmExXuJ_NsAjBaD{CyC~H{G`CgDqLcFvLgKd@qC~OfCxDmKdD|DvI{HnLlEdHoRpSyJli@kLbLzQr}@eDh]}C|IiDf@tAfh@}H_LeTnJ}OdAoDaXa]_a@j@gLiMwV{Ab@{B{HqLnI{CaGr@qR_IeVuFc@uDpV{PyI{@xCoJ_PyTgMxGsWRoWkCwAwHfZ}PaFeHyLsWo@yEoFq]toAlChJaQte@xAhNkGfFa@lHeC~As@}C_S`CsByA|@sGaCiBwK`UdEb]cMfFuIhWsTd^iXb`@qKrG~Iv\\tNvTn@xNyJrMyDny@|Zvh@fDdNiB~BfKlW}BzChCb[mOmCeCeJ_FRsIaL{EOrP|WaA|EyNsJ_Ndu@rAl[';
+function pcZonePts() {
+  const P = []; let i = 0, a = 0, b = 0;
+  const lit = () => { let r = 0, s = 0, c; do { c = PC_ZONE.charCodeAt(i++) - 63; r |= (c & 31) << s; s += 5; } while (c > 31); return r & 1 ? ~(r >> 1) : r >> 1; };
+  while (i < PC_ZONE.length) { a += lit(); b += lit(); P.push({ lat: a / 1e5, lng: b / 1e5 }); }
+  return P;
+}
+const pcZoneTrait = sat => ({ strokeColor: sat ? '#ffffff' : pcDark ? '#8fb39a' : '#3d5a45', strokeOpacity: sat ? .85 : .6, strokeWeight: 2 });
 function pcMapInit() {
   const G = google.maps, dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
   pcDark = dark; pcMap = new G.Map($('pcMap'), { center: { lat: pcShop.lat, lng: pcShop.lon }, zoom: 12, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: false, clickableIcons: false,
     isFractionalZoomEnabled: true, mapTypeControl: false, cameraControl: false, zoomControl: false, styles: pcStyle(dark), colorScheme: dark ? 'DARK' : 'LIGHT' });
+  pcZone = new G.Polyline(Object.assign({ map: pcMap, path: pcZonePts(), clickable: false, zIndex: 1 }, pcZoneTrait(false)));
   pcMap.addListener('dragstart', () => { pcMoved = true; pcZoomed = false; });
   const stop = () => { pcAnim = null; };
   $('pcMap').addEventListener('wheel', () => { stop(); pcZoomed = false; clearTimeout(pcZT); }, { passive: true, capture: true });
@@ -5478,7 +5489,7 @@ document.addEventListener('click', async e => {
       case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
       case 'pcIn': pcZoomBy(1); break;
       case 'pcOut': pcZoomBy(-1); break;
-      case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(pcDark), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcRender(); } break;
+      case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(pcDark), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); pcFit(); break;
       case 'pcKeySave': {
         const k = $('pcGKey').value.trim();
