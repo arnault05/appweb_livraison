@@ -384,9 +384,19 @@
   .dord .orow { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
   .chk { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--field-line); display: grid; place-items: center; font: 800 17px var(--mono); color: #fff; }
   .chk.on { background: var(--blue); border-color: var(--blue); }
-  .sendBar { margin-top: 12px;
-    display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: 20px; background: var(--inv-bg); color: var(--inv-tx);
-    animation: fadeIn .15s ease both; }
+  .sendBar { margin-top: 12px; padding: 8px 10px 10px; border-radius: 20px; background: var(--inv-bg); color: var(--inv-tx); animation: fadeIn .15s ease both; }
+  .sbTop { display: flex; align-items: center; gap: 8px; padding-left: 6px; } .sbActs { display: flex; gap: 8px; margin-top: 4px; }
+  .sbDuo { display: flex; gap: 2px; min-width: 0; } .sbActs > .sbGo, .sbActs > .sbDuo { flex: 1.7; } .sbDuo .sbGo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sbActs .sbDuo .sbGo:first-child, .pcGo .sbDuo .sbGo:first-child { border-top-right-radius: 5px; border-bottom-right-radius: 5px; } .sbActs .sbDuo .sbAlt, .pcGo .sbDuo .sbAlt { flex: none; width: 46px; padding: 0; display: grid; place-items: center; border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
+  .sbAlt svg { transition: transform .2s; } .sbAlt[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .sendBar .sbPrep { flex: 1; background: transparent; color: inherit; border: 1.5px solid currentColor; font-weight: 600; font-size: 15px; min-height: 48px; padding: 0 12px; border-radius: 14px; }
+  .dirP { margin-top: 10px; } .dirP .lotPick, .pcPick .lotPick { margin-top: 0; border-top: 0; } .dirP .lotPickIn, .pcPick .lotPickIn { padding: 0 8px 2px 0; }
+  /* envoi : annulable quelques secondes */
+  .envBar { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 29; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px); padding: 7px 7px 7px 18px; border-radius: 18px; overflow: hidden;
+    background: var(--inv-bg); color: var(--inv-tx); font-size: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, .22); opacity: 0; visibility: hidden; transform: translate(-50%, 16px); transition: opacity .2s ease, transform .28s cubic-bezier(.2, .8, .2, 1), visibility 0s .2s; }
+  .envBar.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; } body.inApp .envBar { bottom: calc(env(safe-area-inset-bottom) + 92px); }
+  .envBar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .envBar button { flex: none; min-height: 46px; padding: 0 18px; border-radius: 13px; background: var(--hi); color: var(--on-hi); font-weight: 700; font-size: 15px; }
+  .envBar i { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--hi); transform-origin: left; animation: envT 7s linear both; } @keyframes envT { to { transform: scaleX(0); } }
   .sendBar .sbTx { flex: 1; min-width: 0; }
   .sendBar .sbTx b { display: block; font-size: 15px; }
   .sendBar .sbTx small { display: block; font-size: 12.5px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -871,7 +881,8 @@
   body.pc { --pcR: 430px; --pcL: clamp(270px, 21vw, 350px); margin-left: calc(100% - var(--pcR)); }
   body.pc #pc { display: grid; grid-template-columns: var(--pcL) minmax(0, 1fr); position: fixed; left: 0; top: var(--pcTop, 0px); bottom: 0; right: var(--pcR); z-index: 5; background: var(--bg); border-right: 1px solid var(--line); }
   body.pc .modal { left: auto; width: var(--pcR); }
-  body.pc .toast { left: calc(100% - var(--pcR) / 2); max-width: calc(var(--pcR) - 32px); }
+  body.pc .toast, body.pc .envBar { left: calc(100% - var(--pcR) / 2); max-width: calc(var(--pcR) - 32px); } body.pc .envBar { bottom: 24px; }
+  .pcPick { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); max-height: 38vh; overflow-y: auto; } .pcPick .dgrid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); padding-top: 7px; } .pcPick .dtile { min-height: 56px; } .pcPick .dmore { width: auto; min-height: 38px; padding: 0 16px; font-size: 14px; }
   @media (max-width: 1500px) { body.pc { --pcR: 390px; } }
   /* bords à glisser entre liste | carte | app (double clic : taille d'origine) */
   .pcGrip { position: absolute; top: 0; bottom: 0; width: 12px; z-index: 6; cursor: col-resize; touch-action: none; } #pcGripL { left: calc(var(--pcL) - 3px); } #pcGripR { right: -3px; }
@@ -897,7 +908,7 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme]) .pcCar .ca { stroke: rgba(255, 255, 255, .45); } }
   .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
   .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
-  .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .go { background: var(--blue); color: var(--on-blue); padding: 0 16px; }
+  .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .sbGo { background: var(--blue); color: var(--on-blue); padding: 0 16px; } .pcRt .pcGo .sbAlt { width: 34px; padding: 0; }
   body.pc .tabbar { display: none; } .tcMin { color: var(--mute); font-size: 14px; white-space: nowrap; } .lotTop small em { font-style: normal; font-weight: 700; color: var(--u); }
   .pcRow { width: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 11px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: transparent; padding: 9px 12px 9px 10px; position: relative; border-bottom: 1px solid var(--line); }
   .pcRow:hover, .pcRow.hov { background: var(--soft); } .pcRow.on { background: var(--blue-l); }
@@ -1146,6 +1157,7 @@
 
 <div id="sendHost"></div>
 <div class="toast" id="toast"></div>
+<div class="envBar" id="envBar" role="status"></div>
 
 <script>
 // ================= Réglages =================
@@ -2656,7 +2668,7 @@ function groupBox(pool) {
 }
 // ================= Desk : écran simple, comme GeoLoc =================
 // 1) on touche les N° dans l'ordre de livraison (1, 2, 3…) ; retoucher décoche ;
-// 2) « Valider la tournée » la range en attente ; 3) toucher une tournée : N° déjà numérotés ; toucher = enlever le n°, retoucher = à la suite ;
+// 2) « Envoyer » montre les livreurs, « Préparer » la range en attente ; 3) toucher une tournée : N° déjà numérotés ; toucher = enlever le n°, retoucher = à la suite ;
 //    ajouter = toucher un N° en haut ; « Envoyer » ouvre le choix du livreur ; les N° sans numéro repartent en attente.
 let deskStep = 'pick', deskLot = null, showTours = false, deskAllDrivers = false;
 const numOf = r => r.commande ? cmdSafe(r.commande).replace(/^#/, '') : '?';
@@ -2703,26 +2715,6 @@ function numTile(r) {
     ${gi >= 0 ? `<span class="ord">${gi + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn" title="Problème de lecture de l\'adresse">!</span>' : ''}
     <b>${esc(numOf(r))}</b>${r.tk_annulee ? '<small class="gone annul">annulée Takeaway</small>' : r.geoloc_gone_at ? '<small class="gone">hors GeoLoc</small>' : ''}</button>`;
 }
-function renderDeskDriver(pool) {   // étape 2 : choisir le livreur
-  const items = deskLot != null ? (lotsOf(pool).find(l => l.n === deskLot) || { items: [] }).items : group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
-  if (!items.length) { deskStep = 'pick'; deskLot = null; return renderDesk(); }
-  $('hello').textContent = deskLot != null ? 'Tournée prête ' + deskLot : 'Nouvelle tournée';
-  $('count').textContent = items.map(numOf).join(' → ');
-  const L = staff.filter(x => x.role === 'livreur');
-  const working = x => onShift(x) || isReturning(x) || isComing(x) || x.nom === deskDriver || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');   // celui qu'on vient de choisir reste visible
-  const on = L.filter(working).map(x => x.nom).sort(), off = L.filter(x => !working(x)).map(x => x.nom).sort();
-  const tile = n => {
-    const rec = staffRec(n), cur = currentTour(n);
-    const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur !== null ? 'en tournée' : isComing(rec) ? 'arrive ' + hhmm(rec.vient_eta) : 'disponible';
-    return `<button class="dtile ${deskDriver === n ? 'sel' : ''} ${on.includes(n) ? '' : 'off'}" data-a="deskPick" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
-  };
-  let h = `<button class="ghost" style="min-height:40px" data-a="deskBack">‹ Modifier la sélection</button>
-    <div class="card tourSum"><div class="muted">Ordre de livraison</div><div class="tourNums">${items.map((r, i) => `<span><i>${i + 1}</i>${esc(numOf(r))}</span>`).join('')}</div></div>
-    <h2>Livreur</h2><div class="dgrid">${on.map(n => rmTile(n, tile(n))).join('') || '<div class="muted">Aucun livreur connecté.</div>'}</div>
-    ${rmBtn(on)}${off.length ? `<button class="dmore${deskAllDrivers ? ' open' : ''}" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
-    <button class="primary" style="margin-top:22px;min-height:60px" data-a="tourGo" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Départ · ' + esc(dn(deskDriver)) : 'Choisis un livreur'}</button>`;
-  $('list').innerHTML = h;
-}
 // tuile « + » à la suite des N° : ajouter une commande (photo du ticket ou à la main)
 const ADD_TILE = `<button class="ntile addTile" data-a="addOrder" aria-label="Ajouter une commande"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`;
 function renderDesk() {
@@ -2734,8 +2726,8 @@ function renderDesk() {
     const kept = group.ids.filter(id => pool.some(r => r.id === id && r.lot == null));
     if (kept.length !== group.ids.length) { group.ids = kept; saveGroup(); }
   }
+  if (!group.ids.length) dirPick = false;
   if (deskDriver && !staff.some(x => x.nom === deskDriver)) deskDriver = '';
-  if (deskStep === 'driver') return renderDeskDriver(pool);
   $('hello').textContent = 'Attente livraison';
   if (rowsLoaded && !lotBusy) dropEmptyLots();
   const free = pool.filter(r => r.lot == null), lots = lotsOf(pool);
@@ -2768,7 +2760,6 @@ function renderDesk() {
   } else h += `<h2>Tournées en cours</h2>` + teamSummary().h;   // toujours affiché (plus de bouton Voir / Masquer)
   h += sigLink();
   $('list').innerHTML = h;
-  $('sendHost').innerHTML = driverSheet();
 }
 // Détail des tournées (onglet Livreurs) : ordre, adresses, flèches, retirer, changer de livreur
 let tcOpen = new Set();   // livreurs dont le détail des commandes est déroulé (onglet En livraison)
@@ -2812,43 +2803,108 @@ function tourCards(order) {
 }
 
 // ---- Barre d'envoi : apparaît dès qu'une commande est cochée ----
+// « Préparer » range la tournée en dessous pour plus tard ; « Envoyer » montre les livreurs, et toucher un nom envoie tout de suite.
+// Un seul livreur disponible : le bouton devient « Envoyer à Sam » et envoie directement (la flèche montre les autres).
 function sendBar(pool) {
   const items = group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
-  if (!items.length || deskStep !== 'pick') return '';
+  if (!items.length) return '';
   return `<div class="sendBar">
-    <div class="sbTx"><b>${items.map(numOf).join(' → ')}</b></div>
-    <button class="sbClear" data-a="clearSel">Vider</button>
-    <button class="sbGo" data-a="tourValidate">Valider la tournée</button>
-  </div>`;
+    <div class="sbTop"><div class="sbTx"><b>${items.map(r => esc(numOf(r))).join(' → ')}</b></div><button class="sbClear" data-a="clearSel">Vider</button></div>
+    <div class="sbActs">${envBtns()}</div>
+  </div>${dirPick ? `<div class="card dirP">${pickPanel('g')}</div>` : ''}`;
+}
+function seulLibre() {   // le seul livreur de service sans tournée ; '' s'il n'y en a aucun ou plusieurs
+  const L = staff.filter(x => x.role === 'livreur' && onShift(x) && !isReturning(x) && !isComing(x) && currentTour(x.nom) === null);
+  return L.length === 1 ? L[0].nom : '';
+}
+function envBtns() {
+  const n = seulLibre(), x = `aria-expanded="${dirPick}"`;
+  return `<button class="sbPrep" data-a="tourValidate" title="Ranger la tournée pour l'envoyer plus tard">Préparer</button>` + (n
+    ? `<span class="sbDuo"><button class="sbGo" data-a="dirOne" data-v="${esc(n)}">Envoyer à ${esc(dn(n))}</button><button class="sbGo sbAlt" data-a="dirAsk" ${x} aria-label="Choisir un autre livreur" title="Un autre livreur">${ICON_DN}</button></span>`
+    : `<button class="sbGo" data-a="dirAsk" ${x}>Envoyer</button>`);
 }
 function lotDrivers(l) {   // tournée ouverte : « Annuler » et « Envoyer » ; « Envoyer » déroule les livreurs juste en dessous
-  if (lotPick) return lotPickPanel(l);
+  if (lotPick) return pickPanel('l');
   return `<div class="lotGo"><button class="ghost" data-a="lotUndo" data-v="${l.n}">Annuler</button>
       <button class="primary" data-a="lotAskDriver">Envoyer</button></div>`;
 }
-let lotPick = false, lotPickAnim = false;
-const driverSheet = () => '';   // (ancienne fenêtre par-dessus l'écran : remplacée par le panneau déroulé dans la tournée)
-function lotPickPanel(l) {   // les livreurs (ceux qui ont ouvert l'app ce service d'abord), déroulés sous les N° de la tournée
-  if (!l) return '';
-  const nums = l.items.filter(r => r.sac != null).sort((a, b) => a.sac - b.sac);
+let lotPick = false, lotPickAnim = false, dirPick = false, pickAt = 0;   // pickAt : un double-clic sur « Envoyer » ne doit pas toucher un nom
+function pickPanel(src) {   // les livreurs (ceux qui ont ouvert l'app ce service d'abord) ; toucher un nom envoie. src : g = commandes cochées, l = tournée préparée
   const L = staff.filter(x => x.role === 'livreur');
-  const working = x => onShift(x) || isReturning(x) || isComing(x) || x.nom === deskDriver || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');   // celui qu'on vient de choisir reste visible
+  const working = x => onShift(x) || isReturning(x) || isComing(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');
   const rank = n => { const rec = staffRec(n); return isReturning(rec) || (currentTour(n) === null && isComing(rec)) ? 1 : currentTour(n) === null ? 0 : 2; };
   const on = L.filter(working).map(x => x.nom).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)), off = L.filter(x => !working(x)).map(x => x.nom).sort();
   const tile = n => {
     const rec = staffRec(n), cur = currentTour(n);
     const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur !== null ? 'en tournée' : isComing(rec) ? 'arrive ' + hhmm(rec.vient_eta) : 'disponible';
-    return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''} ${deskDriver === n ? 'sel' : ''}" data-a="lotSendTo" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
+    return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''}" data-a="lotSendTo" data-s="${src}" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
   };
-  const anim = lotPickAnim ? 'anim' : '';
-  return `<div class="lotPick ${anim}" data-key="lot-pick"><div class="lotPickIn">
+  return `<div class="lotPick ${lotPickAnim ? 'anim' : ''}" data-key="lot-pick"><div class="lotPickIn">
     <div class="lotPickT">Envoyer à</div>
     <div class="dgrid">${on.map((n, i) => rmTile(n, tile(n)).replace(/^<(button|div) class="/, `<$1 style="--i:${i}" class="`)).join('') || '<div class="muted">Aucun livreur n\'a ouvert l\'app ce service.</div>'}</div>
     ${rmBtn(on)}${off.length ? `<button class="dmore${deskAllDrivers ? ' open' : ''}" data-a="deskAllDrv">${deskAllDrivers ? 'Masquer les autres' : 'Autres livreurs (' + off.length + ')'}</button>${deskAllDrivers ? `<div class="dgrid" style="margin-top:8px">${off.map(tile).join('')}</div>` : ''}` : ''}
-    <div class="lotGo"><button class="ghost" data-a="lotPickClose">Retour</button>
-      <button class="primary" data-a="lotConfirm" ${deskDriver ? '' : 'disabled'}>${deskDriver ? 'Envoyer à ' + esc(dn(deskDriver)) : 'Envoyer'}</button></div>
+    ${src === 'l' ? '<div class="lotGo" style="grid-template-columns:1fr"><button class="ghost" data-a="lotPickClose">Retour</button></div>' : ''}
   </div></div>`;
 }
+// ---- Envoi : la tournée part tout de suite, « Annuler » reste possible quelques secondes ----
+// La notification du livreur attend la fin de ce délai : une erreur corrigée à temps ne fait sonner personne.
+const ENV_MS = 7000;
+let envoi = null, envBusy = false;
+async function patchSi(id, cond, f) {   // modifie seulement si la commande est encore dans l'état attendu
+  f.updated_at = new Date().toISOString();
+  const r = await api('deliveries?id=eq.' + id + '&' + cond, { method: 'PATCH', body: f }), i = rows.findIndex(x => x.id === id);
+  if (r && r[0]) { if (i >= 0) rows[i] = fixMerged(r[0]); return true; }
+  if (r === null) { if (i >= 0) { Object.assign(rows[i], f); saveCache(); } return true; }   // hors ligne : envoyé plus tard
+  return false;
+}
+async function envoyer(who, items, left, lot) {   // items : dans l'ordre ; left : sans numéro, repartent en attente ; lot : n° de la tournée préparée, sinon null
+  if (envBusy || !who || !items.length) return;
+  envBusy = true;
+  try {
+    envFin();   // un envoi encore annulable juste avant : confirmé
+    const avant = [...items, ...left].map(r => ({ id: r.id, sac: r.sac ?? null, tournee: r.tournee ?? null, num: numOf(r) }));
+    const q = quickTarget(who), base = q.ajout ? nextSac(who, q.tour) - 1 : 0;
+    const res = await Promise.allSettled([...items.map((r, i) => patchSi(r.id, 'statut=eq.a_attribuer', { livreur: who, tournee: q.tour, sac: base + i + 1, statut: 'attribuee', lot: null })),
+      ...left.map(r => patchSi(r.id, 'statut=eq.a_attribuer', { lot: null, sac: null }))]);
+    const ok = i => res[i].status === 'fulfilled' && res[i].value, parties = avant.slice(0, items.length).filter((a, i) => ok(i)), prises = avant.slice(0, items.length).filter((a, i) => res[i].status === 'fulfilled' && !res[i].value);
+    if (parties.length) {
+      if (lot == null) { group.ids = group.ids.filter(x => !parties.some(a => a.id === x)); saveGroup(); } else { deskLot = null; lotPick = false; }
+      dirPick = false; rmMode = false; deskAllDrivers = false;
+      envoi = { who, tour: q.tour, ajout: q.ajout, lot, parties, left: avant.slice(items.length) };
+      envoi.t = setTimeout(envFin, ENV_MS); envBar();
+    }
+    if (prises.length) { toast('Trop tard : ' + prises.map(a => a.num).join(', ') + ' déjà prise' + (prises.length > 1 ? 's' : '')); refresh().catch(() => {}); }
+    render();
+    if (res.some(x => x.status === 'rejected')) throw new Error('envoi incomplet');
+  } finally { envBusy = false; }
+}
+function envFin() {   // plus d'annulation possible : on prévient le livreur
+  const e = envoi; if (!e) return;
+  clearTimeout(e.t); envoi = null; envBar();
+  const n = e.parties.filter(a => rows.some(r => r.id === a.id && r.livreur === e.who && r.statut === 'attribuee')).length; if (!n) return;
+  if (!onShift(staffRec(e.who))) setService(e.who, true).catch(() => {});
+  notifyDriver(e.who, e.tour, n, e.ajout);
+}
+async function envAnnule() {   // tout revient comme avant l'envoi, prêt à partir chez un autre livreur
+  const e = envoi; if (!e || envBusy) return;
+  envBusy = true; clearTimeout(e.t); envoi = null; envBar();
+  try {
+    const max = Math.max(0, ...rows.filter(r => r.lot != null).map(r => r.lot)), lot = e.lot == null ? null : rows.some(r => r.lot === e.lot) ? max + 1 : e.lot, back = [];
+    for (const a of e.parties) if (await patchSi(a.id, 'statut=eq.attribuee&livreur=eq.' + encodeURIComponent(e.who), { livreur: null, tournee: a.tournee, sac: a.sac, lot, statut: 'a_attribuer' })) back.push(a.id);
+    for (const a of e.left) await patchSi(a.id, 'statut=eq.a_attribuer&lot=is.null', { lot, sac: null });
+    if (!back.length) toast('Trop tard : la tournée est déjà partie');
+    else if (lot != null) { deskLot = lot; lotPick = true; dirPick = false; }
+    else if (!group.ids.length) { group.ids = back; saveGroup(); dirPick = true; lotPick = false; }
+    pickAt = Date.now(); render();
+  } catch (x) { envoi = e; e.t = setTimeout(envFin, ENV_MS); envBar(); render(); throw x; }
+  finally { envBusy = false; }
+}
+function envBar() {
+  const b = $('envBar'), e = envoi; b.classList.toggle('on', !!e); if (!e) return;
+  b.innerHTML = `<span><b>${e.parties.map(a => esc(a.num)).join(', ')}</b> → ${esc(dn(e.who))}</span><button data-a="envUndo">Annuler</button><i style="animation-duration:${ENV_MS}ms"></i>`;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) envFin(); });
+addEventListener('pagehide', envFin);
 let detailId = null;
 function detailSheet(r) {   // détail d'une commande (appui long sur son N°)
   return `<div class="card detail" id="detailCard">
@@ -5070,14 +5126,14 @@ function pcRouteHtml(sel) {
   if (!sel.length) return '';   // rien de choisi : pas de bandeau, la carte prend toute la hauteur
   const r = pcRouteOf(sel), miss = sel.filter(x => !hasPos(x)), nums = sel.map(x => esc(numOf(x))).join(' → ');
   const warn = miss.length ? `<div class="err" style="margin-top:8px">${miss.map(x => 'La ' + esc(numOf(x))).join(', ')} n'${miss.length > 1 ? 'ont' : 'a'} pas de position : ${miss.length > 1 ? 'elles ne comptent' : 'elle ne compte'} pas dans ce trajet.</div>` : '';
-  const clr = group.ids.length ? '<span class="pcGo"><button data-a="clearSel">Vider</button><button class="go" data-a="tourValidate">Valider la tournée</button></span>' : '';
-  if (!r || !r.legs) return `<div class="pcRt"><b>${nums}</b><span class="muted">${r && r.fail ? 'Trajet indisponible, nouvel essai dans un instant' : r ? 'Calcul du trajet…' : ''}</span>${clr}</div>${warn}`;
+  const clr = group.ids.length ? '<span class="pcGo"><button data-a="clearSel">Vider</button>' + envBtns() + '</span>' : '', qui = group.ids.length && dirPick ? `<div class="pcPick">${pickPanel('g')}</div>` : '';
+  if (!r || !r.legs) return `<div class="pcRt"><b>${nums}</b><span class="muted">${r && r.fail ? 'Trajet indisponible, nouvel essai dans un instant' : r ? 'Calcul du trajet…' : ''}</span>${clr}</div>${warn}${qui}`;
   let t = Date.now(); const stop = etaStop(), t0 = t;
   const steps = r.list.map((x, i) => { t += r.legs[i] * 60000; const at = t, d = urgency(x), lateBy = d === null ? null : Math.round((at - Date.now()) / 60000 - d); t += stop * 60000;
     return `<div class="pcG">${Math.max(1, Math.round(r.legs[i]))} min</div><div class="pcS"><b>${esc(numOf(x))}</b><strong>${hhmm(at)}</strong><br>${lateBy === null ? '&nbsp;' : lateBy > 0 ? `<span class="${lateBy >= 10 ? 'ko' : ''}">${lateBy} min après</span>` : `<span class="ok">${lateBy === 0 ? 'pile à l\'heure' : -lateBy + ' min avant'}</span>`}</div>`; }).join('');
   const back = r.legs[r.legs.length - 1]; t += (back + etaMarge()) * 60000;
   return `<div class="pcRt"><b>${Math.round((t - t0) / 60000)} min</b><span class="muted">${nums}${r.km ? ' · ' + r.km.toFixed(r.km < 10 ? 1 : 0).replace('.', ',') + ' km' : ''} · ${r.src === 'google' ? 'avec les bouchons (Google, ' + hhmm(r.at) + ')' : r.wait ? 'calcul des bouchons…' : 'sans les bouchons'}</span>${clr}</div>
-    <div class="pcSt"><div class="pcS bout"><b>Départ</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS bout" title="Retour au shop"><b>Arrivée</b><strong>${hhmm(t)}</strong></div></div>${warn}`;
+    <div class="pcSt"><div class="pcS bout"><b>Départ</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS bout" title="Retour au shop"><b>Arrivée</b><strong>${hhmm(t)}</strong></div></div>${warn}${qui}`;
 }
 // ---- Carte Google Maps (clé d'affichage réglée par l'admin, limitée à notre adresse) ----
 function pcMsg(t, x) { $('pcNo').classList.toggle('hidden', !t); $('pcNo').innerHTML = t ? `<b>${t}</b><span>${x || ''}</span>` : ''; }
@@ -5434,7 +5490,7 @@ async function driverAtShop(nom, tournee) {
 async function notifyDriver(livreur, tournee, n, ajout) {
   if (!ajout && me && me.role !== 'livreur') driverAtShop(livreur, tournee).catch(() => {});
   try {
-    await fetch(SUPABASE_URL + '/functions/v1/notify', { method: 'POST',
+    await fetch(SUPABASE_URL + '/functions/v1/notify', { method: 'POST', keepalive: true,
       headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'x-team-code': localStorage.getItem(CODE_KEY) || '', 'Content-Type': 'application/json' },
       body: JSON.stringify({ livreur, tournee, n, ajout }) });
   } catch (e) { /* la notification est un bonus : l'envoi de la tournée a déjà réussi */ }
@@ -6039,10 +6095,9 @@ document.addEventListener('click', async e => {
         b.disabled = true;
         await Promise.all(ids.map((gid, i) => patch(gid, { lot, sac: i + 1 })));
         group.ids = []; saveGroup();
-        deskLot = lot; deskDriver = ''; lotPick = false;   // la tournée reste ouverte avec « Envoyer » : pas de touche en plus
+        deskLot = lot; deskDriver = ''; lotPick = dirPick = false;   // la tournée reste ouverte avec « Envoyer » : pas de touche en plus
         render(); break;
       }
-      case 'deskBack': deskStep = 'pick'; deskLot = null; render(); break;
       case 'deskAllDrv': deskAllDrivers = !deskAllDrivers; render(); break;
       case 'toggleTours': showTours = !showTours; render(); break;
       case 'detailClose': detailId = null; render(); break;
@@ -6050,31 +6105,30 @@ document.addEventListener('click', async e => {
         await lotQ;
         const l = lotsOf(rows.filter(r => r.statut === 'a_attribuer')).find(x => x.n === deskLot);
         if (!l || !l.items.some(r => r.sac != null)) { toast('Aucune commande numérotée dans cette tournée'); break; }
-        lotPick = true; lotPickAnim = true; deskDriver = ''; deskAllDrivers = false; render(); lotPickAnim = false;
+        lotPick = true; dirPick = false; pickAt = Date.now(); lotPickAnim = true; deskDriver = ''; deskAllDrivers = false; render(); lotPickAnim = false;
         setTimeout(() => { const el = document.querySelector('.lotPick'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
         break;
       }
       case 'lotPickClose': lotPick = false; rmMode = false; render(); break;
-      case 'lotSendTo': deskDriver = deskDriver === b.dataset.v ? '' : b.dataset.v; deskAllDrivers = false; render(); break;   // on choisit, on n'envoie pas encore
-      case 'lotConfirm':   // « Valider » : là, la tournée part
-        if (!deskDriver) { toast('Choisis d\'abord un livreur'); break; }
-        lotPick = false; rmMode = false; if (!onShift(staffRec(deskDriver))) setService(deskDriver, true).catch(() => {});
-      // falls through
-      case 'tourGo': {
-        const who = deskDriver; if (!who) { toast("Tu n'as pas sélectionné de livreur"); break; }
+      case 'dirAsk':   // « Envoyer » : montre ou cache les livreurs
+        if (Date.now() - pickAt < 450) break;
+        pickAt = Date.now(); dirPick = !dirPick; deskAllDrivers = false;
+        if (dirPick) lotPick = false;
+        lotPickAnim = dirPick && !pcOn(); render(); lotPickAnim = false;
+        if (dirPick) setTimeout(() => { const el = document.querySelector('.dirP'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+        break;
+      case 'envUndo': await envAnnule(); break;
+      case 'dirOne':
+      case 'lotSendTo': {   // toucher un nom : la tournée part (« Annuler » reste possible quelques secondes)
+        if (b.dataset.a === 'lotSendTo' && Date.now() - pickAt < 450) break;
         await lotQ;
         const pool = rows.filter(r => r.statut === 'a_attribuer');
-        const all = deskLot != null ? (lotsOf(pool).find(l => l.n === deskLot) || { items: [] }).items : [];
-        const items = all.filter(r => r.sac != null).sort((a, c) => a.sac - c.sac), left = all.filter(r => r.sac == null);
-        if (!items.length) { toast('Aucune commande numérotée dans cette tournée'); break; }
-        const q = quickTarget(who), base = q.ajout ? nextSac(who, q.tour) - 1 : 0;
-        b.disabled = true; b.textContent = 'Envoi…';
-        await Promise.all([...items.map((r, i) => patch(r.id, { livreur: who, tournee: q.tour, sac: base + i + 1, statut: 'attribuee', lot: null })),
-          ...left.map(r => patch(r.id, { lot: null, sac: null }))]);
-        if (deskLot == null) { group.ids = []; saveGroup(); }
-        deskStep = 'pick'; deskLot = null; deskDriver = ''; render();
-        notifyDriver(who, q.tour, items.length, q.ajout);
-        toast(plural(items.length, 'commande') + ' → ' + dn(who) + ' · tournée ' + q.tour + (left.length ? ' · ' + left.map(numOf).join(', ') + ' remise' + (left.length > 1 ? 's' : '') + ' en attente' : '')); break;
+        if (b.dataset.s === 'l') {
+          const all = (lotsOf(pool).find(l => l.n === deskLot) || { items: [] }).items, items = all.filter(r => r.sac != null).sort((a, c) => a.sac - c.sac);
+          if (!items.length) { toast('Aucune commande numérotée dans cette tournée'); break; }
+          await envoyer(b.dataset.v, items, all.filter(r => r.sac == null), deskLot);
+        } else await envoyer(b.dataset.v, group.ids.map(x => pool.find(r => r.id === x)).filter(Boolean), [], null);
+        break;
       }
       case 'lotOpen': { const n = +b.dataset.v; if (deskLot !== n) { const was = deskLot; deskLot = n; deskDriver = ''; lotPick = false; if (was != null) dropEmptyLots(was); render(); } break; }
       case 'lotClose': { const was = deskLot; deskLot = null; deskDriver = ''; lotPick = false; if (was != null) dropEmptyLots(was); render(); break; }
@@ -6102,18 +6156,7 @@ document.addEventListener('click', async e => {
         await Promise.all(ids.map((gid, i) => patch(gid, { lot: n, sac: start + i + 1 })));
         group.ids = []; saveGroup(); render(); toast(plural(ids.length, 'commande') + ' ajoutée' + (ids.length > 1 ? 's' : '') + ' à la tournée ' + n); break;
       }
-      case 'clearSel': group.ids = []; saveGroup(); render(); break;
-      case 'sendSel': {
-        const who = deskDriver, ids = group.ids.filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer'));
-        if (!who || !ids.length) break;
-        const q = quickTarget(who), base = q.ajout ? nextSac(who, q.tour) - 1 : 0;
-        b.disabled = true; b.textContent = 'Envoi…';
-        await Promise.all(ids.map((gid, i) => patch(gid, { livreur: who, tournee: q.tour, sac: base + i + 1, statut: 'attribuee' })));
-        group = { livreur: '', ids: [], target: null }; saveGroup(); render();
-        notifyDriver(who, q.tour, ids.length, q.ajout);
-        toast(plural(ids.length, 'commande') + ' envoyée' + (ids.length > 1 ? 's' : '') + ' à ' + dn(who) + ' · tournée ' + q.tour);
-        break;
-      }
+      case 'clearSel': group.ids = []; dirPick = false; saveGroup(); render(); break;
       case 'deskAll': deskShowAll = !deskShowAll; render(); break;
       case 'serviceOff':
         if (!await ask('Tu as fini ton service ?', 'Tu disparais de la liste de la desk jusqu\'au prochain service.', 'Terminer')) break;
@@ -6193,7 +6236,7 @@ $('camInput').onchange = e => { addPhotos([...e.target.files]); e.target.value =
 $('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 $('manBtn').onclick = () => { closeAdd(); addManual(); };
 function switchUser() {
-  knownMine = null; statsLoaded = false; localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); localStorage.setItem('v2_tab', 'home'); tab = 'home';
+  envFin(); knownMine = null; statsLoaded = false; localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); localStorage.setItem('v2_tab', 'home'); tab = 'home';
   me = null; openLogin();
 }
 $('adminLink').onclick = () => {   // ouvre le champ du code admin et le remonte au-dessus du clavier
@@ -6284,7 +6327,7 @@ const TIPS = {
     <div class="eyebrow">Astuce · plus d'efficacité</div>
     <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Prépare la tournée avant le retour du livreur</div>
     <div class="tipShot"><img src="logos/astuce-desk.svg?v=3" alt="Une tournée en attente avec 3 commandes et le bouton Envoyer, pendant que le livreur revient au shop"></div>
-    <p class="tipText">Pas besoin d'attendre qu'un livreur soit rentré : <b>prépare déjà sa prochaine tournée</b> (touche les N° dans l'ordre de livraison, puis « Valider la tournée ») et <b>envoie-la</b> au livreur.</p>
+    <p class="tipText">Pas besoin d'attendre qu'un livreur soit rentré : <b>prépare déjà sa prochaine tournée</b> (touche les N° dans l'ordre de livraison, puis « Préparer ») et <b>envoie-la</b> au livreur.</p>
     <p class="tipText muted">Il reçoit une notification, et la tournée s'affiche dès qu'il appuie sur « Je rentre au shop ». Quand il arrive, les commandes sont prêtes : il repart tout de suite.</p>` }
 };
 let tipRole = null;
@@ -6454,7 +6497,7 @@ async function checkVersion() {
 function maybeReload() {
   if (!verNew) return;
   const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)
-    || [...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden'));
+    || [...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden')) || !!envoi || envBusy;
   if (document.hidden || !busy) location.reload();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) maybeReload(); else { verAt = 0; checkVersion(); } });
