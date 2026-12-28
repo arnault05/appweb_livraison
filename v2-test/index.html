@@ -2329,7 +2329,7 @@ function tourProgress(cur, inTour, who, noLabel, etas) {   // who : nom du livre
     </div>${endT}</div>`;
   return `<div class="card prog" data-key="prog-${cur}">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-      <div class="name">Tournée ${cur}</div><div class="muted">${label}</div></div>
+      <div class="name">Ta tournée</div><div class="muted">${label}</div></div>
     ${track}<div class="pline"><i data-from="${from}" data-to="${pct}" style="width:${from}%"></i></div>
       ${start}${list.map(node).join('')}
       <div class="pstep ${nDone === total ? 'curr' : ''} shop"><div class="pdot">${shopIco}</div><small>Shop</small></div>
@@ -2424,8 +2424,8 @@ function renderDriver() {
   // dernière livrée de la tournée finie (même après « Retour au shop ») : on peut encore l'annuler pendant 30 min
   const lastDone = just || (!todo.length ? done.filter(r => Date.now() - Date.parse(r.livree_at || 0) < 30 * 60000)
     .sort((a, b) => Date.parse(b.livree_at || 0) - Date.parse(a.livree_at || 0))[0] : null);
-  $('count').textContent = back ? 'Retour au shop' : finished ? `Tournée ${cur} terminée`
-    : cur !== null ? `Tournée ${cur} · ${todo.length} à livrer` : isComing(rec) ? 'En route vers le shop' : 'Pas de tournée en cours';
+  $('count').textContent = back ? 'Retour au shop' : finished ? 'Tournée terminée'
+    : cur !== null ? plural(todo.length, 'commande') + ' à livrer' : isComing(rec) ? 'En route vers le shop' : 'Pas de tournée en cours';
   let h = geoCard() + pushCard() + kmEndCard();
   if (back) {
     const m = minsLeft(rec.retour_eta);
@@ -2435,10 +2435,10 @@ function renderDriver() {
       <div class="muted">${m > 0 ? 'dans ' + m + ' min · ' : ''}La desk est prévenue. Ton arrivée au shop est détectée toute seule.</div>
       ${todo.length && !demi
         // une tournée l'attend : UN gros bouton, sans devoir d'abord dire « je suis au shop »
-        ? `<button class="primary stepBtn" data-a="backStart">Je suis au shop · démarrer la tournée ${cur}</button>`
+        ? `<button class="primary stepBtn" data-a="backStart">Je suis au shop · démarrer la suivante</button>`
         : `<button class="primary stepBtn" data-a="arrived">Je suis au shop</button>`}
       <div class="small" style="grid-template-columns:${demi ? '1fr 1fr' : '1fr'}"><button data-a="gpsShop">Relancer le GPS</button>${demi ? '<button data-a="demiCancel">Annuler</button>' : ''}</div></div>`;
-    if (todo.length) h += `<h2>Tournée ${cur} · ${demi ? 'à reprendre après le shop' : 't\'attend au shop'}</h2><div class="card nextList">${todo.map(nextRow).join('')}</div>`;
+    if (todo.length) h += `<h2>${demi ? 'Tournée à reprendre après le shop' : 'Ta prochaine tournée t\'attend au shop'}</h2><div class="card nextList">${todo.map(nextRow).join('')}</div>`;
   }
   // titre + ligne de la tournée : figés en haut de l'écran (restent visibles quand on fait défiler)
   $('topExtra').innerHTML = cur !== null && !back && (todo.length || done.length) ? tourProgress(cur, inTour, me.nom) : '';
@@ -2456,7 +2456,7 @@ function renderDriver() {
   }
   if (finished && !back) {   // dernière livrée -> RETOUR AU SHOP (prévient la desk + GPS vers le shop)
     h += `<div class="card home step">
-      <div class="name">Tournée ${cur} terminée ✓</div>
+      <div class="name">Tournée terminée ✓</div>
       <div class="muted">${just ? esc(doneNum(just)) + ' livrée. ' : ''}Touche le bouton quand tu repars : la desk est prévenue de ton heure d'arrivée.</div>
       <button class="primary stepBtn" data-a="goHomeGps"><span>Retour au shop</span></button>
       ${lastDone ? `<button class="ghost undoBtn" data-a="undo" data-id="${lastDone.id}">Pas encore livrée ? Annuler la ${esc(doneNum(lastDone))}</button>` : ''}
@@ -2466,7 +2466,7 @@ function renderDriver() {
   }
   if (later.length && !back) {
     const nt = Math.min(...later.map(r => r.tournee || 0)), n = later.filter(r => (r.tournee || 0) === nt).length;
-    h += `<div class="card"><div class="name">Tournée ${nt} déjà prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera dès ton retour au shop.</div></div>`;
+    h += `<div class="card"><div class="name">Ta prochaine tournée est prête</div><div class="muted">${n} commande${n > 1 ? 's' : ''} t'attend${n > 1 ? 'ent' : ''} au shop. Elle s'affichera dès ton retour au shop.</div></div>`;
   }
   if (cur === null && !back && isComing(rec)) {
     const m = minsLeft(rec.vient_eta);
@@ -2508,7 +2508,7 @@ function drvLots() {
     return `<div class="card tourSum drvLot"><div class="muted">Préparée par la desk${villes ? ' · ' + esc(villes) : ''}</div>
       <div class="tourNums">${l.items.map((r, i) => `<span><i>${i + 1}</i>${esc(numOf(r))}</span>`).join('')}</div>
       <button class="${ask ? 'primary' : 'ghost'}" style="margin-top:12px" data-a="drvLotTake" data-v="${l.n}">${ask ? 'Toucher encore pour confirmer'
-        : 'Prendre cette tournée' + (q.ajout ? ' · ajout à ta tournée ' + q.tour : '')}</button></div>`;
+        : q.ajout ? 'Ajouter à ta tournée' : 'Prendre cette tournée'}</button></div>`;
   }).join('');
 }
 const villeCourte = v => { const s = String(v || '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ''; };
@@ -2532,7 +2532,7 @@ function drvPoolLoose() {
     <div class="ngrid">${pool.map(r => { const i = drvPick.indexOf(r.id); return `<button class="ntile ${i >= 0 ? 'on' : orderKind(r) === 'differe' ? 'diff' : ''}" data-a="drvSel" data-id="${r.id}">
       ${i >= 0 ? `<span class="ord">${i + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn">!</span>' : ''}<b>${esc(numOf(r))}</b></button>`; }).join('')}${ADD_TILE}</div>
     ${sel.length ? `<div class="card" style="margin-top:10px">${sel.map((r, i) => `<div class="muted" style="margin-top:${i ? 4 : 0}px"><b>${i + 1}. ${esc(numOf(r))}</b> · ${esc(shortAddress(r))}</div>`).join('')}
-      <button class="primary" style="margin-top:12px" data-a="drvTake">Prendre ${sel.length > 1 ? 'ces ' + sel.length + ' commandes' : 'cette commande'} · ${q.ajout ? 'tournée ' + q.tour : 'nouvelle tournée ' + q.tour}</button></div>`
+      <button class="primary" style="margin-top:12px" data-a="drvTake">${q.ajout ? 'Ajouter' : 'Prendre'} ${sel.length > 1 ? 'ces ' + sel.length + ' commandes' : 'cette commande'}${q.ajout ? ' à ta tournée' : ''}</button></div>`
       : `<div class="muted" style="margin-top:8px;font-size:13px">Touche les N° dans l'ordre de livraison pour les prendre.</div>`}`;
 }
 
@@ -2647,20 +2647,19 @@ function groupBase() {
 function groupBox(pool) {
   const items = group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
   const first = group.livreur ? dn(group.livreur) : '';
-  const nextT = group.livreur ? maxTour(group.livreur) + 1 : null;
   const target = groupTarget(), base = groupBase(), open = group.livreur ? openTours(group.livreur) : [];
   const busy = target === null && group.livreur && !isReturning(staffRec(group.livreur)) ? currentTour(group.livreur) : null;
   return `<div class="card group">
-    <div class="name">${target !== null ? esc(first) + ' · ajout à la tournée ' + target : 'Prochaine tournée' + (nextT ? ' · ' + esc(first) + ' tournée ' + nextT : '')}</div>
+    <div class="name">${target !== null ? esc(first) + ' · ajout à sa tournée' : 'Prochaine tournée' + (first ? ' · ' + esc(first) : '')}</div>
     <div class="muted">Ajoute les commandes dans l'ordre de livraison (1, 2, 3…), choisis le livreur, puis envoie la tournée d'un coup. Tu peux la préparer pendant qu'il est encore en route.</div>
     <label>Livreur</label>
     <button class="picker" data-a="pickGroupDriver">${group.livreur ? `<span>${esc(group.livreur)}</span>` : '<span class="ph">Choisir…</span>'}${CHEV}</button>
     ${open.length ? `<label>Où mettre ces commandes ?</label>
       <div class="chips" style="flex-wrap:wrap">
-        <button data-a="gTarget" data-v="" class="${target === null ? 'on' : ''}">Nouvelle tournée ${nextT}</button>
-        ${open.map(t => `<button data-a="gTarget" data-v="${t}" class="${target === t ? 'on' : ''}">Ajouter à la tournée ${t}</button>`).join('')}
+        <button data-a="gTarget" data-v="" class="${target === null ? 'on' : ''}">Nouvelle tournée</button>
+        ${open.map(t => `<button data-a="gTarget" data-v="${t}" class="${target === t ? 'on' : ''}">Ajouter à ${tourRows(group.livreur, t).map(r => esc(numOf(r))).join(', ')}</button>`).join('')}
       </div>` : ''}
-    ${busy !== null ? `<div class="muted" style="margin-top:6px">${esc(first)} est encore en tournée ${busy} : il verra celle-ci quand il rentrera au shop.</div>` : ''}
+    ${busy !== null ? `<div class="muted" style="margin-top:6px">${esc(first)} est encore en tournée : il verra celle-ci quand il rentrera au shop.</div>` : ''}
     ${target !== null ? `<div class="muted" style="margin-top:6px">Les commandes déjà envoyées gardent leur place (1 à ${base}). Tu pourras changer l'ordre ensuite dans « En livraison ».</div>` : ''}
     ${items.length ? items.map((r, i) => `<div class="line"><div class="who"><b>${ordFem(base + i + 1)}</b> · ${esc(clientNom(r))} · ${esc(shortAddress(r))}</div>${r.commande ? `<span class="cmdmini">${esc(String(r.commande).replace(/^#/, ""))}</span>` : ''}
         <div class="acts"><button class="mini arrow ${i ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="-1" aria-label="Monter">${ICON_UP}</button><button class="mini arrow ${i < items.length - 1 ? '' : 'disabled'}" data-a="gMove" data-i="${i}" data-d="1" aria-label="Descendre">${ICON_DN}</button></div></div>`).join('')
@@ -2749,7 +2748,7 @@ function renderDesk() {
       return `<div class="card lot ${open ? 'open' : ''}" data-a="lotOpen" data-v="${l.n}">${open ? `<button class="lotX" data-a="lotClose" aria-label="Fermer la tournée"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
         <div class="lotTop"><span class="lotNums">${open
           ? l.items.map(r => `<button class="lchip ${addrIssue(r) ? 'bad' : ''} ${r.sac == null ? 'off' : ''}" data-a="lotTap" data-id="${r.id}">${esc(numOf(r))}${r.sac != null ? `<span class="lbadge">${r.sac}</span>` : ''}</button>`).join('')
-          : l.items.filter(r => r.sac != null).map(r => `<b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b>`).join('<i>→</i>') + l.items.filter(r => r.sac == null).map(r => `<b class="offn">${esc(numOf(r))}</b>`).join('')}</span><small>Tournée ${l.n}${first ? ` · la première pour <em class="u-${pcUrg(first)}">${esc(first.heure_prevue)}</em>` : ''}</small></div>
+          : l.items.filter(r => r.sac != null).map(r => `<b class="${addrIssue(r) ? 'bad' : ''}">${esc(numOf(r))}</b>`).join('<i>→</i>') + l.items.filter(r => r.sac == null).map(r => `<b class="offn">${esc(numOf(r))}</b>`).join('')}</span><small>${!first ? 'Tournée préparée' : `La première pour <em class="u-${pcUrg(first)}">${esc(first.heure_prevue)}</em>`}</small></div>
         ${open ? lotDrivers(l) : ''}
         ${group.ids.length ? `<div class="lotActs"><button data-a="lotAdd" data-v="${l.n}">+ Ajouter ${group.ids.map(id => esc(numOf(rows.find(r => r.id === id) || {}))).join(', ')}</button></div>` : ''}
       </div>`;
@@ -2935,7 +2934,7 @@ async function moveTour(from, tour, to) {
   await Promise.all(list.map((r, i) => patch(r.id, { livreur: to, tournee: q.tour, sac: base + i + 1 })));
   render();
   notifyDriver(to, q.tour, list.length, q.ajout);
-  toast(plural(list.length, 'commande') + ' passée' + (list.length > 1 ? 's' : '') + ' de ' + dn(from) + ' à ' + dn(to) + ' · tournée ' + q.tour);
+  toast(plural(list.length, 'commande') + ' passée' + (list.length > 1 ? 's' : '') + ' de ' + dn(from) + ' à ' + dn(to));
 }
 
 // ================= Rendu : admin =================
@@ -3927,10 +3926,10 @@ function nowCardDriver() {
   if (back) return `<div class="card now" data-key="now-back"><span class="eyebrow light">En ce moment</span>
     <div class="big">Retour au shop · arrivée ${hhmm(rec.retour_eta)}</div><div class="muted" style="margin-top:4px">La desk est prévenue.</div>${go('Voir')}</div>`;
   if (todo.length) return `<div class="card now" data-key="now-todo-${cur}"><span class="eyebrow light">En ce moment</span>
-    <div class="big">Tournée ${cur} · ${todo.length} commande${todo.length > 1 ? 's' : ''} à livrer</div>
+    <div class="big">${plural(todo.length, 'commande')} à livrer</div>
     <div class="muted" style="margin-top:4px">${done.length ? done.length + ' déjà livré' + (done.length > 1 ? 's' : '') + '. ' : ''}Prochain : ${esc(shortAddress(todo.sort((a, b) => (a.sac || 99) - (b.sac || 99))[0]))}</div>${go('Voir mes commandes')}</div>`;
   if (cur !== null && done.length) return `<div class="card now" data-key="now-fin-${cur}"><span class="eyebrow light">En ce moment</span>
-    <div class="big">Tournée ${cur} terminée</div><div class="muted" style="margin-top:4px">Avant de démarrer, appuie sur « Je rentre au shop » pour prévenir la desk.</div>${go('Je rentre au shop')}</div>`;
+    <div class="big">Tournée terminée</div><div class="muted" style="margin-top:4px">Avant de démarrer, appuie sur « Je rentre au shop » pour prévenir la desk.</div>${go('Je rentre au shop')}</div>`;
   if (later.length) return `<div class="card now" data-key="now-later"><span class="eyebrow light">En ce moment</span>
     <div class="big">Tournée prête au shop</div>${go('Voir')}</div>`;
   if (isComing(rec)) return `<div class="card now" data-key="now-come"><span class="eyebrow light">En ce moment</span>
@@ -3995,7 +3994,7 @@ function dashDriver() {
   h += `<div class="tiles three">
     ${tileH('Livrés', mine.length, 'ce service')}
     ${tileH('Tournées', tours, 'ce service')}
-    ${tileH('À livrer', left, cur === null ? 'pas de tournée' : 'tournée ' + cur, ['goTab', 'work'])}
+    ${tileH('À livrer', left, cur === null ? 'pas de tournée' : 'en cours', ['goTab', 'work'])}
   </div>`;
   return h + weekLine();
 }
@@ -4039,7 +4038,7 @@ function histSearch() {   // filtre à l'écran, sans tout redessiner (le clavie
   if (!me || me.role !== 'admin') return;
   const q = nomKey(histQ); document.querySelectorAll('[data-hday]').forEach(d => { let n = 0; d.querySelectorAll('[data-hq]').forEach(l => { const ok = !q || l.dataset.hq.includes(q); l.style.display = ok ? '' : 'none'; if (ok) n++; }); d.style.display = n ? '' : 'none'; });
 }
-const histEvT = L => ({ recue: () => 'Reçue dans l\'app', envoyee: e => `Envoyée à <b>${L(e.l)}</b>${e.tr ? ' · tournée ' + esc(e.tr) : ''}${e.s ? ', ' + esc(ordFem(e.s)) : ''}`, change: e => `Passée de ${L(e.av)} à <b>${L(e.l)}</b>`,
+const histEvT = L => ({ recue: () => 'Reçue dans l\'app', envoyee: e => `Envoyée à <b>${L(e.l)}</b>`, change: e => `Passée de ${L(e.av)} à <b>${L(e.l)}</b>`,
     retiree: e => `Retirée à ${L(e.av)}, remise en attente`, livree: e => `<b>Livrée</b> par ${L(e.l)}`, pas_livree: () => '« Livré » annulé : remise à livrer', adresse: e => `Adresse modifiée${e.av ? ' (avant : ' + esc(e.av) + ')' : ''}`,
     position: e => `Position corrigée : elle était à ${esc(String(e.km).replace('.', ','))} km de là`, annulee_tk: () => 'Annulée sur Takeaway', auto: e => `Clôturée toute seule : ${L(e.l)} n'a pas appuyé sur « Livré » (heure estimée)` });   // une étape du déroulé -> sa phrase
 async function openHist(id) {
@@ -4061,7 +4060,7 @@ async function openHist(id) {
     <div class="hAddr">${d.rue ? esc([d.numero, d.rue].filter(Boolean).join(' ')) + (d.appartement ? ' · bte ' + esc(d.appartement) : '') + '<br>' : ''}${esc([d.code_postal, d.ville].filter(Boolean).join(' '))}</div>
     ${d.rue ? '' : '<div class="muted" style="font-size:13px">Adresse plus disponible (gardée 14 jours).</div>'}
     ${late != null ? `<div class="hLate ${late >= 10 ? 'ko' : ''}">Promise à ${esc(d.heure_prevue)}, livrée à ${hhmm(d.livree_at)} · ${late > 0 ? late + ' min de retard' : late < 0 ? -late + ' min d\'avance' : 'à l\'heure'}</div>` : ''}
-    ${line('Livreur', d.livreur ? esc(dn(d.livreur)) + (d.tournee ? ' · tournée ' + esc(d.tournee) + (d.sac ? ', ' + esc(ordFem(d.sac)) : '') : '') : '')}
+    ${line('Livreur', d.livreur ? esc(dn(d.livreur)) : '')}
     ${line('Attente au shop', wait != null ? fmtDur(wait) : '')}${line('De l\'envoi à la livraison', road != null ? fmtDur(road) : '')}
     ${line('Paiement', d.paiement && d.paiement !== 'inconnu' || d.montant ? [d.paiement && d.paiement !== 'inconnu' ? payShort(d.paiement) : '', d.montant ? money(d.montant) : ''].filter(Boolean).join(' · ') : '')}${line('Origine', d.canal === 'takeaway' ? 'Takeaway' : '')}
     ${ADR_PB[d.adr_souci] ? `<div class="hLate ${ADR_FIX[d.adr_fix] ? '' : 'ko'}"><b>Problème d'adresse reçu de GeoLoc</b><br>${ADR_PB[d.adr_souci]}${d.num_colle ? ' : « ' + esc(d.num_colle) + ' » sur le ticket' : ''}.<br>${d.adr_avant ? 'Reçue : ' + esc(d.adr_avant) + '.<br>' : ''}${ADR_FIX[d.adr_fix] ? 'Résultat : ' + ADR_FIX[d.adr_fix] + (d.adr_fix_at ? ' à ' + hhmm(d.adr_fix_at) : '') + '.' : 'Résultat : pas réglé.'}${d.adr_fix === 'takeaway' ? '' : d.canal === 'takeaway' ? ' Reliée à Takeaway, mais ce n\'est pas Takeaway qui l\'a réglé.' : ' Pas reliée à une commande Takeaway.'}</div>` : line('Écrit sur le ticket', d.num_colle ? esc(d.num_colle) + ' (n° et boîte collés)' : '')}
@@ -4178,7 +4177,7 @@ function sigDet(id) {
       : `${a.rue || a.numero ? `<div class="hAddr">${esc([a.numero, a.rue].filter(Boolean).join(' '))}${a.appartement ? ' · bte ' + esc(a.appartement) : ''}<br>${esc([a.code_postal, a.ville].filter(Boolean).join(' '))}</div>` : a.ville ? `<div class="hAddr">${esc([a.code_postal, a.ville].filter(Boolean).join(' '))}</div>` : ''}
       ${a.lat != null ? `<a class="undoLink" style="text-align:left;padding:8px 0" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${+a.lat},${+a.lon}">Voir sa position sur la carte</a>` : a.apres_coup || !a.rue ? '' : '<div class="muted">Pas de position sur la carte</div>'}
       ${line('Problème d\'adresse', ADR_PB[a.adr_souci] ? ADR_PB[a.adr_souci] + ' · ' + (ADR_FIX[a.adr_fix] || 'pas réglé') : '')}${line('Adresse reçue', a.adr_avant ? esc(a.adr_avant) : '')}
-      ${line('Statut', SIG_ST[a.statut])}${line('Livreur', a.livreur ? L(a.livreur) + (a.tournee ? ' · tournée ' + esc(a.tournee) : '') : '')}${line('Prévue à', a.heure_prevue ? esc(a.heure_prevue) : '')}${line('Reçue à', a.recue_at ? hhmm(a.recue_at) : '')}${line('Livrée à', a.livree_at ? hhmm(a.livree_at) : '')}
+      ${line('Statut', SIG_ST[a.statut])}${line('Livreur', a.livreur ? L(a.livreur) : '')}${line('Prévue à', a.heure_prevue ? esc(a.heure_prevue) : '')}${line('Reçue à', a.recue_at ? hhmm(a.recue_at) : '')}${line('Livrée à', a.livree_at ? hhmm(a.livree_at) : '')}
       ${line('Origine', [a.source === 'geoloc' ? 'GeoLoc' : a.source ? esc(a.source) : 'Ajoutée à la main', a.canal === 'takeaway' ? 'Takeaway' : ''].filter(Boolean).join(' · '))}${line('Paiement', [a.paiement ? payShort(a.paiement) : '', a.montant != null ? money(a.montant) : ''].filter(Boolean).join(' · '))}
       ${line('Autres commandes du même numéro', a.meme_numero)}${a.tk_annulee ? line('Takeaway', 'Annulée') : ''}${a.geoloc_gone_at ? line('Sortie de GeoLoc à', hhmm(a.geoloc_gone_at)) : ''}`}
     ${line('Appareil', [c.appareil, c.ecran].filter(Boolean).map(esc).join(' · '))}${line('Réseau', c.reseau ? esc(c.reseau) + (late ? ', envoyé à ' + hhmm(s.created_at) : '') : '')}${line('Page', c.page ? esc(c.page) : '')}${line('Version de l\'app', c.version ? esc(c.version.slice(0, 8)) : '')}
@@ -4228,7 +4227,7 @@ function renderHistory() {
     const list = by[day].sort((a, b) => a.livree_at < b.livree_at ? 1 : -1);
     h += `<div data-hday="${day}"><h2>${dayLabel(day)} · ${list.length} livraison${list.length > 1 ? 's' : ''}</h2><div class="card" data-key="h-${day}" style="padding-top:6px;padding-bottom:6px">` +
       list.map(r => { const m = adm ? histLate(r) : 0, S = adm ? histSoucis(r) : [], A = adm ? histAdr(r) : null, num = String(r.commande || '').replace(/^#/, ''); return `<${adm ? `button data-a="histOpen" data-id="${esc(r.delivery_id)}" data-hq="${esc(nomKey(num + ' ' + r.livreur + ' ' + (r.ville || '') + ' ' + villageN(r.ville) + ' ' + villeN(r.ville)))}"` : sg(r) ? `button data-a="sigOpen" data-id="${esc(r.delivery_id)}" data-num="${esc(num)}" data-w="${esc(villageN(r.ville))}"` : 'div'} class="line${adm || sg(r) ? ' hLine' : ''}">
-        <div class="who"><b>${hhmm(r.livree_at)}</b> · T${esc(r.tournee ?? '?')}${r.sac ? ' · ' + esc(ordFem(r.sac)) : ''}${solo ? '' : ' · ' + esc(dn(r.livreur))}
+        <div class="who"><b>${hhmm(r.livree_at)}</b>${solo ? '' : ' · ' + esc(dn(r.livreur))}
           <div class="muted">${esc(villageN(r.ville) || 'Commune inconnue')} · ${payShort(r.paiement)}${r.canal === 'takeaway' ? ' · Takeaway' : ''}</div>
           ${m || S.length || A ? `<div class="hTags">${m ? `<i class="ko">+${m} min</i>` : ''}${A ? `<i class="${ADR_FIX[A.fix] ? 'ok' : 'ko'}">${ADR_PB[A.pb]} · ${ADR_FIX[A.fix] || 'pas réglé'}</i>` : ''}${S.map(x => `<i>${SOUCIS[x]}</i>`).join('')}</div>` : ''}</div>
         ${num ? `<span class="cmdmini">${esc(num)}</span>` : ''}${adm || sg(r) ? '<span class="go">›</span>' : ''}
@@ -4336,9 +4335,9 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
       : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
     if (pc) {
       const open = tcOpen.has(d.n), plus = rows.some(r => r.livreur === d.n && (r.statut === 'attribuee' || r.statut === 'livree'));   // « arrive au shop » sans commande : rien à dérouler
-      return `<div class="tpc${plus && open ? ' open' : ''}"><${plus ? 'button' : 'div'} class="trow" ${plus ? `data-a="tcToggle" data-nom="${esc(d.n)}" aria-expanded="${open}"` : ''}><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? `<span class="tel" data-a="callDrv" data-nom="${esc(d.n)}" title="Appeler ${esc(dn(d.n))}">${TEL_DOT}</span>` : ''}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span><span class="tcChev${open ? ' open' : ''}" aria-hidden="true">${plus ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' : ''}</span></${plus ? 'button' : 'div'}>${plus && open ? `<div class="tpcD">${tourCards([d.n], d.n)}</div>` : ''}</div>`;
+      return `<div class="tpc${plus && open ? ' open' : ''}"><${plus ? 'button' : 'div'} class="trow" ${plus ? `data-a="tcToggle" data-nom="${esc(d.n)}" aria-expanded="${open}"` : ''}><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? `<span class="tel" data-a="callDrv" data-nom="${esc(d.n)}" title="Appeler ${esc(dn(d.n))}">${TEL_DOT}</span>` : ''}${d.queued ? `<em>suite prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span><span class="tcChev${open ? ' open' : ''}" aria-hidden="true">${plus ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' : ''}</span></${plus ? 'button' : 'div'}>${plus && open ? `<div class="tpcD">${tourCards([d.n], d.n)}</div>` : ''}</div>`;
     }
-    return `<div class="trow tap" data-a="callDrv" data-nom="${esc(d.n)}"><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? TEL_DOT : ''}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
+    return `<div class="trow tap" data-a="callDrv" data-nom="${esc(d.n)}"><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? TEL_DOT : ''}${d.queued ? `<em>suite prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
   }).join('') + `</div>`;
   else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
   if (atShop.length) h += shopChips(atShopNoms);
@@ -6039,7 +6038,7 @@ document.addEventListener('click', async e => {
         await Promise.all(ids.map((gid, i) => patch(gid, { livreur: who, tournee: tour, sac: base + i + 1, statut: 'attribuee' })));
         group = { livreur: '', ids: [], target: null }; saveGroup(); render();
         notifyDriver(who, tour, ids.length, target !== null);
-        toast(target !== null ? ids.length + ' commande' + (ids.length > 1 ? 's' : '') + ' ajoutée' + (ids.length > 1 ? 's' : '') + ' à la tournée ' + tour : 'Tournée ' + tour + ' envoyée à ' + dn(who));
+        toast(target !== null ? ids.length + ' commande' + (ids.length > 1 ? 's' : '') + ' ajoutée' + (ids.length > 1 ? 's' : '') + ' à la tournée' : 'Tournée envoyée à ' + dn(who));
         break;
       }
       case 'unassign': await patch(id, { livreur: null, sac: null, statut: 'a_attribuer' }); render(); break;
@@ -6057,7 +6056,7 @@ document.addEventListener('click', async e => {
         }
         drvPick = []; markService(); render(); updateEstimate(true);
         const ok = ids.length - lost.length;
-        toast((ok ? plural(ok, 'commande') + ' ajoutée' + (ok > 1 ? 's' : '') + ' à ta tournée ' + q.tour : 'Rien pris') + (lost.length ? ' · déjà prise : ' + lost.join(', ') : ''));
+        toast((ok ? plural(ok, 'commande') + ' ajoutée' + (ok > 1 ? 's' : '') + ' à ta tournée' : 'Rien pris') + (lost.length ? ' · déjà prise : ' + lost.join(', ') : ''));
         refresh(); break;
       }
       case 'drvLotTake': {   // prendre une tournée prête (2 touchers)
@@ -6070,7 +6069,7 @@ document.addEventListener('click', async e => {
         try { got = await api('rpc/take_lot', { method: 'POST', body: { p_lot: n, p_nom: me.nom, p_tour: q.tour, p_base: base } }); }
         catch (e) { toast('Erreur réseau, réessaie'); render(); break; }
         await refresh().catch(() => {});
-        if (got > 0) { markService(); updateEstimate(true); toast(plural(got, 'commande') + (q.ajout ? ' ajoutée' + (got > 1 ? 's' : '') + ' à ta tournée ' : ' · tournée ') + q.tour); }
+        if (got > 0) { markService(); updateEstimate(true); toast(plural(got, 'commande') + (q.ajout ? ' ajoutée' + (got > 1 ? 's' : '') + ' à ta tournée' : ' pour toi')); }
         else toast('Trop tard : cette tournée vient d\'être prise par un autre livreur');
         render(); break;
       }
@@ -6159,13 +6158,13 @@ document.addEventListener('click', async e => {
       case 'lotUndo': {
         await lotQ; const n = +b.dataset.v;
         await Promise.all(rows.filter(r => r.lot === n && r.statut === 'a_attribuer').map(r => patch(r.id, { lot: null, sac: null })));
-        if (deskLot === n) deskLot = null; render(); toast('Tournée ' + n + ' défaite'); break;
+        if (deskLot === n) deskLot = null; render(); toast('Tournée défaite'); break;
       }
       case 'lotAdd': {
         const n = +b.dataset.v, ids = [...group.ids]; if (!ids.length) break;
         const start = Math.max(0, ...rows.filter(r => r.lot === n).map(r => r.sac || 0));
         await Promise.all(ids.map((gid, i) => patch(gid, { lot: n, sac: start + i + 1 })));
-        group.ids = []; saveGroup(); render(); toast(plural(ids.length, 'commande') + ' ajoutée' + (ids.length > 1 ? 's' : '') + ' à la tournée ' + n); break;
+        group.ids = []; saveGroup(); render(); toast(plural(ids.length, 'commande') + ' ajoutée' + (ids.length > 1 ? 's' : '') + ' à la tournée'); break;
       }
       case 'clearSel': group.ids = []; dirPick = false; saveGroup(); render(); break;
       case 'deskAll': deskShowAll = !deskShowAll; render(); break;
@@ -6181,7 +6180,7 @@ document.addEventListener('click', async e => {
         await patch(id, { livreur: who, tournee: q.tour, sac, statut: 'attribuee' });
         group.ids = group.ids.filter(x => x !== id); saveGroup(); render();
         notifyDriver(who, q.tour, 1, q.ajout);
-        toast((it.commande ? 'Commande ' + String(it.commande).replace(/^#/, '') : 'Commande') + ' → ' + dn(who) + ' · tournée ' + q.tour + ', ' + ordFem(sac));
+        toast((it.commande ? 'Commande ' + String(it.commande).replace(/^#/, '') : 'Commande') + ' → ' + dn(who) + (q.ajout ? ' · ajoutée à sa tournée' : ''));
         break;
       }
     }
