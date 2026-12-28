@@ -409,8 +409,11 @@
   .sendBar .sbGo:disabled { background: rgba(255,255,255,.15); color: inherit; opacity: .8; font-weight: 600; }
   .filB { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; } .filB button { min-height: 38px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--soft); color: var(--txt); width: auto; }
   .filB button.on { background: var(--blue); color: var(--on-blue); } .filB i { font-style: normal; font-weight: 500; opacity: .65; margin-left: 5px; }
+  .filD { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin: -4px 0 12px; padding: 3px; border-radius: 12px; background: var(--soft); }
+  .filD button { min-height: 38px; padding: 0 2px; border-radius: 9px; font-size: 13.5px; font-weight: 500; background: transparent; color: var(--txt); width: auto; white-space: nowrap; } .filD button.on { background: var(--card); color: var(--blue); font-weight: 700; }
+  #pcFil .filD { margin: 0 0 8px; } #pcFil .filD button { min-height: 32px; font-size: 12px; letter-spacing: -.02em; }
   .filR { width: 100%; min-height: 42px; margin-top: 8px; background: transparent; color: var(--mute); font-size: 14px; font-weight: 500; } .filR b { color: var(--blue); margin-left: 4px; }
-  #pcFil:empty { display: none; } #pcFil { padding: 8px 8px 0; } #pcFil .filB { margin: 0 0 8px; gap: 5px; } #pcFil .filB button { min-height: 32px; padding: 0 10px; font-size: 13px; }
+  #pcFil:empty { display: none; } #pcFil { padding: 8px 8px 0; } #pcFil .filB { margin: 0 0 8px; gap: 4px; } #pcFil .filB button { min-height: 32px; padding: 0 8px; font-size: 13px; } #pcFil .filB i { margin-left: 3px; }
   .ngrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-top: 6px; }
   .ntile { position: relative; min-height: 56px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--line); color: var(--txt);
     flex-direction: column; gap: 2px; -webkit-touch-callout: none; user-select: none; }
@@ -2730,17 +2733,20 @@ function numTile(r) {
 }
 // tuile « + » à la suite des N° : ajouter une commande (photo du ticket ou à la main)
 const ADD_TILE = `<button class="ntile addTile" data-a="addOrder" aria-label="Ajouter une commande"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`;
-// ---- Filtre des commandes à attribuer : dans l'heure, midi, soir. Il s'enlève tout seul au service suivant ----
+// ---- Filtre des commandes à attribuer : dans moins de … (durée au choix, retenue sur l'appareil), midi, soir. Il s'enlève tout seul au service suivant ----
 // Jamais cachées : en retard ou à moins de 30 min (c'est là qu'on les envoie), sans heure, ou déjà cochées.
 const FIL_KEY = 'v2_filtre', FIL_URG = 30;
-const FIL = { h1: ['Dans l\'heure', r => urgency(r) <= 60], midi: ['Midi', r => todayMins(r.heure_prevue) < RESET_MIDI * 60], soir: ['Soir', r => todayMins(r.heure_prevue) >= RESET_MIDI * 60] };
+const FIL_M = 'v2_filtre_min', FIL_MINS = [30, 45, 60, 90, 120, 180];
+const filMin = () => { const m = +localStorage.getItem(FIL_M); return FIL_MINS.includes(m) ? m : 60; };
+const filDur = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 : '');
+const FIL = { h1: ['', r => urgency(r) <= filMin()], midi: ['Midi', r => todayMins(r.heure_prevue) < RESET_MIDI * 60], soir: ['Soir', r => todayMins(r.heure_prevue) >= RESET_MIDI * 60] };
 function filNow() { try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 'null'); return f && FIL[f.v] && f.s === shiftStart() ? f.v : ''; } catch (e) { return ''; } }
 const filVoit = (r, f = filNow()) => !f || group.ids.includes(r.id) || urgency(r) === null || urgency(r) <= FIL_URG || FIL[f][1](r);
-function filBar(free) {   // rien à trier (tout est dans l'heure) : pas de boutons
+function filBar(free) {   // rien à trier (tout est proche) : pas de boutons
   const f = filNow(), avecH = free.filter(r => todayMins(r.heure_prevue) !== null), n = k => avecH.filter(FIL[k][1]).length;
-  const deux = n('midi') && n('soir'), K = ['h1', 'midi', 'soir'].filter(k => k === f || (k === 'h1' ? n('h1') < avecH.length : deux));
+  const deux = n('midi') && n('soir'), K = ['h1', 'midi', 'soir'].filter(k => k === f || (k === 'h1' ? avecH.some(r => urgency(r) > Math.min(60, filMin())) : deux));
   if (!f && !K.length) return '';
-  return `<div class="filB" role="group" aria-label="Filtrer les commandes"><button data-a="fil" data-v="" class="${f ? '' : 'on'}" aria-pressed="${!f}">Tout <i>${free.length}</i></button>${K.map(k => `<button data-a="fil" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${k === 'h1' && pcOn() ? '&lt; 1 h' : FIL[k][0]} <i>${n(k)}</i></button>`).join('')}</div>`;
+  return `<div class="filB" role="group" aria-label="Filtrer les commandes"><button data-a="fil" data-v="" class="${f ? '' : 'on'}" aria-pressed="${!f}">Tout <i>${free.length}</i></button>${K.map(k => `<button data-a="fil" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${k === 'h1' ? '&lt; ' + filDur(filMin()) : FIL[k][0]} <i>${n(k)}</i></button>`).join('')}</div>${f === 'h1' ? `<div class="filD" role="group" aria-label="Dans moins de combien de temps">${FIL_MINS.map(m => `<button data-a="filM" data-v="${m}" class="${m === filMin() ? 'on' : ''}" aria-pressed="${m === filMin()}">${filDur(m)}</button>`).join('')}</div>` : ''}`;
 }
 const filReste = (free, vues) => free.length > vues.length ? `<button class="filR" data-a="fil" data-v="">${plural(free.length - vues.length, 'commande')} cachée${free.length - vues.length > 1 ? 's' : ''} · <b>Tout voir</b></button>` : '';
 function renderDesk() {
@@ -6061,6 +6067,7 @@ document.addEventListener('click', async e => {
       case 'pickGroupDriver':
         openPicker(b, namesFor('livreur'), group.livreur, v => { group.livreur = v; group.target = null; saveGroup(); render(); });
         break;
+      case 'filM': localStorage.setItem(FIL_M, b.dataset.v); render(); if (pcOn()) { $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); } break;
       case 'fil': if (b.dataset.v) localStorage.setItem(FIL_KEY, JSON.stringify({ v: b.dataset.v, s: shiftStart() })); else localStorage.removeItem(FIL_KEY); render(); if (pcOn()) { $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); } break;
       case 'gTarget': group.target = b.dataset.v ? +b.dataset.v : null; saveGroup(); render(); break;
       case 'gMove': {
