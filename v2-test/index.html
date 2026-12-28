@@ -545,6 +545,7 @@
   .dashLink .go { color: var(--blue); font-weight: 600; font-size: 15px; }
   .dot2 { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
   .dot2.on { background: #2fb36d; box-shadow: 0 0 0 4px rgba(47,179,109,.18); }
+  .tiles.imp > .tile:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
   .tiles.three .tile:last-child { grid-column: 1 / -1; }
   .tile { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px; }
@@ -3064,7 +3065,7 @@ async function loadAdminStats(force) {
       api('stats_log?select=soiree,livreur,tournee,livree_at,ville,paiement,montant,canal&order=livree_at.asc&limit=20000&soiree=gte.' + ymd(d)),
       rpc('admin_tour_log', { p_from: ymd(d) }).catch(() => []),
       loadStats(),
-      window.SD_TEST && rpc('admin_lieux', { p_from: ymd(d) }).then(r => { if (r) aLieux = r; }).catch(() => {}),
+      rpc('admin_lieux', { p_from: ymd(d) }).then(r => { if (r) aLieux = r; }).catch(() => {}),
       rpc('admin_presence', {}).then(r => { aPres = r || []; }).catch(() => {})]);
     aLog = log || []; aTours = tours || []; aStatsAt = Date.now();
   } catch (e) { if (!aLog) { aLog = []; aTours = []; } }
@@ -3122,7 +3123,7 @@ function renderAdminStats() {
     ${tileH('Attente au shop', fmtDur(tm.wait), 'de l\'arrivée de la commande au départ', ['aDet', 'wait'])}
     ${tileH('Trajet', fmtDur(tm.ride), 'du départ à la remise au client', ['aDet', 'ride'])}
     ${tileH('Retard moyen', tm.late ? fmtDur(tm.lateAvg) : '–', tm.late ? plural(tm.late, 'commande') + ' en retard' : 'aucun retard', ['aDet', 'ponct'])}
-    ${today1 ? tileH('Tournées', a.tournees, 'aujourd\'hui', ['aDet', 'tour']) : tileH('Soirées', a.nbSoirees, plural(a.tournees, 'tournée'), ['aDet', 'soir'])}
+    ${today1 ? tileH('Par livreur', S.length ? fmt1(a.livraisons / new Set(S.map(r => r.livreur)).size) : '–', 'livraisons en moyenne', ['aDet', 'livr']) : tileH('Soirées', a.nbSoirees, 'sur la période', ['aDet', 'soir'])}
   </div>`;
   h += presenceCard();
   // livraisons par soirée (7/30 j) ou par semaine (90 j)
@@ -3153,7 +3154,8 @@ function renderAdminStats() {
   // communes
   const vc = {}; L.forEach(r => { const v = villeN(r.ville); vc[v] = (vc[v] || 0) + 1; });
   h += `<h2>Communes</h2><div class="card" data-key="as-ville">${hBars(Object.entries(vc).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([l, v]) => ({ label: l, v })), L.length ? 'Livraisons par commune, les 8 premières' : '')}</div>
-  <button class="dmore" data-a="aDet" data-v="ville" style="margin-top:10px">Toutes les communes, trajet et retard</button>${window.SD_TEST ? '\n  <button class="dmore" data-a="aDet" data-v="lieux" style="margin-top:10px">Carte : Takeaway ou commandes directes</button>' : ''}`;   // « Où on livre » : version test, pour l'instant
+  <button class="dmore" data-a="aDet" data-v="ville" style="margin-top:10px">Toutes les communes, trajet et retard</button>
+  <button class="dmore" data-a="aDet" data-v="lieux" style="margin-top:10px">Carte : Takeaway ou commandes directes</button>`;
   // paiements
   const pay = { paye: 0, cb: 0, especes: 0 }; L.forEach(r => { if (pay[r.paiement] !== undefined) pay[r.paiement]++; });
   h += `<h2>Paiements</h2><div class="tiles">
@@ -3277,22 +3279,22 @@ function detSoir({ L }, chips) {
   h += card('Répartition des soirées', barChart(buckets(n, [10, 20, 30, 40, 50], 'livraisons'), 'soirées'), 'ad-s1', 'Nombre de soirées selon leur nombre de livraisons');
   const wd = grp(ks, k => wdOf(k));
   h += card('Moyenne par jour de la semaine', barChart(WD7.map((l, i) => wd[i] ? { label: l, v: avg(wd[i].map(k => d[k].length)), tip: `${l} : ${fmt1(avg(wd[i].map(k => d[k].length)))} livraisons en moyenne (${plural(wd[i].length, 'soirée')})` } : null).filter(Boolean), 'livraisons'), 'ad-s2');
-  h += `<h2>Toutes les soirées</h2><div class="card" data-key="ad-s3" style="overflow-x:auto"><table class="tbl nw"><tr><th>Soirée</th><th class="r">Livr.</th><th class="r">Tourn.</th><th class="r">Livreurs</th><th class="r">Montant</th></tr>
-    ${ks.slice().reverse().map(k => { const l = d[k]; return `<tr class="tap" data-a="aDet" data-v="day:${k}"><td>${dayLabel(k)}</td><td class="r"><b>${l.length}</b></td><td class="r">${toursOf(l).length}</td><td class="r">${new Set(l.map(r => r.livreur)).size}</td><td class="r">${eur(l.reduce((s, r) => s + (mnt(r) || 0), 0))}</td></tr>`; }).join('')
-      || '<tr><td colspan="5" class="muted">Aucune livraison sur cette période.</td></tr>'}</table><div class="muted" style="margin-top:8px;font-size:13px">Touche une soirée pour son détail.</div></div>`;
+  h += `<h2>Toutes les soirées</h2><div class="card" data-key="ad-s3" style="overflow-x:auto"><table class="tbl nw"><tr><th>Soirée</th><th class="r">Livr.</th><th class="r">Livreurs</th><th class="r">Montant</th></tr>
+    ${ks.slice().reverse().map(k => { const l = d[k]; return `<tr class="tap" data-a="aDet" data-v="day:${k}"><td>${dayLabel(k)}</td><td class="r"><b>${l.length}</b></td><td class="r">${new Set(l.map(r => r.livreur)).size}</td><td class="r">${eur(l.reduce((s, r) => s + (mnt(r) || 0), 0))}</td></tr>`; }).join('')
+      || '<tr><td colspan="4" class="muted">Aucune livraison sur cette période.</td></tr>'}</table><div class="muted" style="margin-top:8px;font-size:13px">Touche une soirée pour son détail.</div></div>`;
   return h;
 }
 function detTour({ L }, chips) {
   const tr = toursOf(L), sz = tr.map(t => t.length), solo = sz.filter(x => x === 1).length;
   let h = detHead('Tournées', 'Combien de commandes un livreur emporte par départ') + chips;
-  h += `<div class="tiles">${tileH('Par tournée', tr.length ? fmt1(avg(sz)) : '–', 'commandes en moyenne')}${tileH('Tournées', tr.length, 'sur la période')}
-    ${tileH('Seules', pct(solo, tr.length), plural(solo, 'tournée') + ' à 1 commande')}${tileH('Plus grosse', sz.length ? Math.max(...sz) : '–', 'commandes d\'un coup')}</div>`;
-  h += card('Taille des tournées', barChart(buckets(sz, [2, 3, 4, 5], 'commandes', ['1', '2', '3', '4', '5+']), 'tournées'), 'ad-t1', 'Nombre de tournées selon le nombre de commandes emportées');
+  h += `<div class="tiles">${tileH('Par tournée', tr.length ? fmt1(avg(sz)) : '–', 'commandes en moyenne')}${tileH('Seules', pct(solo, tr.length), 'départs avec 1 commande')}
+    ${tileH('Trois et plus', pct(sz.filter(x => x > 2).length, tr.length), 'départs avec 3 commandes ou plus')}${tileH('Plus grosse', sz.length ? Math.max(...sz) : '–', 'commandes d\'un coup')}</div>`;
+  h += card('Taille des tournées', barChart(buckets(sz, [2, 3, 4, 5], 'commandes', ['1', '2', '3', '4', '5+']).map(b => { const v = sz.length ? Math.round(b.v / sz.length * 100) : 0; return { label: b.label, v, tip: `${b.label} commande${b.label === '1' ? '' : 's'} : ${v} % des départs` }; }), '%'), 'ad-t1', 'Part des départs selon le nombre de commandes emportées, en %');
   h += card('Moyenne par ' + perL(), barChart(tSeries(L, l => { const t = toursOf(l); return t.length ? l.length / t.length : null; }, v => fmt1(v) + ' commandes par tournée'), 'commandes'), 'ad-t2');
   const first = tr.map(t => ({ soiree: t[0].soiree, at: t.map(r => r.livree_at).filter(Boolean).sort()[0], n: t.length })).filter(x => x.at);
   h += card('Selon l\'heure', barChart(byHour(first, 'at', l => avg(l.map(x => x.n)), v => fmt1(v) + ' commandes par tournée'), 'commandes'), 'ad-t3', 'Heure de la 1re livraison de la tournée');
   const by = grp(tr, t => t[0].livreur);
-  h += card('Par livreur', hBars(Object.entries(by).map(([n, t]) => ({ label: dn(n), v: avg(t.map(x => x.length)), t: fmt1(avg(t.map(x => x.length))) + ' · ' + plural(t.length, 'tournée') })).sort((x, y) => y.v - x.v)), 'ad-t4', 'Commandes par tournée en moyenne');
+  h += card('Par livreur', hBars(Object.entries(by).map(([n, t]) => ({ label: dn(n), v: avg(t.map(x => x.length)), t: fmt1(avg(t.map(x => x.length))) })).sort((x, y) => y.v - x.v)), 'ad-t4', 'Commandes par tournée en moyenne');
   return h;
 }
 function detPonct({ T }, chips) {
@@ -3435,14 +3437,14 @@ function detDay(d) {
   h += `<div class="dNav">${prev ? `<button data-a="aDet" data-v="day:${prev}">‹ ${dayLabel(prev)}</button>` : '<span></span>'}${next ? `<button data-a="aDet" data-v="day:${next}">${dayLabel(next)} ›</button>` : '<span></span>'}</div>`;
   if (!L.length) return h + '<div class="card" data-key="ad-d0"><div class="muted">Aucune livraison ce jour-là.</div></div>';
   const ws = vals(T, waitOf), rs = vals(T, rideOf), op = okPct(T);
-  h += `<div class="tiles">${tileH('Livraisons', L.length, plural(tr.length, 'tournée'))}${tileH('Chiffre', eurT(pa.tot.eur), pa.tot.nm ? 'ticket moyen ' + eur2(pa.tot.eur / pa.tot.nm) : '')}
+  h += `<div class="tiles">${tileH('Livraisons', L.length, 'ce jour-là')}${tileH('Chiffre', eurT(pa.tot.eur), pa.tot.nm ? 'ticket moyen ' + eur2(pa.tot.eur / pa.tot.nm) : '')}
     ${tileH('À l\'heure', op != null ? op + ' %' : '–', op != null ? plural(vals(T, lateOf).length, 'commande') + ' avec heure prévue' : 'pas de journal')}${tileH('Livreurs', new Set(L.map(r => r.livreur)).size, '')}
     ${tileH('Attente au shop', fmtDur(avg(ws)), 'en moyenne')}${tileH('Trajet', fmtDur(avg(rs)), 'en moyenne')}</div>`;
   h += card('Livraisons par heure', barChart(byHour(L, 'livree_at', l => l.length, v => plural(v, 'livraison')), 'livraisons'), 'ad-d1');
   h += card('Paiements', shareBar(payParts(pa, 'n')), 'ad-d2');
   const by = grp(L, r => r.livreur), tb = grp(T, t => t.livreur);
-  h += `<h2>Par livreur</h2><div class="card" data-key="ad-d3" style="overflow-x:auto"><table class="tbl nw"><tr><th>Livreur</th><th class="r">Livr.</th><th class="r">Tourn.</th><th class="r">Espèces</th><th class="r">Carte</th><th class="r">À l'h.</th></tr>
-    ${Object.entries(by).sort((x, y) => y[1].length - x[1].length).map(([n, l]) => { const p = payAgg(l), o = okPct(tb[n] || []); return `<tr><td>${esc(dn(n))}</td><td class="r"><b>${l.length}</b></td><td class="r">${toursOf(l).length}</td><td class="r">${p.especes.n ? eur2(p.especes.eur) : '–'}</td><td class="r">${p.cb.n ? eur2(p.cb.eur) : '–'}</td><td class="r">${o != null ? o + ' %' : '–'}</td></tr>`; }).join('')}</table></div>`;
+  h += `<h2>Par livreur</h2><div class="card" data-key="ad-d3" style="overflow-x:auto"><table class="tbl nw"><tr><th>Livreur</th><th class="r">Livr.</th><th class="r">Espèces</th><th class="r">Carte</th><th class="r">À l'h.</th></tr>
+    ${Object.entries(by).sort((x, y) => y[1].length - x[1].length).map(([n, l]) => { const p = payAgg(l), o = okPct(tb[n] || []); return `<tr><td>${esc(dn(n))}</td><td class="r"><b>${l.length}</b></td><td class="r">${p.especes.n ? eur2(p.especes.eur) : '–'}</td><td class="r">${p.cb.n ? eur2(p.cb.eur) : '–'}</td><td class="r">${o != null ? o + ' %' : '–'}</td></tr>`; }).join('')}</table></div>`;
   const tg = grp(T, t => t.livreur + '|' + t.tournee);
   const tours = tr.map(t => { const k = t[0].livreur + '|' + t[0].tournee, j = tg[k] || [], dep = j.map(x => x.attribuee_at).filter(Boolean).sort()[0], end = t.map(r => r.livree_at).filter(Boolean).sort().pop();
     return { n: t[0].livreur, no: t[0].tournee, c: t.length, dep, end, v: [...new Set(t.map(r => villeN(r.ville)))].join(', '), ok: okPct(j) }; }).sort((x, y) => String(x.dep || x.end).localeCompare(String(y.dep || y.end)));
@@ -3765,26 +3767,25 @@ function statsHTML() {
   const labels = { soir: 'Ce soir', semaine: 'Cette semaine', mois: 'Ce mois', tout: 'Depuis le début' };
   let h = `<h2>${solo ? 'Mes stats' : 'Stats de l\'équipe'}</h2><div class="chips">${Object.keys(labels).map(k => `<button data-a="statsPeriod" data-v="${k}" class="${k === statsPeriod ? 'on' : ''}" style="font-size:14px;white-space:nowrap;padding:0 8px${k === 'tout' ? ';flex:1.7' : ''}">${{ soir: 'Soir', semaine: 'Semaine', mois: 'Mois', tout: 'Depuis le début' }[k]}</button>`).join('')}</div>`;
   const tile = (l, v, sub) => `<div class="tile"><small>${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
-  h += `<div class="tiles">
+  h += `<div class="tiles imp">
     ${tile('Livraisons', a.livraisons)}
-    ${tile('Tournées', a.tournees)}
     ${statsPeriod === 'soir' ? '' : tile('Soirées', a.nbSoirees) + tile('Par soirée', a.nbSoirees ? fmt1(a.livraisons / a.nbSoirees) : '–', 'livraisons en moyenne')}
   </div>`;
   if (!solo) {
     const by = {};
     list.forEach(r => (by[r.livreur] = by[r.livreur] || []).push(r));
     const ranking = Object.entries(by).map(([n, l]) => [n, agg(l)]).sort((x, y) => y[1].livraisons - x[1].livraisons);
-    h += `<h2>Par livreur</h2><div class="card"><table class="tbl"><tr><th>Livreur</th><th class="r">Livr.</th><th class="r">Tourn.</th><th class="r">Soirées</th></tr>
-      ${ranking.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="r"><b>${x.livraisons}</b></td><td class="r">${x.tournees}</td><td class="r">${x.nbSoirees}</td></tr>`).join('')
-        || '<tr><td colspan="4" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>`;
+    h += `<h2>Par livreur</h2><div class="card"><table class="tbl"><tr><th>Livreur</th><th class="r">Livr.</th><th class="r">Soirées</th></tr>
+      ${ranking.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="r"><b>${x.livraisons}</b></td><td class="r">${x.nbSoirees}</td></tr>`).join('')
+        || '<tr><td colspan="3" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>`;
   }
   const days = {};
-  list.forEach(r => { const d = days[r.soiree] = days[r.soiree] || { l: 0, t: 0, a: r.premiere, z: r.derniere };
-    d.l += r.livraisons; d.t += r.tournees; if (r.premiere < d.a) d.a = r.premiere; if (r.derniere > d.z) d.z = r.derniere; });
+  list.forEach(r => { const d = days[r.soiree] = days[r.soiree] || { l: 0, a: r.premiere, z: r.derniere };
+    d.l += r.livraisons; if (r.premiere < d.a) d.a = r.premiere; if (r.derniere > d.z) d.z = r.derniere; });
   const dk = Object.keys(days).sort().reverse();
-  h += `<h2>Par soirée</h2><div class="card"><table class="tbl"><tr><th>Soirée</th><th class="r">Livraisons</th><th class="r">Tournées</th></tr>
-    ${dk.map(d => `<tr><td>${dayLabel(d)}</td><td class="r"><b>${days[d].l}</b></td><td class="r">${days[d].t}</td></tr>`).join('')
-      || '<tr><td colspan="3" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>
+  h += `<h2>Par soirée</h2><div class="card"><table class="tbl"><tr><th>Soirée</th><th class="r">Livraisons</th></tr>
+    ${dk.map(d => `<tr><td>${dayLabel(d)}</td><td class="r"><b>${days[d].l}</b></td></tr>`).join('')
+      || '<tr><td colspan="2" class="muted">Aucune livraison sur cette période.</td></tr>'}</table></div>
     <div class="muted" style="margin-top:10px">Les stats ne gardent aucune donnée client : seulement qui a livré, quand, et le type de paiement.</div>`;
   return h;
 }
@@ -3975,7 +3976,7 @@ function weekLine() {   // résumé de la semaine, depuis les stats (le détail 
   if (!statsLoaded) return '';
   const a = agg(statsData.filter(r => r.soiree >= periodStart('semaine')));
   const solo = me.role === 'livreur';
-  return `<button class="dashLink" data-a="openStats"><span><small>${solo ? 'Ma semaine' : 'Semaine de l\'équipe'}</small><b>${plural(a.livraisons, 'livraison')} · ${plural(a.tournees, 'tournée')}</b></span><span class="go">Stats ›</span></button>`;
+  return `<button class="dashLink" data-a="openStats"><span><small>${solo ? 'Ma semaine' : 'Semaine de l\'équipe'}</small><b>${plural(a.livraisons, 'livraison')}</b></span><span class="go">Stats ›</span></button>`;
 }
 function returnsCard() {   // prochains livreurs de retour au shop (heure annoncée ou estimée)
   const L = staff.filter(x => x.role === 'livreur').map(x => {
@@ -4006,7 +4007,7 @@ function dashDesk() {
     ${tileH('À attribuer', pool.length, late ? late + ' en retard' : 'à l\'heure', ['goTab', 'work'])}
     ${tileH('En route', onRoad, plural(onRoad, 'commande'), ['goTab', 'team'])}
     ${tileH('Livreurs', working, 'en service', ['goTab', 'work'])}
-    ${tileH('Livrées', done.length, 'ce service · ' + plural(tours, 'tournée'))}
+    ${tileH('Livrées', done.length, 'ce service')}
   </div>`;
   h += returnsCard();
   h += `<div class="card" data-key="dash-geo" style="display:flex;align-items:center;gap:12px"><span class="dot2 ${geoSilentMin() !== null && geoSilentMin() < GEO_SILENT_MIN ? 'on' : ''}"></span>
@@ -4014,12 +4015,11 @@ function dashDesk() {
   return h + weekLine();
 }
 function dashDriver() {
-  const mine = serviceRows().filter(r => r.livreur === me.nom), tours = new Set(mine.map(r => r.tournee)).size;
+  const mine = serviceRows().filter(r => r.livreur === me.nom);
   const cur = currentTour(me.nom), left = cur === null ? 0 : tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').length;
   let h = nowCardDriver();
-  h += `<div class="tiles three">
+  h += `<div class="tiles">
     ${tileH('Livrés', mine.length, 'ce service')}
-    ${tileH('Tournées', tours, 'ce service')}
     ${tileH('À livrer', left, cur === null ? 'pas de tournée' : 'en cours', ['goTab', 'work'])}
   </div>`;
   return h + weekLine();
@@ -4045,7 +4045,7 @@ function renderHome() {
   $('list').innerHTML = h;
 }
 function renderStatsPage() {
-  $('hello').textContent = me.role === 'livreur' ? 'Mes stats' : 'Stats'; $('count').textContent = me.role === 'livreur' ? 'Tes livraisons et tournées' : 'Livraisons de l\'équipe';
+  $('hello').textContent = me.role === 'livreur' ? 'Mes stats' : 'Stats'; $('count').textContent = me.role === 'livreur' ? 'Tes livraisons' : 'Livraisons de l\'équipe';
   $('list').innerHTML = `<button class="ghost" style="min-height:40px;margin-bottom:4px" data-a="profBack">‹ Profil</button>`
     + (statsLoaded ? statsHTML().replace(/^<h2>[^<]*<\/h2>/, '') : '<div class="card" data-key="st-load"><div class="loading"><div class="spin"></div><div>Chargement des stats…</div></div></div>');
 }
@@ -4245,8 +4245,8 @@ function renderHistory() {
   if (adm && histFilt === 'soucis') { const AA = histData.map(histAdr).filter(Boolean), c = f => AA.filter(a => f === '' ? !ADR_FIX[a.fix] : a.fix === f).length;
     if (AA.length) h += `<div class="card hAdr" data-key="h-adr"><b>${AA.length} problème${AA.length > 1 ? 's' : ''} d'adresse reçu${AA.length > 1 ? 's' : ''} de GeoLoc</b><div class="hTags">${[['takeaway', 'avec Takeaway'], ['app', 'par l\'app'], ['main', 'à la main'], ['caisse', 'à la caisse'], ['', 'pas réglés']].filter(([k]) => k === 'takeaway' || k === '' || c(k)).map(([k, t]) => `<i class="${k === '' ? (c(k) ? 'ko' : '') : c(k) ? 'ok' : ''}">${c(k)} ${t}</i>`).join('')}</div></div>`; }
   const d14 = new Date(); d14.setDate(d14.getDate() - 13); const sg = r => solo && r.delivery_id && r.soiree >= ymd(d14);   // le livreur peut signaler ses commandes des 14 derniers jours
-  const tot = shown.length, tours = new Set(shown.map(r => r.soiree + '|' + r.livreur + '|' + r.tournee)).size;
-  h += `<div class="tiles"><div class="tile"><small>Livraisons</small><b>${tot}</b></div><div class="tile"><small>Tournées</small><b>${tours}</b></div></div>`;
+  const tot = shown.length;
+  h += `<div class="tiles imp"><div class="tile"><small>Livraisons</small><b>${tot}</b></div></div>`;
   if (!tot) h += '<div class="card" data-key="h-none"><div class="muted">Rien à signaler sur cette période.</div></div>';
   Object.keys(by).sort().reverse().forEach(day => {
     const list = by[day].sort((a, b) => a.livree_at < b.livree_at ? 1 : -1);
@@ -4441,7 +4441,6 @@ function codeSu() {   // a-t-il déjà encodé son code pointage ? (le code lui-
   if (myCodeSet !== null || codeLoad) return; codeLoad = true;
   api('rpc/code_caisse_a', { method: 'POST', body: { p_nom: me.nom } }).then(x => { myCodeSet = x === true; codeLoad = false; requestRender(); }).catch(() => { codeLoad = false; });
 }
-const nomLibre = () => !!window.SD_TEST;   // changer son nom soi-même : fonction mon_nom, sur la base test pour l'instant
 function renderMesInfos() {
   $('hello').textContent = 'Mes infos'; $('count').textContent = 'Visibles seulement par l\'équipe';
   const t = telOf(me.nom), liv = me.role === 'livreur'; if (liv) codeSu();
@@ -4449,8 +4448,7 @@ function renderMesInfos() {
   if (phOk) h += `<div class="card miPh" data-key="mi-ph"><button class="avatar" data-a="phOpen" aria-label="${phSrc(me.nom) ? 'Changer ma photo' : 'Ajouter ma photo'}">${phSrc(me.nom) ? phIn(me.nom) : esc(me.nom.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase())}<span class="cam"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
       <button class="mini" data-a="phOpen">${phSrc(me.nom) ? 'Changer ma photo' : 'Ajouter ma photo'}</button></div>`;
   h += `<div class="card" data-key="mi-rows" style="padding-top:4px;padding-bottom:4px">`
-    + (nomLibre() ? pRow('myNom', I_MOI, 'Prénom et nom', esc(me.nom))
-      : `<div class="prow">${pIco(I_MOI)}<span class="tx">Prénom et nom<small>${esc(me.nom)}</small></span></div>`)
+    + pRow('myNom', I_MOI, 'Prénom et nom', esc(me.nom))
     + pRow('myTel', I_PHONE_P, 'Numéro de téléphone', t ? fmtTel(t) : 'Ajoute-le pour que l\'équipe puisse t\'appeler', t ? '' : 'hi')
     + (liv ? pRow('myCode', I_KEY, 'Code pointage', myCodeSet ? 'Encodé · seules les desks le voient' : myCodeSet === null ? '…' : 'Encode-le : la desk pourra te mettre en départ si tu oublies', myCodeSet === false ? 'hi' : '') : '')
     + `</div>`;
@@ -4495,7 +4493,7 @@ function renderProfile() {
   h += `<div class="card" data-key="prof-rows" style="padding-top:4px;padding-bottom:4px">`;
   if (moi) h += pRow('mesInfos', I_MOI, 'Mes infos', manque ? 'Il manque ' + manque : me.role === 'livreur' ? 'Photo, nom, numéro, code pointage' : 'Photo, nom, numéro', manque ? 'hi' : '');
   if (me.role === 'desk') h += pRow('deskCodes', I_KEY, 'Codes pointage des livreurs', 'Pour mettre un livreur en départ quand il a oublié');
-  if (me.role !== 'desk') h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons et tournées par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
+  if (me.role !== 'desk') h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
   if (me.role !== 'desk') h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : sigTodo() ? plural(sigTodo(), 'signalement') + ' à regarder' : 'Toutes les livraisons de l\'équipe', sigTodo() ? 'hi' : '');
   if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
   h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? (window.SD_TEST ? 'GPS, rappels, thème' : 'Notifications, GPS, rappels, thème') : pcCan() ? 'Écran PC avec la carte, thème' : 'Thème de l\'application');
@@ -4672,7 +4670,7 @@ function kpListeSet(l) {
 }
 const KP_CACHE = 'v2_kp_cache', KP_CAR = { perso: 'Ma voiture', shop: 'Voiture du shop' };
 let kpD = null, kpAt = 0, kpErr = false, kpF = null, kpCalc = false, kpAll = { shifts: false, pleins: false };
-const nKm = n => Math.round(n || 0).toLocaleString('fr-BE'), nL = n => (Math.round((+n || 0) * 10) / 10).toLocaleString('fr-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nKm = n => Math.round(n || 0).toLocaleString('fr-BE'), nL = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const kpDay = t => dayLabel(ymd(new Date(t))), kpOpenS = () => kpD && kpD.shifts.find(s => s.statut === 'ouvert'), kpKm = s => s.km_fin != null && s.km_debut != null ? s.km_fin - s.km_debut : null;
 const kpPutD = d => { if (!d || !d.droit || !d.shifts) throw new Error('réponse vide'); kpD = d; kpD._nom = me.nom; kpAt = Date.now(); kpErr = false; try { localStorage.setItem(KP_CACHE, JSON.stringify(d)); } catch (e) {} };
 async function kpLoad(force) {
@@ -4696,7 +4694,7 @@ function kpRender() {
   let h = `<div class="card kpTop" data-key="kp-droit"><small>Mon droit essence</small><div class="kpBig${d.dispo < 0 ? ' neg' : ''}">${nL(d.dispo)} L</div>
     <div class="kpSub">${d.dispo < 0 ? 'Tu as pris plus que tes km ne donnent.' : d.dernier_plein ? 'Dernier plein : ' + kpDay(d.dernier_plein) : 'Aucun plein pour l\'instant'}</div>
     <button class="kpLink" data-a="kpCalc" aria-expanded="${kpCalc}">${kpCalc ? 'Masquer le calcul' : 'Voir le calcul'}</button>
-    ${kpCalc ? li(d.dernier_plein ? 'Km depuis le dernier plein' : 'Km', nKm(d.km) + ' km') + li('Consommation appliquée', nL(d.conso) + ' L / 100 km') + li('Litres gagnés', nL(d.gagnes) + ' L') + li('Solde du dernier plein', (d.report > 0 ? '+' : '') + nL(d.report) + ' L') + (+d.ajust ? li('Correction par l\'admin', (d.ajust > 0 ? '+' : '') + nL(d.ajust) + ' L') : '') + li('Litres disponibles', nL(d.dispo) + ' L', 1) : ''}</div>`;
+    ${kpCalc ? li(d.dernier_plein ? 'Km depuis le dernier plein' : 'Km', nKm(d.km) + ' km') + li('Consommation appliquée', (+d.conso).toLocaleString('fr-BE') + ' L / 100 km') + li('Litres gagnés', nL(d.gagnes) + ' L') + li('Solde du dernier plein', (d.report > 0 ? '+' : '') + nL(d.report) + ' L') + (+d.ajust ? li('Correction par l\'admin', (d.ajust > 0 ? '+' : '') + nL(d.ajust) + ' L') : '') + li('Litres disponibles', nL(d.dispo) + ' L', 1) : ''}</div>`;
   h += s ? `<div class="card" data-key="kp-shift"><div class="name" style="font-size:19px">Shift en cours</div><div class="muted" style="margin-top:3px">${KP_CAR[s.voiture]} · depuis ${new Date(s.debut_at).toDateString() === new Date().toDateString() ? '' : kpDay(s.debut_at) + ' à '}${hhmm(s.debut_at)}${s.km_debut != null ? ' · départ ' + nKm(s.km_debut) + ' km' : ''}</div>
       <button class="primary" style="margin-top:14px" data-a="kpGo" data-v="fin">Clôturer le shift</button></div>`
     : '<button class="primary kpGo" data-a="kpGo" data-v="debut">Démarrer le shift</button>';
@@ -4715,7 +4713,8 @@ const KP_I = { perso: '<path d="M3.5 16.5v-4l2-5a2 2 0 0 1 1.9-1.3h7.2a2 2 0 0 1
   cam: '<path d="M4.5 7.5h3L9 5.2h6l1.5 2.3h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13.2" r="3.4"/>',
   gal: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><circle cx="8.7" cy="9" r="1.6"/><path d="M4 17l5-4.5 3.2 2.8L16 11l4.5 4.3"/>' };
 const kpSvg = k => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${KP_I[k]}</svg>`;
-const kpFull = () => !!(kpF && kpF.photo && kpDec(kpF.a) && !kpF.busy);
+const kpTrop = () => !!kpF && kpF.t === 'plein' && kpF.car === 'perso' && Math.round((kpDec(kpF.a) || 0) * 100) > Math.round(kpD.droit.dispo * 100);   // plus que son solde : refusé (la base aussi)
+const kpFull = () => !!(kpF && kpF.photo && kpDec(kpF.a) && !kpF.busy && !kpTrop());
 function kpPlein() {
   const f = kpF, d = kpD.droit, sameC = Math.abs(d.km * d.conso / 100 - d.gagnes) < .11, rep = +d.report + (+d.ajust || 0);
   $('hello').textContent = 'Plein d\'essence'; $('count').textContent = '';
@@ -4739,7 +4738,7 @@ const kpInt = v => { const n = String(v || '').replace(/\D/g, ''); return n ? +n
 function kpHint() {   // la petite phrase sous le champ, mise à jour pendant qu'on tape
   const f = kpF, d = kpD.droit;
   if (f.t === 'debut') { const a = kpInt(f.a), l = kpD.dernier_km; if (f.car === 'shop') return ''; if (l == null) return ''; return a != null && String(a).length >= String(l).length && a < l ? `<span class="ko">Plus bas que ton dernier relevé (${nKm(l)} km). Vérifie ton compteur.</span>` : `Dernier relevé : ${nKm(l)} km`; }
-  if (f.t === 'plein') { const l = kpDec(f.a); if (f.car === 'shop' || !l) return ''; const r = d.dispo - l; return r < 0 ? `<span class="ko">${nL(-r)} L de plus que ton droit</span>` : `Il te restera ${nL(r)} L`; }
+  if (f.t === 'plein') { const l = kpDec(f.a); if (f.car === 'shop' || !l) return ''; const r = d.dispo - l; return kpTrop() ? `<span class="ko">Tu as droit à ${nL(Math.max(0, d.dispo))} L, pas plus. Une erreur ? Parles-en à un admin.</span>` : `Il te restera ${nL(r)} L`; }
   const a = f.s.km_debut, b = kpInt(f.b);
   if (b == null || a == null) return a != null ? `Départ : ${nKm(a)} km` : ''; if (String(b).length < String(a).length) return `Départ : ${nKm(a)} km`;
   return b < a ? `<span class="ko">Plus bas que le départ (${nKm(a)} km)</span>` : b - a > 1000 ? '<span class="ko">Plus de 1 000 km : vérifie les chiffres</span>' : `<b>${nKm(b - a)} km</b>${f.car === 'perso' ? ' · ' + nL((b - a) * d.conso / 100) + ' L' + (b - a > 250 ? ' <span class="ko">C\'est beaucoup, vérifie</span>' : '') : ''}`;
@@ -4752,14 +4751,14 @@ function kpSheet() {
   const fac = f.car === 'shop' ? ' (facultatif)' : '';
   const body = f.t === 'debut' ? inp('a', 'Compteur de la voiture, en km' + fac, 'ex. 123456') : inp('b', 'Compteur de la voiture, en km' + fac, 'ex. 123540');
   const head = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${T}</div>`;
-  if (!f.photo && !f.skip) {   // compteur : d'abord la photo, puis les chiffres (lus sur la photo)
+  if (!f.photo && (!f.skip || f.car === 'perso')) {   // compteur (photo obligatoire avec sa voiture) : d'abord la photo, puis les chiffres (lus sur la photo)
     $('tipBody').innerHTML = `${head}${car}<div class="muted" style="margin-top:14px;font-size:15px">Prends d'abord ton compteur en photo, tu noteras les km juste après.</div>${f.err ? `<div class="hLate ko">${f.err}</div>` : ''}
-      <button class="primary" style="margin-top:14px" data-a="kpPhoto">Prendre la photo</button><button class="undoLink" data-a="kpSkip">Continuer sans photo</button>`; return; }
+      <button class="primary" style="margin-top:14px" data-a="kpPhoto">Prendre la photo</button>${f.car === 'shop' ? '<button class="undoLink" data-a="kpSkip">Continuer sans photo</button>' : ''}`; return; }
   $('tipBody').innerHTML = `${head}${car}${f.photo ? `<div class="kpPh kpBigPh"><img alt="Photo du compteur" src="data:image/jpeg;base64,${f.photo}"><button class="mini" data-a="kpPhoto">Reprendre</button></div>` : ''}${body}<div class="kpHint" id="kpHint">${kpHint()}</div>${f.err ? `<div class="hLate ko">${f.err}</div>` : ''}
     <button class="primary" style="margin-top:14px" data-a="kpSend" ${f.busy ? 'disabled' : ''}>${f.busy ? 'Envoi…' : f.t === 'debut' ? 'Démarrer' : 'Clôturer'}</button><div class="muted" style="margin-top:10px;font-size:13px;text-align:center">Vérifie bien : tu ne pourras plus modifier après.</div>${f.photo ? '' : '<button class="undoLink" data-a="kpPhoto">Ajouter la photo</button>'}`;
 }
 document.addEventListener('input', e => { if (kpF && e.target.classList && e.target.classList.contains('kpIn')) { kpF[e.target.dataset.k] = e.target.value; if (kpF.err) { kpF.err = ''; document.querySelectorAll('#tipBody .hLate.ko, #list .hLate.ko').forEach(n => n.remove()); } const h = $('kpHint'); if (h) h.innerHTML = kpHint(); const sv = $('kpSave'); if (sv) sv.disabled = !kpFull(); } });
-const KP_ERR = [[/compteur plus bas/, 'Le compteur de fin est plus bas que celui du départ. Si le départ est faux, demande à un admin de le corriger.'], [/trop de km/, 'Plus de 1 000 km en un shift : vérifie les chiffres.'], [/compteur/, 'Note les chiffres de ton compteur.'], [/deja en cours/, 'Un shift est déjà en cours.'], [/litres/, 'Note le nombre de litres, entre 1 et 120.'], [/photo/, 'La photo n\'a pas pu être envoyée. Reprends-la.']];
+const KP_ERR = [[/photo obligatoire/, 'La photo est obligatoire.'], [/solde insuffisant/, 'C\'est plus que ton solde. Une erreur ? Parles-en à un admin.'], [/compteur plus bas/, 'Le compteur de fin est plus bas que celui du départ. Si le départ est faux, demande à un admin de le corriger.'], [/trop de km/, 'Plus de 1 000 km en un shift : vérifie les chiffres.'], [/compteur/, 'Note les chiffres de ton compteur.'], [/deja en cours/, 'Un shift est déjà en cours.'], [/litres/, 'Note le nombre de litres, entre 1 et 120.'], [/photo/, 'La photo n\'a pas pu être envoyée. Reprends-la.']];
 const kpErrTx = e => e.network ? 'Pas de réseau. Tes chiffres restent ici, réessaie dans un instant.' : (KP_ERR.find(x => x[0].test(e.message)) || [0, 'Ça n\'a pas marché. Réessaie.'])[1];
 async function kpSend() {
   const f = kpF; if (!f || f.busy) return;
@@ -4767,7 +4766,7 @@ async function kpSend() {
   let call;
   if (f.t === 'debut') { if (a == null && f.car === 'perso') return bad('Note les chiffres de ton compteur.'); call = ['km_debut', { p_voiture: f.car, p_km: a, p_photo: f.photo || null }]; }
   else if (f.t === 'fin') { if (b == null && f.car === 'perso') return bad('Note les chiffres de ton compteur.'); if (b != null && b < (f.s.km_debut || 0)) return bad('Le compteur de fin est plus bas que celui du départ. Si le départ est faux, demande à un admin de le corriger.'); call = ['km_fin', { p_km: b, p_photo: f.photo || null }]; }
-  else { if (!a || a > 120) return bad('Note le nombre de litres, entre 1 et 120.'); call = ['km_plein', { p_voiture: f.car, p_litres: a, p_photo: f.photo || null }]; }
+  else { if (!a || a > 120) return bad('Note le nombre de litres, entre 1 et 120.'); if (kpTrop()) return; call = ['km_plein', { p_voiture: f.car, p_litres: a, p_photo: f.photo || null }]; }
   f.busy = true; f.err = ''; kpSheet();
   try { kpPutD(await apiRaw('rpc/' + call[0], { method: 'POST', body: Object.assign(nom, call[1]) })); if (f.t === 'debut' || f.t === 'plein') localStorage.setItem('v2_kp_car', f.car); if (kpF === f) kpClose(); render(); }
   catch (e) { f.busy = false; f.err = kpErrTx(e); if (kpF === f) kpSheet(); }
@@ -5204,7 +5203,7 @@ function pcRouteHtml(sel) {
     return `<div class="pcG">${Math.max(1, Math.round(r.legs[i]))} min</div><div class="pcS"><b>${esc(numOf(x))}</b><strong>${hhmm(at)}</strong><br>${lateBy === null ? '&nbsp;' : lateBy > 0 ? `<span class="${lateBy >= 10 ? 'ko' : ''}">${lateBy} min après</span>` : `<span class="ok">${lateBy === 0 ? 'pile à l\'heure' : -lateBy + ' min avant'}</span>`}</div>`; }).join('');
   const back = r.legs[r.legs.length - 1]; t += (back + etaMarge()) * 60000;
   return `<div class="pcRt"><b>${Math.round((t - t0) / 60000)} min</b><span class="muted">${nums}${r.km ? ' · ' + r.km.toFixed(r.km < 10 ? 1 : 0).replace('.', ',') + ' km' : ''} · ${r.src === 'google' ? 'avec les bouchons (Google, ' + hhmm(r.at) + ')' : r.wait ? 'calcul des bouchons…' : 'sans les bouchons'}</span>${clr}</div>
-    <div class="pcSt"><div class="pcS bout"><b>Départ</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS bout" title="Retour au shop"><b>Arrivée</b><strong>${hhmm(t)}</strong></div></div>${warn}${qui}`;
+    <div class="pcSt"><div class="pcS bout"><b>Départ</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS bout" title="Retour au shop"><b>Retour</b><strong>${hhmm(t)}</strong></div></div>${warn}${qui}`;
 }
 // ---- Carte Google Maps (clé d'affichage réglée par l'admin, limitée à notre adresse) ----
 function pcMsg(t, x) { $('pcNo').classList.toggle('hidden', !t); $('pcNo').innerHTML = t ? `<b>${t}</b><span>${x || ''}</span>` : ''; }

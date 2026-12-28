@@ -54,3 +54,11 @@ les habitudes, pas à deviner le calcul.
   une autre, loin, est déjà en retard — on retarde à peine la lointaine et on évite un gros retard à celle du chemin.
   → Optimiser la somme des retards, pas les km (devenu la règle n° 1 ci-dessus).
 - Tout ce que Loïc explique aux desks quand il les forme au dispatch = les règles à écrire noir sur blanc avant de coder.
+
+## Km et essence : règles décidées (28/12/2026)
+
+- À l'essai sur la vraie app pour trois comptes livreurs (`app_settings.km_comptes` ; `null` = ouvert à tous).
+- Km comptés : au plus ceux des livraisons + 10 %. À revoir après l'essai.
+- Voiture perso : photo du compteur obligatoire au départ et à la fin. Plein : photo obligatoire.
+- Un livreur ne peut jamais prendre plus que son solde, compté au centième de litre (la base refuse).
+- But : remplacer à terme l'app Sushi Shop KM. Reste à faire avant : solde de départ de chacun, onglet admin sur la vraie app.
