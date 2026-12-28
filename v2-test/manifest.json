@@ -2,8 +2,8 @@
   "name": "Sushi Drive TEST",
   "short_name": "SD Test",
   "display": "standalone",
-  "background_color": "#ddd7fe",
-  "theme_color": "#ddd7fe",
+  "background_color": "#d1e5c5",
+  "theme_color": "#d1e5c5",
   "icons": [
     {
       "src": "../icon-180.png?v=9",
