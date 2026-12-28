@@ -394,6 +394,7 @@
   .sbActs .sbDuo .sbGo:first-child, .pcGo .sbDuo .sbGo:first-child { border-top-right-radius: 5px; border-bottom-right-radius: 5px; } .sbActs .sbDuo .sbAlt, .pcGo .sbDuo .sbAlt { flex: none; width: 46px; padding: 0; display: grid; place-items: center; border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
   .sbAlt svg { transition: transform .2s; } .sbAlt[aria-expanded="true"] svg { transform: rotate(180deg); }
   .sendBar .sbPrep { flex: 1; background: transparent; color: inherit; border: 1.5px solid currentColor; font-weight: 600; font-size: 15px; min-height: 48px; padding: 0 12px; border-radius: 14px; }
+  .dirP, .lotPick { scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 100px); }   /* pas sous la barre d'onglets */
   .dirP { margin-top: 10px; } .dirP .lotPick, .pcPick .lotPick { margin-top: 0; border-top: 0; } .dirP .lotPickIn, .pcPick .lotPickIn { padding: 0 8px 2px 0; }
   /* envoi : annulable quelques secondes */
   .envBar { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 29; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px); padding: 7px 7px 7px 18px; border-radius: 18px; overflow: hidden;
@@ -898,7 +899,11 @@
   body.pc #pc { display: grid; grid-template-columns: var(--pcL) minmax(0, 1fr); position: fixed; left: 0; top: var(--pcTop, 0px); bottom: 0; right: var(--pcR); z-index: 5; background: var(--bg); border-right: 1px solid var(--line); }
   body.pc .modal { left: auto; width: var(--pcR); }
   body.pc .toast, body.pc .envBar { left: calc(100% - var(--pcR) / 2); max-width: calc(var(--pcR) - 32px); } body.pc .envBar { bottom: 24px; }
-  .pcPick { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); max-height: 38vh; overflow-y: auto; } .pcPick .dgrid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); padding-top: 7px; } .pcPick .dtile { min-height: 56px; } .pcPick .dmore { width: auto; min-height: 38px; padding: 0 16px; font-size: 14px; }
+  /* « Envoyer » : les livreurs s'ouvrent dans une fenêtre collée au-dessus du bouton (placée par pcPopPos) */
+  .pcPop { position: absolute; z-index: 5; width: min(340px, calc(100% - 24px)); box-sizing: border-box; background: var(--card); border: 2px solid var(--blue); border-radius: 18px; box-shadow: 0 10px 28px rgba(27,31,26,.28); animation: pcPopIn .16s ease-out; }
+  .pcPop:empty { display: none; } .pcPop::after { content: ""; position: absolute; right: calc(var(--ar, 40px) - 9px); bottom: -10px; width: 16px; height: 16px; background: var(--card); border: solid var(--blue); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  @keyframes pcPopIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } } :root.doux .pcPop { animation: none; box-shadow: none; } @media (prefers-reduced-motion: reduce) { .pcPop { animation: none; } }
+  .pcPick { max-height: var(--mh, 50vh); overflow-y: auto; box-sizing: border-box; padding: 13px 8px 13px 16px; } .pcPick .lotPickT { margin-bottom: 4px; } .pcPick .dgrid { grid-template-columns: 1fr 1fr; padding-top: 7px; } .pcPick .dtile { min-height: 56px; } .pcPick .dmore { width: auto; min-height: 38px; padding: 0 16px; font-size: 14px; }
   @media (max-width: 1500px) { body.pc { --pcR: 390px; } }
   @media (max-width: 1099px) { body.pc { --pcR: 340px; --pcL: 225px; } .pcTools .pcZ { display: none; } }
   /* petit écran : la carte reste en haut, l'app défile en dessous */
@@ -1073,7 +1078,7 @@
   <aside class="pcList"><div id="pcFil"></div><div class="pcZone"><div id="pcDecor"></div><div class="pcRows" id="pcRows"></div></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
   <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcLeg" id="pcLeg" title="Limites des communes : © les contributeurs d'OpenStreetMap"></div><div class="pcTools" id="pcTools"></div></div>
     <div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div></div>
-    <div class="pcBand" id="pcBand"><div class="pcRoute" id="pcRoute"></div></div></div>
+    <div class="pcBand" id="pcBand"><div class="pcRoute" id="pcRoute"></div></div><div class="pcPop" id="pcPop"></div></div>
   <div class="pcGrip" id="pcGripL" role="separator" aria-orientation="vertical" aria-label="Largeur de la liste" tabindex="0"></div>
   <div class="pcGrip" id="pcGripR" role="separator" aria-orientation="vertical" aria-label="Largeur de la colonne de droite" tabindex="0"></div>
 </section>
@@ -2880,6 +2885,8 @@ function lotDrivers(l) {   // tournée ouverte : « Annuler » et « Envoyer » 
       <button class="primary" data-a="lotAskDriver">Envoyer</button></div>`;
 }
 let lotPick = false, lotPickAnim = false, dirPick = false, pickAt = 0;   // pickAt : un double-clic sur « Envoyer » ne doit pas toucher un nom
+// montre toute la liste des livreurs : au début, puis une fois déroulée (elle grandit pendant 0,34 s)
+const pickVoir = q => [60, 380].forEach(t => setTimeout(() => { const el = document.querySelector(q); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, t));
 function pickPanel(src) {   // les livreurs (ceux qui ont ouvert l'app ce service d'abord) ; toucher un nom envoie. src : g = commandes cochées, l = tournée préparée
   const L = staff.filter(x => x.role === 'livreur');
   const working = x => onShift(x) || isReturning(x) || isComing(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');
@@ -5047,7 +5054,18 @@ for (const [id, k] of [['pcGripL', 'l'], ['pcGripR', 'r']]) {
 }
 window.addEventListener('resize', () => { if (document.body.classList.contains('pc')) pcSetW(); });
 let pcBandH = 0, pcBandT = 0, pcBandHtml = '';   // hauteur visée du bandeau (la carte se cadre d'avance pour cette hauteur)
-function pcBandSize() { const b = $('pcBand'); pcBandH = b.classList.contains('open') ? $('pcRoute').offsetHeight : 0; b.style.height = pcBandH + 'px'; }
+function pcBandSize() { const b = $('pcBand'); pcBandH = b.classList.contains('open') ? $('pcRoute').offsetHeight : 0; b.style.height = pcBandH + 'px'; pcPopPos(); }
+function pcPopPos() {   // la fenêtre des livreurs, collée au-dessus de « Envoyer », la pointe sur le bouton
+  const p = $('pcPop'), g = document.querySelector('#pcRoute [data-a=dirAsk]'); if (!p.firstChild || !g) return;
+  const m = p.parentNode.getBoundingClientRect(), r = $('pcRoute').getBoundingClientRect(), b = g.getBoundingClientRect();
+  const bas = Math.round(pcBandH - (b.top - r.top) + 12), w = Math.min(340, m.width - 24), d = Math.max(12, Math.min(m.right - b.right, m.width - w - 12));
+  p.style.bottom = bas + 'px'; p.style.right = d + 'px'; p.style.setProperty('--ar', Math.round(m.right - (b.left + b.right) / 2 - d) + 'px');
+  p.style.setProperty('--mh', Math.max(150, Math.round(m.height - bas - 12)) + 'px');
+}
+// un clic à côté ou Échap ferme la fenêtre ; ajouter une commande au trajet la laisse ouverte
+const pcPopOff = () => setTimeout(() => { if (dirPick && pcOn()) { dirPick = false; rmMode = false; render(); } }, 0);
+document.addEventListener('click', e => { if (dirPick && pcOn() && !e.target.closest('#pcPop, [data-a=dirAsk], .pcRow, .pcPin, .modal, #envBar')) pcPopOff(); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && dirPick && pcOn()) pcPopOff(); });
 function pcBandSet(h) {   // vide : le contenu reste affiché le temps que le bandeau redescende
   if (h === pcBandHtml) return;
   const b = $('pcBand'), el = $('pcRoute'); pcBandHtml = h; clearTimeout(pcBandT);
@@ -5180,6 +5198,7 @@ function pcRender() {
   put('pcLeg', [['r', '- de 10 min'], ['o', '10 à 20'], ['g', '+ de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
   put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>${mini ? `<button data-a="pcBig" aria-pressed="${pcBig}">${pcBig ? 'Réduire' : 'Agrandir'}</button>` : ''}${[['pcOut', 'Dézoomer', 'M5 12h14'], ['pcIn', 'Zoomer', 'M5 12h14M12 5v14']].map(([a, t, d]) => `<button class="pcZ" data-a="${a}" title="${t}" aria-label="${t}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}` : '');
   pcBandSet(pcRouteHtml(sel));
+  put('pcPop', !mini && sel.length && group.ids.length && dirPick ? `<div class="pcPick">${pickPanel('g')}</div>` : ''); pcPopPos();
   pcMapLoad(); pcDraw(pool.filter(r => r.lot != null || filVoit(r)), sel);
 }
 // ---- Trajet : temps, heures d'arrivée, retour au shop ----
@@ -5229,15 +5248,15 @@ function pcRouteHtml(sel) {
   const r = pcRouteOf(sel), miss = sel.filter(x => !hasPos(x)), nums = sel.map(x => esc(numOf(x))).join(' → ');
   const warn = miss.length ? `<div class="err" style="margin-top:8px">${miss.map(x => 'La ' + esc(numOf(x))).join(', ')} n'${miss.length > 1 ? 'ont' : 'a'} pas de position : ${miss.length > 1 ? 'elles ne comptent' : 'elle ne compte'} pas dans ce trajet.</div>` : '';
   const seul = pcMini();   // petit écran : vider, préparer et envoyer restent dans la barre de l'app
-  const clr = group.ids.length && !seul ? '<span class="pcGo"><button data-a="clearSel">Vider</button>' + envBtns() + '</span>' : '', qui = group.ids.length && dirPick && !seul ? `<div class="pcPick">${pickPanel('g')}</div>` : '';
-  if (!r || !r.legs) return `<div class="pcRt"><b>${nums}</b><span class="muted">${r && r.fail ? 'Trajet indisponible, nouvel essai dans un instant' : r ? 'Calcul du trajet…' : ''}</span>${clr}</div>${warn}${qui}`;
+  const clr = group.ids.length && !seul ? '<span class="pcGo"><button data-a="clearSel">Vider</button>' + envBtns() + '</span>' : '';
+  if (!r || !r.legs) return `<div class="pcRt"><b>${nums}</b><span class="muted">${r && r.fail ? 'Trajet indisponible, nouvel essai dans un instant' : r ? 'Calcul du trajet…' : ''}</span>${clr}</div>${warn}`;
   let t = Date.now(); const stop = etaStop(), t0 = t;
   const arr = [], steps = r.list.map((x, i) => { t += r.legs[i] * 60000; const at = t, d = urgency(x), lateBy = d === null ? null : Math.round((at - Date.now()) / 60000 - d); t += stop * 60000; arr.push({ n: esc(numOf(x)), h: hhmm(at), l: lateBy });
     return `<div class="pcG">${Math.max(1, Math.round(r.legs[i]))} min</div><div class="pcS"><b>${esc(numOf(x))}</b><strong>${hhmm(at)}</strong><br>${lateBy === null ? '&nbsp;' : lateBy > 0 ? `<span class="${lateBy >= 10 ? 'ko' : ''}">${lateBy} min après</span>` : `<span class="ok">${lateBy === 0 ? 'pile à l\'heure' : -lateBy + ' min avant'}</span>`}</div>`; }).join('');
   const back = r.legs[r.legs.length - 1]; t += (back + etaMarge()) * 60000;
   if (pcMini()) return `<div class="pcRt"><b>${Math.round((t - t0) / 60000)} min</b><span class="muted">Retour vers ${hhmm(t)}${r.km ? ' · ' + r.km.toFixed(r.km < 10 ? 1 : 0).replace('.', ',') + ' km' : ''}</span></div><div class="pcCo">${arr.map(a => `<span><b>${a.n}</b> ${a.h}${a.l > 0 ? ` <i class="${a.l >= 10 ? 'ko' : ''}">+${a.l} min</i>` : ''}</span>`).join('')}</div>${warn}`;
   return `<div class="pcRt"><b>${Math.round((t - t0) / 60000)} min</b><span class="muted">${nums}${r.km ? ' · ' + r.km.toFixed(r.km < 10 ? 1 : 0).replace('.', ',') + ' km' : ''} · ${r.src === 'google' ? 'avec les bouchons (Google, ' + hhmm(r.at) + ')' : r.wait ? 'calcul des bouchons…' : 'sans les bouchons'}</span>${clr}</div>
-    <div class="pcSt"><div class="pcS bout"><b>Départ</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS bout" title="Retour au shop"><b>Retour</b><strong>${hhmm(t)}</strong></div></div>${warn}${qui}`;
+    <div class="pcSt"><div class="pcS bout"><b>Départ</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS bout" title="Retour au shop"><b>Retour</b><strong>${hhmm(t)}</strong></div></div>${warn}`;
 }
 // ---- Carte Google Maps (clé d'affichage réglée par l'admin, limitée à notre adresse) ----
 function pcMsg(t, x) { $('pcNo').classList.toggle('hidden', !t); $('pcNo').innerHTML = t ? `<b>${t}</b><span>${x || ''}</span>` : ''; }
@@ -6217,7 +6236,7 @@ document.addEventListener('click', async e => {
         const l = lotsOf(rows.filter(r => r.statut === 'a_attribuer')).find(x => x.n === deskLot);
         if (!l || !l.items.some(r => r.sac != null)) { toast('Aucune commande numérotée dans cette tournée'); break; }
         lotPick = true; dirPick = false; pickAt = Date.now(); lotPickAnim = true; deskDriver = ''; deskAllDrivers = false; render(); lotPickAnim = false;
-        setTimeout(() => { const el = document.querySelector('.lotPick'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+        pickVoir('.lotPick');
         break;
       }
       case 'lotPickClose': lotPick = false; rmMode = false; render(); break;
@@ -6226,7 +6245,7 @@ document.addEventListener('click', async e => {
         pickAt = Date.now(); dirPick = !dirPick; deskAllDrivers = false;
         if (dirPick) lotPick = false;
         lotPickAnim = dirPick && !pcOn(); render(); lotPickAnim = false;
-        if (dirPick) setTimeout(() => { const el = document.querySelector('.dirP'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+        if (dirPick) pickVoir('.dirP');
         break;
       case 'envUndo': await envAnnule(); break;
       case 'dirOne':
