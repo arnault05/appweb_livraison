@@ -933,7 +933,6 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme]) .pcCar .ca { stroke: rgba(255, 255, 255, .45); } }
   .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
   .pcE { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 4px; } .pcE .pcN { grid-area: 1 / 1; justify-self: end; } .pcE .pcI { grid-area: 1 / 2; justify-self: end; } .pcKm { grid-row: 2; grid-column: 1 / -1; text-align: right; font-size: 13.5px; line-height: 16px; font-weight: 700; color: var(--txt); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .pcKmR { position: absolute; left: 0; top: 0; margin: -9px 0 0 -19px; width: 38px; text-align: center; font: 700 11.5px/18px var(--sans); color: #4d534a; background: rgba(255, 255, 255, .88); border-radius: 9px; } :root[data-theme="dark"] .pcKmR { color: #e6e6dc; background: rgba(29, 32, 28, .85); } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
   .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .sbGo { background: var(--blue); color: var(--on-blue); padding: 0 16px; } .pcRt .pcGo .sbAlt { width: 34px; padding: 0; }
   /* écran PC : une ligne par livreur (points + heure de retour), qui déroule le détail de la tournée */
   .tpc { border-top: 1px solid var(--line); } .tpc:first-child { border-top: 0; } .tpc .trow { width: 100%; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; justify-content: flex-start; } .tpc button.trow { cursor: pointer; } .tpc button.trow:hover .tcChev { color: var(--txt); }
@@ -5252,26 +5251,14 @@ function pcMapLoad() {
   sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=quarterly&language=fr&region=BE&loading=async&callback=pcMapReady';
   document.head.appendChild(sc);
 }
-// Fond de carte sobre : routes claires, noms discrets ; ni commerces, ni transports, ni panneaux de routes (leurs couleurs se confondaient avec celles des commandes).
 // Vue satellite : la photo seule, avec les noms des villes et des rues ; aucun tracé de route par-dessus
 function pcSatStyle() {
   const r = (featureType, elementType, o) => ({ featureType, elementType, stylers: [o] });
   return [r('all', 'geometry', { visibility: 'off' }), r('all', 'labels.icon', { visibility: 'off' }), r('poi', 'all', { visibility: 'off' }), r('transit', 'all', { visibility: 'off' }), r('administrative.province', 'labels', { visibility: 'off' }),
     r('all', 'labels.text.fill', { color: '#ffffff' }), r('all', 'labels.text.stroke', { color: '#1d201c' })];
 }
-function pcStyle(dark) {
-  const c = dark ? { land: '#1d201c', town: '#232722', park: '#1f231e', water: '#17242b', road: '#343a32', main: '#424a3f', way: '#a98a45', wayE: '#6e5a2e', nat: '#5d5844', edge: '#1d201c', tx: '#a9b0a3', tx2: '#7d8578', bg: '#1d201c', lim: '#3b4238' }
-    : GRAND.matches ? { land: '#f1f4ea', town: '#e9ede0', park: '#eaf0e1', water: '#d2e1e7', road: '#ffffff', main: '#ffffff', way: '#f4cf73', wayE: '#cf9f35', nat: '#fbeab8', edge: '#bdbcae', tx: '#33382f', tx2: '#8b9085', bg: '#f1f4ea', lim: '#b9b7ab' }
-    : { land: '#f5f4ef', town: '#edece6', park: '#eff0e8', water: '#dbe4e7', road: '#ffffff', main: '#ffffff', way: '#f4cf73', wayE: '#cf9f35', nat: '#fbeab8', edge: '#bdbcae', tx: '#33382f', tx2: '#8b9085', bg: '#f5f4ef', lim: '#b9b7ab' };
-  const r = (featureType, elementType, o) => ({ featureType, elementType, stylers: [o] });
-  return [r('all', 'geometry', { color: c.land }), r('all', 'labels.icon', { visibility: 'off' }), r('all', 'labels.text.fill', { color: c.tx2 }), r('all', 'labels.text.stroke', { color: c.bg }),
-    r('landscape.man_made', 'geometry', { color: c.town }), r('landscape.natural.landcover', 'geometry', { color: c.park }), r('poi', 'all', { visibility: 'off' }), r('poi.park', 'geometry', { visibility: 'on', color: c.park }), r('transit', 'all', { visibility: 'off' }),
-    r('water', 'geometry', { color: c.water }), r('administrative', 'geometry', { visibility: 'off' }), r('administrative.land_parcel', 'all', { visibility: 'off' }), r('administrative.province', 'labels', { visibility: 'off' }), r('administrative.locality', 'labels.text.fill', { color: c.tx }),
-    r('road', 'geometry.fill', { color: c.road }), r('road', 'geometry.stroke', { color: c.edge }), r('road.arterial', 'geometry.fill', { color: c.main }), r('road.local', 'geometry.stroke', { visibility: 'off' }),
-    // les grands axes sautent aux yeux : autoroutes en jaune sable (E411, E40), nationales au bord bien marqué, numéros de route en gris
-    r('road.highway', 'geometry.fill', { color: c.nat }), r('road.highway', 'geometry.stroke', { color: c.lim }), r('road.highway.controlled_access', 'geometry.fill', { color: c.way }), r('road.highway.controlled_access', 'geometry.stroke', { color: c.wayE }),
-    { featureType: 'road.highway', elementType: 'labels.icon', stylers: [{ visibility: 'on' }, { saturation: -100 }] }];
-}
+// La même carte que GeoLoc, celle que les desks connaissent : Google Maps d'origine, sans retouche. Seuls les commerces, attractions et transports sont cachés.
+function pcStyle() { return [{ featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', elementType: 'labels', stylers: [{ visibility: 'off' }] }]; }
 // Zone livrée : contour extérieur des 10 communes réunies (Wavre, Grez-Doiceau, Ottignies-Louvain-la-Neuve, Chaumont-Gistoux, Rixensart,
 // Overijse, Huldenberg, Mont-Saint-Guibert, Walhain, Court-Saint-Étienne), simplifié à 40 m, en « encoded polyline ». La Hulpe : livrée par Waterloo. Limites : © les contributeurs d'OpenStreetMap (ODbL)
 const PC_ZONE = 'yn}tHwmdZu_@yhAq^etB{DfK_DsCnDcLw[ox@cTwmEsGcu@|CLNyHfN~@v@rVpPmTkHqTq@yUaRhCoCyKuDeUd@_QxGkKkF_ReLA_Nae@cHgi@sU}GuDkLIqSqLkd@{HyN}BgOmMqQcJgb@oDd@Y}D}HzB{F`M}IhB{Zo_@wSof@h`@gYoLmr@jWuf@sZgx@YmRzFkp@iB[vCiO`GoDjLrN`@yJbBW^fLlF_F[`KdBoAx@pGjEXdFwA@uCnDbAPoEfEfDbC}D[oHrD~DdCkBIqErI{D`DvRvFUzVpRrLfc@~W`LvL{Cv[xBqDuPaHaEvJa\\mByO~CkJlAlArAc[bG_F{@oFtTyn@VgW~EeVqCkBL{NoByBjDcCz@aM}ScDrMyTuCsTbEcSsK{EhL}KjDxCdEwAiEiV|DyCjP^{CiLJiK}CnAi@|HkBeEvEcXbI{BdEdGjH`@zJg]dHvAhCkDjH@pCuHxAfDzCgHbDfCpTw`AqBqLh@cJlBaDnFnDgAdExANfGeVnD~B~@}EjPxG`u@{wAhSwp@pz@}@|ZgGfe@hVjFzH`FwRbMe@zSuJpEtCfNa^{A_ApAqFbU`WzCbL~V~OtN\\tEiHwIua@|J}TxDkg@xUaMzPq]~ArEdDyCpDmTpLgGjA|JnJs@FcFpH{ArE`TvNcIoI`{ABhXvCvUiGhKvFrN|A|\\lGfOhDxA~@cMvO}FnNra@xPuArRgt@tNuO`Ik@eAqGdNoi@{@sCbGkIdk@laAxBmFx^nWhAcc@jL~CzCtN`Ee@bAzCpYwKvNxg@vZwYv@`Bl@eG}BmGpQQx[dVbCr[gBj@|DvNpFkDc@uJzC{PfPgBhZaYp^~ApM{E~JpAhAkCbD`Cb\\tz@bArOtI~EcPxTlAhAyAxItMlDpBnEsGxVpKjKt@pHeDbJjS|WfF~OxIgDjEuRxGhJlIkM~JYhBxGDnh@dEmHzApCk]bo@pE`KeLxXjCjBm]~}@`GlIy^`e@fKbl@hCc@hEnOCxNdNdFoAtKdEhAmXjTpBrEcArH_O_F{NxP}BqBD_HsCcBrAcEqNkc@yEuCqBgIkD|AkAqPiRpKoTdTyFlXbBpEg]dJfQzr@{LcJuGWpLt_@oJt\\cHuFyBpB|B~E~G~@dLzRzKqGtJw`@rMvDRdX|AzCrHeMzCjGfDcIr\\ll@rGz@fY`]}CdJ~BzB{Ltq@jFf@?tDqEd@eA`G`B|LcBX\\lGwMpu@z@xPbBkBrBpGsClDiA|MhVtLjz@npAwHzt@|EnCeF|[gF|BhFAnTt^}_@zvB|Nr@jQ~TcE\\wCrJa\\hWFjHkFKdH~e@cFtArBjYcJ|D{UeICi[wByLkKcc@}\\y|@cHpF~AfF_DfFoTpI{EjUsMcNcJN}IwG_AaIuUsW_EYwRuY{EsAmExXuJ_NsAjBaD{CyC~H{G`CgDqLcFvLgKd@qC~OfCxDmKdD|DvI{HnLlEdHoRpSyJli@kLbLzQr}@eDh]}C|IiDf@hB~f@_JwJi`@zMkCe@wDmXk^oc@|AiIiMyV{Ab@{B{HqLnIiAsBeCmFfBqO_IeVuFc@uDpV{PyI{@xCoJ_PyTgMxGsWRoWkCwAwHfZ}PaFeHyLsWo@wEoFs]toAlChJaQte@xAhNkGfFa@lHeC~As@}C_S`CsByA|@sGaCiBwK`UdEb]cMfFuIhWsTd^iXb`@sKrGwT}cAc^saAxCyF{CoGxDoOzAo\\g@}JwCkAN_GqJ`HV|FmCdDaCgD_@jOoGn@BfRkBM`@hHwFvKqHkJoErIoIaLuD|@aChNbRrMcA~DlE`HwPpS{`A{{@aEpSyNbZmE_h@}NoLlA_L{BqU_IaPyClCgSgFQ|TeGkDoFb_AGhLhGtb@PnWqX`BoIt^eBmE~@wKoD`BcAaK_JF|@bF_B`DdCtDiHs@G`HkNpEgB|Jc@hRrKn@|CjP{MnOM|JzAzGlJDpA|DmDb[~H|K}`@rm@';
@@ -5281,10 +5268,6 @@ function pcZonePts() {
   while (i < PC_ZONE.length) { a += lit(); b += lit(); P.push({ lat: a / 1e5, lng: b / 1e5 }); }
   return P;
 }
-// Cercles à 5 et 10 km du shop : le zoom change selon les commandes, eux donnent toujours l'échelle
-const PC_RONDS = [5, 10]; let pcRonds = [];
-const pcRondTrait = sat => ({ strokeColor: sat || pcDark ? '#ffffff' : '#4d534a', strokeOpacity: sat ? .8 : .38, strokeWeight: 1.5 });
-const pcRondPt = (km, deg) => ({ lat: pcShop.lat + km / 111.2 * Math.cos(deg * Math.PI / 180), lon: pcShop.lon + km / (111.2 * Math.cos(pcShop.lat * Math.PI / 180)) * Math.sin(deg * Math.PI / 180) });
 // Distance par la route depuis le shop (OpenStreetMap, gratuit) : une seule demande pour toutes les nouvelles commandes, gardée en mémoire
 const pcKmM = {}; let pcKmBusy = false, pcKmFail = 0;
 const pcKmK = r => (+r.lat).toFixed(4) + ',' + (+r.lon).toFixed(4), pcKmDe = r => hasPos(r) ? pcKmM[pcKmK(r)] : null;
@@ -5302,9 +5285,8 @@ const pcZoneTrait = sat => ({ strokeColor: sat ? '#ffffff' : pcDark ? '#8fb39a' 
 function pcMapInit() {
   const G = google.maps, dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
   pcDark = dark; pcMap = new G.Map($('pcMap'), { center: { lat: pcShop.lat, lng: pcShop.lon }, zoom: 12, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: false, clickableIcons: false,
-    isFractionalZoomEnabled: true, mapTypeControl: false, cameraControl: false, zoomControl: false, styles: pcStyle(dark), colorScheme: dark ? 'DARK' : 'LIGHT' });
+    isFractionalZoomEnabled: true, mapTypeControl: false, cameraControl: false, zoomControl: false, styles: pcStyle(), colorScheme: dark ? 'DARK' : 'LIGHT' });
   pcZone = new G.Polyline(Object.assign({ map: pcMap, path: pcZonePts(), clickable: false, zIndex: 1 }, pcZoneTrait(false)));
-  pcRonds = PC_RONDS.map(km => new G.Circle(Object.assign({ map: pcMap, center: { lat: pcShop.lat, lng: pcShop.lon }, radius: km * 1000, fillOpacity: 0, clickable: false, zIndex: 1 }, pcRondTrait(false))));
   pcMap.addListener('dragstart', () => { pcMoved = true; pcZoomed = false; });
   const stop = () => { pcAnim = null; };
   $('pcMap').addEventListener('wheel', () => { stop(); pcZoomed = false; clearTimeout(pcZT); }, { passive: true, capture: true });
@@ -5312,7 +5294,7 @@ function pcMapInit() {
   pcLine = { _p: [] };   // le trajet, dessiné par Pins.route()
   class Pins extends G.OverlayView {   // toutes les étiquettes ensemble : elles s'écartent quand deux clients sont voisins
     onAdd() { this.el = document.createElement('div'); this.el.className = 'pcOv'; this.getPanes().overlayMouseTarget.appendChild(this.el);
-      this.rt = document.createElement('div'); this.rt.className = 'pcRtL'; this.rt.innerHTML = '<svg width="1" height="1"><path class="a"/><path class="b"/><path class="c"/></svg>'; this.km = PC_RONDS.flatMap(km => [135, 315].map(deg => { const e = document.createElement('span'); e.className = 'pcKmR'; e.textContent = km + ' km'; this.rt.appendChild(e); return { e, p: pcRondPt(km, deg) }; })); this.getPanes().overlayLayer.appendChild(this.rt); G.OverlayView.preventMapHitsFrom(this.el); }
+      this.rt = document.createElement('div'); this.rt.className = 'pcRtL'; this.rt.innerHTML = '<svg width="1" height="1"><path class="a"/><path class="b"/><path class="c"/></svg>'; this.getPanes().overlayLayer.appendChild(this.rt); G.OverlayView.preventMapHitsFrom(this.el); }
     // place de chaque étiquette autour de son adresse, sans se chevaucher ; keep : garder la place d'avant tant qu'elle est libre (rien ne saute)
     // box : partie visible de la carte ; une étiquette qui serait coupée au bord passe de l'autre côté de son adresse
     layout(px, keep, box) {
@@ -5336,7 +5318,7 @@ function pcMapInit() {
         + pins.map(p => `<button class="pcPin u-${p.u} ${p.late ? 'late' : ''} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small>${p.k >= 0 ? `<span class="pcN">${p.k + 1}</span>` : ''}</button>`).join('');
       if (this._h !== all) { this.el.innerHTML = all; this._h = all; const sv = this.el.firstChild.children; this.ui = [...this.el.querySelectorAll('.pcPin')].map((b, i) => { b.classList.toggle('hov', !!pcHov && b.dataset.id === pcHov); return { b, l: sv[i * 2], c: sv[i * 2 + 1] }; }); this.shop = this.el.querySelector('.pcShop'); }
       const A = pcAnim, m = $('pcMap'), s = px(pcShop), cs = pr.fromLatLngToContainerPixel(new G.LatLng(pcShop.lat, pcShop.lon)), ox = s.x - cs.x, oy = s.y - cs.y, now = A && A.to ? null : this.layout(px, true, [ox, oy, ox + m.clientWidth, oy + m.clientHeight]); if (now) this.off = now;
-      this.shop.style.translate = s.x + 'px ' + s.y + 'px'; this.km.forEach(k => { const q = px(k.p); k.e.style.translate = q.x + 'px ' + q.y + 'px'; });
+      this.shop.style.translate = s.x + 'px ' + s.y + 'px';
       const wk = pr.getWorldWidth() / 256, w0 = pcW2({ lat: pcShop.lat, lng: pcShop.lon }), box = [[s.x - 17, s.y - 17, 34, 34]];
       pins.forEach((p, i) => {
         const q = px(p.r), u = this.ui[i]; let b = now && now.get(p.r.id);
@@ -5710,7 +5692,7 @@ document.addEventListener('click', async e => {
       case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
       case 'pcIn': pcZoomBy(1); break;
       case 'pcOut': pcZoomBy(-1); break;
-      case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(pcDark), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRonds.forEach(x => x.setOptions(pcRondTrait(sat))); pcRender(); } break;
+      case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); (pcDoux() && pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
       case 'pcKeySave': {
         const k = $('pcGKey').value.trim();
