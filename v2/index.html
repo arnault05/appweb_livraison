@@ -874,6 +874,17 @@
   body.pc .toast, body.pc .envBar { left: calc(100% - var(--pcR) / 2); max-width: calc(var(--pcR) - 32px); } body.pc .envBar { bottom: 24px; }
   .pcPick { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); max-height: 38vh; overflow-y: auto; } .pcPick .dgrid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); padding-top: 7px; } .pcPick .dtile { min-height: 56px; } .pcPick .dmore { width: auto; min-height: 38px; padding: 0 16px; font-size: 14px; }
   @media (max-width: 1500px) { body.pc { --pcR: 390px; } }
+  @media (max-width: 1099px) { body.pc { --pcR: 340px; --pcL: 225px; } .pcTools .pcZ { display: none; } }
+  /* petit écran : la carte reste en haut, l'app défile en dessous */
+  :root.pcM { --mH: max(240px, 42vh); scroll-padding-top: calc(var(--mH) + 8px); } :root.pcB { --mH: 72vh; }
+  :root.pcM body { padding-top: calc(var(--mH) + 14px); } :root.pcM .dbar { top: var(--mH); }
+  :root.pcM #pc { display: block; position: fixed; left: 0; right: 0; top: 0; height: var(--mH); box-sizing: border-box; padding-top: env(safe-area-inset-top); z-index: 13; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 8px 16px -12px rgba(27,31,26,.35); }
+  :root.pcM .pcList, :root.pcM .pcGrip, :root.pcM .pcLeg { display: none; } :root.pcM .pcMid { height: 100%; }
+  :root.pcM .pcBar { order: 2; flex-wrap: nowrap; padding: 4px 10px; border-bottom: 0; border-top: 1px solid var(--line); } :root.pcM .pcBand { order: 1; } :root.pcM .pcTools { margin: 0 auto; } :root.pcM .pcTools button { min-height: 34px; }
+  :root.pcM .pcNo { padding: 12px 18px; font-size: 14px; } :root.pcM .pcRoute { padding: 5px 14px 6px; } :root.pcM .pcBand > .pcRoute { min-height: 0; }
+  :root.pcM .pcRt { flex-wrap: nowrap; } :root.pcM .pcRt b { font-size: 18px; white-space: nowrap; } :root.pcM .pcRt .muted { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pcCo { display: flex; gap: 6px 16px; margin-top: 1px; overflow-x: auto; white-space: nowrap; font-size: 14.5px; font-variant-numeric: tabular-nums; } .pcCo i { font-style: normal; color: var(--mute); } .pcCo .ko { color: #cf3434; font-weight: 700; } :root[data-theme="dark"] .pcCo .ko { color: #ff8a8a; }
+  @media (pointer: coarse) { :root.pcM .pcTools .pcZ { display: none; } }
   /* bords à glisser entre liste | carte | app (double clic : taille d'origine) */
   .pcGrip { position: absolute; top: 0; bottom: 0; width: 12px; z-index: 6; cursor: col-resize; touch-action: none; } #pcGripL { left: calc(var(--pcL) - 3px); } #pcGripR { right: -3px; }
   .pcGrip::before { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; background: var(--blue); opacity: 0; transition: opacity .12s; } #pcGripL::before { left: 1px; } #pcGripR::before { right: 1px; }
@@ -4473,7 +4484,7 @@ function renderProfile() {
   if (me.role !== 'desk') h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
   if (me.role !== 'desk') h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : sigTodo() ? plural(sigTodo(), 'signalement') + ' à regarder' : 'Toutes les livraisons de l\'équipe', sigTodo() ? 'hi' : '');
   if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
-  h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? (window.SD_TEST ? 'GPS, rappels, thème' : 'Notifications, GPS, rappels, thème') : pcCan() ? 'Écran PC avec la carte, thème' : 'Thème de l\'application');
+  h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? (window.SD_TEST ? 'GPS, rappels, thème' : 'Notifications, GPS, rappels, thème') : pcCan() ? 'Carte, son, thème' : 'Thème de l\'application');
   h += '</div>'; let a = '';
   if (canInstall()) a += pRow('install', '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 8v7M9 12l3 3 3-3"/>', 'Installer Sushi Drive', 'Ajouter l\'icône sur l\'écran d\'accueil');
   if (me.role !== 'admin') a += pRow('shareLink', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'Copier le lien d\'installation', 'Pour un collègue qui rejoint l\'équipe');
@@ -4583,10 +4594,10 @@ function renderPrefs() {
         <span class="tx">Écran toujours allumé<small>${!wkOk ? 'Pas disponible sur ce téléphone (mets iOS à jour)' : wk ? 'Activé : le téléphone ne se met pas en veille tant que l\'app est ouverte' : 'Désactivé'}</small></span>
         <span class="switch ${wk ? 'on' : ''}"><i></i></span>
       </button>${pcCan() ? `
-      <button class="prow" data-a="pcToggle" role="switch" aria-checked="${pcOn()}">
+      <button class="prow" data-a="pcToggle" role="switch" aria-checked="${pcVeut()}">
         ${pIco('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6M12 17v4M9 4v13M16 4v13"/>')}
-        <span class="tx">Écran PC avec la carte<small>${pcOn() ? 'Activé : liste à gauche, carte au milieu, app à droite' : 'Désactivé : l\'app seule, comme sur téléphone'}</small></span>
-        <span class="switch ${pcOn() ? 'on' : ''}"><i></i></span>
+        <span class="tx">Carte des commandes<small>${!pcVeut() ? 'Désactivée' : pcOn() ? 'Activée : liste à gauche, carte au milieu, app à droite' : 'Activée : en haut de la page « Attente livraison »'}</small></span>
+        <span class="switch ${pcVeut() ? 'on' : ''}"><i></i></span>
       </button>` : ''}</div>`;
   }
   const th = localStorage.getItem(THEME_KEY) || 'light';
@@ -4947,12 +4958,17 @@ async function kaTicket(id) {   // fiche d'un plein : photo, et retrait (admin s
 // À gauche les commandes en attente (comme GeoLoc), au milieu la carte avec les bouchons, à droite l'app du téléphone.
 // Même sélection partout : toucher une commande (liste, carte ou N°) la met dans la tournée, dans l'ordre 1, 2, 3.
 // Trajet : tout de suite avec OpenStreetMap (gratuit), puis Google avec trafic quand la sélection ne bouge plus.
-const PC_KEY = 'v2_pc', PC_G_KEY = 'v2_pc_google', PC_MIN = 1100;
+const PC_KEY = 'v2_pc', PC_G_KEY = 'v2_pc_google', PC_MIN = 900;   // à partir de cette largeur : trois colonnes ; en dessous : la carte au-dessus de la liste
 const PC_G_JOUR = 40;        // calculs Google avec trafic par jour pour cet écran (le reste du quota gratuit sert aux heures de retour)
 const PC_SHOP = { lat: 50.7262, lon: 4.6246 };   // en attendant la position exacte du shop (shopCoords)
 const pcWide = matchMedia('(min-width: ' + PC_MIN + 'px)');
-const pcCan = () => !!me && me.role === 'desk' && pcWide.matches && !!appSettings && 'gmaps_js_key' in appSettings;   // la base doit connaître l'option
-const pcOn = () => pcCan() && (localStorage.getItem(PC_KEY) || (window.SD_TEST ? '1' : '0')) === '1';   // version test : ouvert d'office sur un PC, sauf si on l'a fermé
+const pcCan = () => !!me && me.role === 'desk' && !!appSettings && 'gmaps_js_key' in appSettings;   // sur tous les appareils ; la base doit connaître l'option
+const pcVeut = () => pcCan() && (localStorage.getItem(PC_KEY) || (window.SD_TEST && pcWide.matches ? '1' : '0')) === '1';   // version test : ouvert d'office sur un PC, sauf si on l'a fermé
+const pcOn = () => pcVeut() && pcWide.matches;                          // grand écran : liste | carte | app
+const pcMini = () => pcVeut() && !pcWide.matches && tab === 'work';     // téléphone, tablette, petite fenêtre : la carte en haut de « Attente livraison », l'app habituelle en dessous
+const pcVue = () => pcOn() || pcMini();
+const pcPad = () => pcMini() ? [50, 32, 16, 32] : [64, 60, 36, 60];    // marges autour des commandes : haut, droite, bas, gauche
+let pcMode = '', pcBig = false;   // pcBig : carte agrandie (petit écran)
 let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0, pcDark = false, pcZone = null;
 // Couleur d'urgence, d'après les vraies livraisons : envoyée à moins de 10 min de l'heure prévue, 6 sur 10 arrivent en retard
 function pcUrg(r) {
@@ -4969,8 +4985,8 @@ function pcSel() {   // le trajet affiché : les commandes cochées, sinon la to
   if (free.length) return free;
   return deskLot == null ? [] : rows.filter(r => r.statut === 'a_attribuer' && r.lot === deskLot && r.sac != null).sort((a, b) => a.sac - b.sac);
 }
-// ---- Largeur des colonnes : on glisse le bord entre deux colonnes ; gardée sur ce PC. La carte garde toujours au moins 360 px. ----
-const PC_W_KEY = 'v2_pc_largeurs', PC_LIM = { l: [210, 560], r: [340, 720], map: 360 };
+// ---- Largeur des colonnes : on glisse le bord entre deux colonnes ; gardée sur ce PC. La carte garde toujours au moins 320 px. ----
+const PC_W_KEY = 'v2_pc_largeurs', PC_LIM = { l: [210, 560], r: [340, 720], map: 320 };
 let pcW = null;   // { l, r } en px ; vide = taille d'origine
 function pcSizes() {   // largeurs réelles à l'écran
   const L = document.querySelector('.pcList').getBoundingClientRect().width, W = document.documentElement.clientWidth; return { l: L, r: W - $('pc').getBoundingClientRect().right, w: W }; }
@@ -5103,10 +5119,12 @@ function pcRoule() {   // une descente à vitesse constante, puis une autre voit
   go();
 }
 function pcRender() {
-  if (me && me.role === 'desk' && pcWide.matches) loadAppSettings();
-  const on = pcOn(); document.body.classList.toggle('pc', on);
-  if (!on) return;
-  if (!pcW) pcSetW();
+  if (me && me.role === 'desk') loadAppSettings();
+  const on = pcOn(), mini = pcMini(), mode = on ? 'pc' : mini ? 'mini' : '', R = document.documentElement;
+  document.body.classList.toggle('pc', on); R.classList.toggle('pcM', mini); R.classList.toggle('pcB', mini && pcBig);
+  if (mode !== pcMode) { pcMode = mode; pcFitSig = ''; pcZKey = ''; pcMoved = pcZoomed = false; }   // la carte a changé de taille : on la recadre
+  if (!mode) return;
+  if (on && !pcW) pcSetW();
   if (!pcShop) { pcShop = PC_SHOP; shopCoords().then(v => { pcShop = v; pcRender(); }).catch(() => {}); }
   const pool = pcPool(), free = pool.filter(r => r.lot == null), vues = free.filter(r => filVoit(r)), sel = pcSel();
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
@@ -5118,12 +5136,14 @@ function pcRender() {
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
       <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span></button>`; };
+  if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
   put('pcFil', filBar(free));
   put('pcRows', free.length ? vues.map(row).join('') + filReste(free, vues) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
   // le décor n'existe que quand il n'y a plus aucune commande ; sinon fond de base, rien qui bouge
   if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
+  }
   put('pcLeg', [['r', '- de 10 min'], ['o', '10 à 20'], ['g', '+ de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
-  put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>${[['pcOut', 'Dézoomer', 'M5 12h14'], ['pcIn', 'Zoomer', 'M5 12h14M12 5v14']].map(([a, t, d]) => `<button class="pcZ" data-a="${a}" title="${t}" aria-label="${t}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}` : '');
+  put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>${mini ? `<button data-a="pcBig" aria-pressed="${pcBig}">${pcBig ? 'Réduire' : 'Agrandir'}</button>` : ''}${[['pcOut', 'Dézoomer', 'M5 12h14'], ['pcIn', 'Zoomer', 'M5 12h14M12 5v14']].map(([a, t, d]) => `<button class="pcZ" data-a="${a}" title="${t}" aria-label="${t}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}` : '');
   pcBandSet(pcRouteHtml(sel));
   pcMapLoad(); pcDraw(pool.filter(r => r.lot != null || filVoit(r)), sel);
 }
@@ -5163,7 +5183,7 @@ function pcRouteOf(sel) {   // meilleur calcul disponible pour cette sélection,
   const list = sel.filter(hasPos); if (!list.length || !pcShop) return null;
   const key = pcKey(list), pts = pcPts(list), c = pcRt[key] = pcRt[key] || {};
   pcOsrm(key, pts);
-  if (pcWant !== key) { pcWant = key; pcWantAt = Date.now(); setTimeout(() => { if (pcWant === key && pcOn()) pcGoogle(key, pcPts(list)); }, 2500); }   // on attend que la desk ait fini de cliquer
+  if (pcWant !== key) { pcWant = key; pcWantAt = Date.now(); setTimeout(() => { if (pcWant === key && pcVue()) pcGoogle(key, pcPts(list)); }, 2500); }   // on attend que la desk ait fini de cliquer
   const g = c.g, o = c.o;
   if (g && (g.legs || o)) { const k = o ? g.min / Math.max(.1, o.legs.reduce((a, b) => a + b, 0)) : 1;
     return { list, legs: g.legs || o.legs.map(x => x * k), km: g.km || (o && o.km), path: g.path || (o && o.path), src: 'google', at: c.gAt }; }
@@ -5173,12 +5193,14 @@ function pcRouteHtml(sel) {
   if (!sel.length) return '';   // rien de choisi : pas de bandeau, la carte prend toute la hauteur
   const r = pcRouteOf(sel), miss = sel.filter(x => !hasPos(x)), nums = sel.map(x => esc(numOf(x))).join(' → ');
   const warn = miss.length ? `<div class="err" style="margin-top:8px">${miss.map(x => 'La ' + esc(numOf(x))).join(', ')} n'${miss.length > 1 ? 'ont' : 'a'} pas de position : ${miss.length > 1 ? 'elles ne comptent' : 'elle ne compte'} pas dans ce trajet.</div>` : '';
-  const clr = group.ids.length ? '<span class="pcGo"><button data-a="clearSel">Vider</button>' + envBtns() + '</span>' : '', qui = group.ids.length && dirPick ? `<div class="pcPick">${pickPanel('g')}</div>` : '';
+  const seul = pcMini();   // petit écran : vider, préparer et envoyer restent dans la barre de l'app
+  const clr = group.ids.length && !seul ? '<span class="pcGo"><button data-a="clearSel">Vider</button>' + envBtns() + '</span>' : '', qui = group.ids.length && dirPick && !seul ? `<div class="pcPick">${pickPanel('g')}</div>` : '';
   if (!r || !r.legs) return `<div class="pcRt"><b>${nums}</b><span class="muted">${r && r.fail ? 'Trajet indisponible, nouvel essai dans un instant' : r ? 'Calcul du trajet…' : ''}</span>${clr}</div>${warn}${qui}`;
   let t = Date.now(); const stop = etaStop(), t0 = t;
-  const steps = r.list.map((x, i) => { t += r.legs[i] * 60000; const at = t, d = urgency(x), lateBy = d === null ? null : Math.round((at - Date.now()) / 60000 - d); t += stop * 60000;
+  const arr = [], steps = r.list.map((x, i) => { t += r.legs[i] * 60000; const at = t, d = urgency(x), lateBy = d === null ? null : Math.round((at - Date.now()) / 60000 - d); t += stop * 60000; arr.push({ n: esc(numOf(x)), h: hhmm(at), l: lateBy });
     return `<div class="pcG">${Math.max(1, Math.round(r.legs[i]))} min</div><div class="pcS"><b>${esc(numOf(x))}</b><strong>${hhmm(at)}</strong><br>${lateBy === null ? '&nbsp;' : lateBy > 0 ? `<span class="${lateBy >= 10 ? 'ko' : ''}">${lateBy} min après</span>` : `<span class="ok">${lateBy === 0 ? 'pile à l\'heure' : -lateBy + ' min avant'}</span>`}</div>`; }).join('');
   const back = r.legs[r.legs.length - 1]; t += (back + etaMarge()) * 60000;
+  if (pcMini()) return `<div class="pcRt"><b>${Math.round((t - t0) / 60000)} min</b><span class="muted">Retour vers ${hhmm(t)}${r.km ? ' · ' + r.km.toFixed(r.km < 10 ? 1 : 0).replace('.', ',') + ' km' : ''}</span></div><div class="pcCo">${arr.map(a => `<span><b>${a.n}</b> ${a.h}${a.l > 0 ? ` <i class="${a.l >= 10 ? 'ko' : ''}">+${a.l} min</i>` : ''}</span>`).join('')}</div>${warn}`;
   return `<div class="pcRt"><b>${Math.round((t - t0) / 60000)} min</b><span class="muted">${nums}${r.km ? ' · ' + r.km.toFixed(r.km < 10 ? 1 : 0).replace('.', ',') + ' km' : ''} · ${r.src === 'google' ? 'avec les bouchons (Google, ' + hhmm(r.at) + ')' : r.wait ? 'calcul des bouchons…' : 'sans les bouchons'}</span>${clr}</div>
     <div class="pcSt"><div class="pcS bout"><b>Départ</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS bout" title="Retour au shop"><b>Retour</b><strong>${hhmm(t)}</strong></div></div>${warn}${qui}`;
 }
@@ -5326,9 +5348,9 @@ function pcSeeRoute() {   // le tracé arrive parfois après le mouvement : s'il
 }
 function pcFitRoute() {
   const sel = pcSel().filter(hasPos); if (!pcMap || !sel.length) return;
-  pcZoomed = true; pcMoved = false; pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...sel.map(r => ({ lat: +r.lat, lng: +r.lon })), ...(pcLine && pcLine._p || [])], [64, 60, 36, 60], .04);
+  pcZoomed = true; pcMoved = false; pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...sel.map(r => ({ lat: +r.lat, lng: +r.lon })), ...(pcLine && pcLine._p || [])], pcPad(), .04);
 }
-function pcFit() { const L = pcPool().filter(r => hasPos(r) && (r.lot != null || filVoit(r))); pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))], [64, 60, 36, 60], L.length ? .02 : .16); }
+function pcFit() { const L = pcPool().filter(r => hasPos(r) && (r.lot != null || filVoit(r))); pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))], pcPad(), L.length ? .02 : .16); }
 // Mouvement de la carte : Google saute d'un niveau à l'autre, alors on l'anime nous-mêmes, image par image.
 const pcW2 = p => { const s = Math.sin(p.lat * Math.PI / 180); return { x: (p.lng + 180) / 360 * 256, y: (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 }; };   // position -> pixels du monde au zoom 0
 const pcL2 = p => ({ lat: Math.atan(Math.sinh(Math.PI * (1 - p.y / 128))) * 180 / Math.PI, lng: p.x / 256 * 360 - 180 });
@@ -5372,9 +5394,9 @@ function pcPick(id) {   // liste ou carte : même geste que toucher le N° à dr
   } else { group.ids = group.ids.includes(id) ? group.ids.filter(x => x !== id) : [...group.ids, id]; saveGroup(); }
   render();
 }
-function pcOffer() {   // sur grand écran, l'option se propose toute seule à la desk (une fois)
-  if (!pcCan() || pcOn() || localStorage.getItem(PC_KEY) != null) return '';
-  return `<div class="card pcOffer" data-key="pc-offer"><div><b>Écran PC</b><div class="muted">La liste, la carte et l'app sur un seul écran.</div></div><button class="primary" data-a="pcToggle">Activer</button></div>`;
+function pcOffer() {   // sur ordinateur, l'option se propose toute seule à la desk (une fois)
+  if (!pcCan() || pcVeut() || localStorage.getItem(PC_KEY) != null || !(pcWide.matches || window.SD_PC)) return '';   // téléphone : dans Profil → Préférences
+  return `<div class="card pcOffer" data-key="pc-offer"><div><b>Carte des commandes</b><div class="muted">Vois où vont les commandes et le trajet le plus logique.</div></div><button class="primary" data-a="pcToggle">Activer</button></div>`;
 }
 document.addEventListener('mouseover', e => {
   if (!document.body.classList.contains('pc')) return;
@@ -5382,7 +5404,7 @@ document.addEventListener('mouseover', e => {
   pcHov = id; document.querySelectorAll('.pcRow, .pcPin').forEach(x => x.classList.toggle('hov', !!id && x.dataset.id === id));
 });
 pcWide.addEventListener('change', () => { if (me) render(); });
-setInterval(() => { if (pcOn() && document.visibilityState === 'visible') pcRender(); }, 20000);   // les minutes et les couleurs avancent
+setInterval(() => { if (pcVue() && document.visibilityState === 'visible') pcRender(); }, 20000);   // les minutes et les couleurs avancent
 
 // ================= Notifications côté livreur =================
 const PUSH_KEY = 'v2_push';
@@ -5622,7 +5644,8 @@ document.addEventListener('click', async e => {
       case 'deskSound': { const on = !deskSoundOn(); localStorage.setItem(DESK_SOUND_KEY, on ? '1' : '0'); if (on) { unlockAudio(); ding(); } render(); break; }
       case 'deskWake': { if (!('wakeLock' in navigator)) { toast('Pas disponible sur ce téléphone'); break; }
         localStorage.setItem(DESK_WAKE_KEY, deskWakeOn() ? '0' : '1'); await syncWake(); render(); break; }
-      case 'pcToggle': { const on = !pcOn(); localStorage.setItem(PC_KEY, on ? '1' : '0'); render(); if (!on) toast('Écran PC fermé : à remettre dans Profil → Préférences'); break; }
+      case 'pcToggle': { const on = !pcVeut(); localStorage.setItem(PC_KEY, on ? '1' : '0'); if (on && !pcWide.matches) setTab('work'); else render(); if (!on) toast('Carte fermée : à remettre dans Profil → Préférences'); break; }
+      case 'pcBig': pcBig = !pcBig; pcMoved = false; pcRender(); (pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
       case 'pcPick': if (longPressed) { longPressed = false; break; } pcPick(id); break;
       case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
       case 'pcIn': pcZoomBy(1); break;
@@ -6034,8 +6057,8 @@ document.addEventListener('click', async e => {
       case 'pickGroupDriver':
         openPicker(b, namesFor('livreur'), group.livreur, v => { group.livreur = v; group.target = null; saveGroup(); render(); });
         break;
-      case 'filM': localStorage.setItem(FIL_M, b.dataset.v); render(); if (pcOn()) { $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); } break;
-      case 'fil': if (b.dataset.v) localStorage.setItem(FIL_KEY, JSON.stringify({ v: b.dataset.v, s: shiftStart() })); else localStorage.removeItem(FIL_KEY); render(); if (pcOn()) { $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); } break;
+      case 'filM': localStorage.setItem(FIL_M, b.dataset.v); render(); if (pcVue()) { $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); } break;
+      case 'fil': if (b.dataset.v) localStorage.setItem(FIL_KEY, JSON.stringify({ v: b.dataset.v, s: shiftStart() })); else localStorage.removeItem(FIL_KEY); render(); if (pcVue()) { $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); } break;
       case 'gTarget': group.target = b.dataset.v ? +b.dataset.v : null; saveGroup(); render(); break;
       case 'gMove': {
         const i = +b.dataset.i, j = i + +b.dataset.d;
