@@ -2898,7 +2898,7 @@ let appSettings = null, appSettingsAt = 0;
 async function loadAppSettings(force) {
   if (!me || (!force && Date.now() - appSettingsAt < 300000)) return;
   appSettingsAt = Date.now(); loadPlanning();
-  try { const r = await api('app_settings?select=*&id=eq.1'); if (r && r[0]) { appSettings = r[0]; GEO_SILENT_MIN = appSettings.geoloc_silence_min || 7; requestRender(); } } catch (e) {}
+  try { const r = await api('app_settings?select=*&id=eq.1'); if (r && r[0]) { appSettings = r[0]; GEO_SILENT_MIN = appSettings.geoloc_silence_min || 7; kpListeSet(appSettings.km_comptes); requestRender(); } } catch (e) {}
 }
 const hm2min = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return h * 60 + m; };
 function inAlertWindow(d = new Date()) {   // même règle que le serveur (private.en_surveillance) : dès 30 min avant le service, sans trou l'après-midi
@@ -4508,8 +4508,17 @@ function renderInner() {
 // ================= Km et essence (page « Km » des livreurs + onglet admin) =================
 // Le livreur note son compteur au début et à la fin du shift : ses km donnent des litres, les pleins avec la carte les enlèvent.
 // La base repère ce qui est bizarre : les admins reçoivent une alerte et le retrouvent dans l'onglet « Anomalies ».
-// Tous les calculs sont faits par la base. Pas encore sur la vraie app : la base doit d'abord recevoir ses tables.
-const kpOn = () => !!window.SD_TEST;
+// Tous les calculs sont faits par la base. Vraie app : à l'essai pour les livreurs de app_settings.km_comptes (la base refuse les autres). null = ouvert à tous.
+// L'onglet admin reste sur la version test. La liste est gardée sur l'appareil pour ne pas perdre la page à l'ouverture.
+const KP_LISTE = 'v2_kp_liste';
+let kpListe; try { kpListe = JSON.parse(localStorage.getItem(KP_LISTE) || '[]'); } catch (e) { kpListe = []; }
+const kpOn = () => !!window.SD_TEST || !!me && me.role === 'livreur' && (kpListe === null || Array.isArray(kpListe) && kpListe.includes(me.nom));
+function kpListeSet(l) {
+  if (l === undefined) l = [];   // base sans la colonne : fermé
+  if (JSON.stringify(l) === JSON.stringify(kpListe)) return;
+  kpListe = l; try { localStorage.setItem(KP_LISTE, JSON.stringify(l)); } catch (e) {}
+  if (tab === 'km' && !kpOn()) { kpF = null; tab = 'work'; }
+}
 const KP_CACHE = 'v2_kp_cache', KP_CAR = { perso: 'Ma voiture', shop: 'Voiture du shop' };
 let kpD = null, kpAt = 0, kpErr = false, kpF = null, kpCalc = false, kpAll = { shifts: false, pleins: false };
 const nKm = n => Math.round(n || 0).toLocaleString('fr-BE'), nL = n => (Math.round((+n || 0) * 10) / 10).toLocaleString('fr-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
