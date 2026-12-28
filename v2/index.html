@@ -879,13 +879,14 @@
   body.pc .modal { left: auto; width: var(--pcR); }
   body.pc .toast, body.pc .envBar { left: calc(100% - var(--pcR) / 2); max-width: calc(var(--pcR) - 32px); } body.pc .envBar { bottom: 24px; }
   /* « Envoyer » : les livreurs s'ouvrent dans une fenêtre collée au-dessus du bouton (placée par pcPopPos) */
-  .pcPop { position: absolute; z-index: 5; width: min(340px, calc(100% - 24px)); box-sizing: border-box; background: var(--card); border: 2px solid var(--blue); border-radius: 18px; box-shadow: 0 10px 28px rgba(27,31,26,.28); animation: pcPopIn .16s ease-out; }
+  .pcPop { position: absolute; z-index: 5; width: min(480px, calc(100% - 24px)); container-type: inline-size; box-sizing: border-box; background: var(--card); border: 2px solid var(--blue); border-radius: 18px; box-shadow: 0 10px 28px rgba(27,31,26,.28); animation: pcPopIn .16s ease-out; }
   .pcPop:empty { display: none; } .pcPop::after { content: ""; position: absolute; right: calc(var(--ar, 40px) - 9px); bottom: -10px; width: 16px; height: 16px; background: var(--card); border: solid var(--blue); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   @keyframes pcPopIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } } :root.doux .pcPop { animation: none; box-shadow: none; } @media (prefers-reduced-motion: reduce) { .pcPop { animation: none; } }
   .pcPick { max-height: var(--mh, 50vh); overflow-y: auto; box-sizing: border-box; padding: 13px 8px 13px 16px; } .pcPick .dtile { min-height: 56px; }
   /* la fenêtre se lit du bas (le bouton) vers le haut : « Envoyer à », les livreurs en service, puis les autres qui se déplient au-dessus sans rien déplacer */
   .pcPick, .pcPick .lotPickIn { display: flex; flex-direction: column-reverse; } .pcPick .lotPick, .pcPick .lotPickIn { flex: none; } .pcPick .lotPickIn { padding-bottom: 0; }
-  .pcPick .lotPickT { margin: 10px 0 0; text-align: center; } .pcPick .dgrid { display: flex; flex-wrap: wrap-reverse; gap: 8px; padding-top: 7px; margin: 0 !important; } .pcPick .dgrid > * { flex: 0 0 calc(50% - 4px); min-width: 0; box-sizing: border-box; } .pcPick .dgrid > .muted { flex-basis: 100%; } .pcPick .dwrap .dtile { width: 100%; }
+  .pcPick .lotPickT { margin: 10px 0 0; text-align: center; } .pcPick .dgrid { display: flex; flex-wrap: wrap-reverse; gap: 8px; padding-top: 7px; margin: 0 !important; } .pcPick .dgrid > * { flex: 0 0 calc((100% - 16px) / 3); min-width: 0; box-sizing: border-box; } .pcPick .dtile b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pcPick .dgrid > .muted { flex-basis: 100%; } .pcPick .dwrap .dtile { width: 100%; }
+  @container (max-width: 420px) { .pcPick .dtile { padding: 6px 3px; } .pcPick .dtile b { font-size: 15px; letter-spacing: -.01em; } .pcPick .dtile small { font-size: 11px; } }   /* carte étroite : toujours 3 par ligne */
   .pcPick .dmore { width: 100%; min-height: 38px; margin: 5px 0 3px; padding: 0 16px; font-size: 14px; } .pcPick .dmore::after { transform: translateY(2px) rotate(-135deg); } .pcPick .dmore.open::after { transform: translateY(-2px) rotate(45deg); }
   @media (max-width: 1500px) { body.pc { --pcR: 390px; } }
   @media (max-width: 1099px) { body.pc { --pcR: 340px; --pcL: 225px; } .pcTools .pcZ { display: none; } }
@@ -5049,7 +5050,7 @@ function pcBandSize() { const b = $('pcBand'); pcBandH = b.classList.contains('o
 function pcPopPos() {   // la fenêtre des livreurs, collée au-dessus de « Envoyer », la pointe sur le bouton
   const p = $('pcPop'), g = document.querySelector('#pcRoute [data-a=dirAsk]'); if (!p.firstChild || !g) return;
   const m = p.parentNode.getBoundingClientRect(), r = $('pcRoute').getBoundingClientRect(), b = g.getBoundingClientRect();
-  const bas = Math.round(pcBandH - (b.top - r.top) + 12), w = Math.min(340, m.width - 24), c = (g.closest('.sbDuo') || g).getBoundingClientRect(), d = Math.max(12, Math.min(m.right - (c.left + c.right) / 2 - w / 2, m.width - w - 12));
+  const bas = Math.round(pcBandH - (b.top - r.top) + 12), w = Math.min(480, m.width - 24), c = (g.closest('.sbDuo') || g).getBoundingClientRect(), d = Math.max(12, Math.min(m.right - (c.left + c.right) / 2 - w / 2, m.width - w - 12));
   p.style.bottom = bas + 'px'; p.style.right = d + 'px'; p.style.setProperty('--ar', Math.round(m.right - (b.left + b.right) / 2 - d) + 'px');
   p.style.setProperty('--mh', Math.max(150, Math.round(m.height - bas - 12)) + 'px');
 }
