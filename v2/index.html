@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sushi Drive">
-<meta name="theme-color" content="#e9f1de">
+<meta name="theme-color" content="#f8f7f2">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-pc-192.png">
 <script>
@@ -28,16 +28,19 @@
   /* ===== Palette « Matcha » : fond grège, vert profond, noir ; typo géométrique fine =====
      (les variables --blue gardent leur nom mais portent l'accent vert ; --on-blue = texte posé dessus) */
   :root {
-    --bg: #e9f1de; --card: #ffffff; --line: #c5d6b3; --txt: #1b1f1a; --mute: #575e51; --soft: #d9e7c9;
-    --cream: #e6f0d6; --gold: #84a865; --green: #6f8f63;
-    --field: #ffffff; --field-line: #b7c9a4; --sheet: #ffffff; --bar: rgba(255,255,255,.94);
+    --bg: #f8f7f2; --card: #ffffff; --line: #e1e4d6; --txt: #1b1f1a; --mute: #646a5f; --soft: #eef0e6;
+    --cream: #eef2df; --gold: #8aa66f; --green: #6f8f63;
+    --field: #ffffff; --field-line: #cdd2c4; --sheet: #ffffff; --bar: rgba(248,247,242,.92);
     --inv-bg: #17161b; --inv-tx: #ffffff; --warn-bg: #fde2e2; color-scheme: light;
-    --blue: #3d5a45; --blue-14: rgba(61, 90, 69, .14); --blue-d: #2f4736; --blue-l: #d3e5c1; --on-blue: #ffffff; --dark: #1b1f1a;
+    --blue: #3d5a45; --blue-14: rgba(61, 90, 69, .14); --blue-d: #2f4736; --blue-l: #e3eadb; --on-blue: #ffffff; --dark: #1b1f1a;
     --done-bg: #1b1f1a; --done-tx: #ffffff; --hi: #a9c79c; --on-hi: #1b1f1a; --now-bg: #3d5a45; --now-tx: #ffffff;
     --call: var(--blue); --warn: #d93b3b;
     --sans: "Futura", "Jost", "Century Gothic", "Avenir Next", -apple-system, "Segoe UI", sans-serif;
     --mono: "Futura", "Jost", "Century Gothic", "Avenir Next", -apple-system, "Segoe UI", sans-serif;
   }
+  /* Écran plus grand qu'un téléphone (PC, tablette) : matcha plus présent. Le téléphone garde le blanc cassé. Même condition dans GRAND (JS). */
+  @media (min-width: 700px) and (min-height: 500px) { :root { --bg: #e9f1de; --line: #c5d6b3; --mute: #575e51; --soft: #d9e7c9; --cream: #e6f0d6; --gold: #84a865;
+    --field-line: #b7c9a4; --bar: rgba(255,255,255,.94); --blue-l: #d3e5c1; } }
   /* ---- Mode sombre : automatique (réglage de l'iPhone) ou forcé dans Profil ---- */
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f1210; --card: #181c19; --line: #2a302b; --txt: #eef1ea; --mute: #9ea59a; --soft: #212622;
     --cream: #1f2a1f; --gold: #a9c79c;
@@ -907,7 +910,7 @@
   .pcCar .ca { fill: var(--car, #1b1d1b); stroke: rgba(0, 0, 0, .22); stroke-width: .8; } .pcCar .pn { fill: #1c1c1c; } .pcCar .vi { fill: #2b343b; } .pcCar .lo { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 1.2; } .pcCar.noire .vi { fill: #8db4c6; }
   :root[data-theme="dark"] .pcCar .ca { stroke: rgba(255, 255, 255, .45); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme]) .pcCar .ca { stroke: rgba(255, 255, 255, .45); } }
-  .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--blue-l); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
+  .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
   .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
   .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .sbGo { background: var(--blue); color: var(--on-blue); padding: 0 16px; } .pcRt .pcGo .sbAlt { width: 34px; padding: 0; }
   /* écran PC : une ligne par livreur (points + heure de retour), qui déroule le détail de la tournée */
@@ -929,12 +932,12 @@
   #pcMap { flex: 1; min-height: 0; background: var(--soft); }
   .pcNo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--mute); gap: 6px; } .pcNo b { color: var(--txt); font-size: 19px; }
   /* légende et boutons dans une barre au-dessus de la carte : rien ne passe devant les commandes */
-  .pcBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .pcBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
   .pcTools { display: flex; gap: 6px; margin-left: auto; } .pcTools:empty { display: none; }
   .pcTools button { background: var(--card); color: var(--txt); border: 1px solid var(--line); min-height: 34px; padding: 0 12px; font-size: 13.5px; font-weight: 600; } .pcTools .pcZ { width: 34px; padding: 0; display: grid; place-items: center; }
   .pcTools button.on { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
   .pcLeg { font-size: 12.5px; display: flex; gap: 4px 11px; flex-wrap: wrap; color: var(--mute); }
-  .pcLeg span { display: flex; align-items: center; gap: 5px; } .pcLeg i { width: 11px; height: 11px; border-radius: 3px; border: 2px solid var(--u); background: var(--card); }
+  .pcLeg span { display: flex; align-items: center; gap: 5px; } .pcLeg i { width: 11px; height: 11px; border-radius: 3px; border: 2px solid var(--u); }
   /* le bandeau du trajet monte d'en dessous et redescend, en un seul mouvement ; la carte suit sans secousse */
   .pcBand { height: 0; overflow: hidden; pointer-events: none; transition: height .48s cubic-bezier(.22, .8, .24, 1); } .pcBand.open { pointer-events: auto; }
   .pcBand > .pcRoute { min-height: 132px; box-sizing: border-box; transform: translateY(26px); opacity: 0; transition: transform .48s cubic-bezier(.22, .8, .24, 1), opacity .34s ease; } .pcBand.open > .pcRoute { transform: none; opacity: 1; }
@@ -963,7 +966,7 @@
   :root[data-theme="dark"] .pcPin.on { box-shadow: 0 0 0 3px #f2f0e8, 0 2px 8px rgba(0,0,0,.6); } :root[data-theme="dark"] .pcPin .pcN { background: #f2f0e8; color: #17161b; }
   .pcOv .pcShop svg { position: static; } .pcShop { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #1b1f1a; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
   .pcOffer { display: flex; align-items: center; gap: 12px; } .pcOffer div { flex: 1; } .pcOffer button { width: auto; min-height: 42px; padding: 0 16px; font-size: 15px; }
-  .meBtn, .tshop b:not(.soon) { background: var(--card); }
+  @media (min-width: 700px) and (min-height: 500px) { .meBtn:not(.on), .tshop b:not(.soon) { background: var(--card); } .pcBar { background: var(--bg); } .pcLeg i { background: var(--card); } .pcAdd:not(:hover) { background: var(--blue-l); } }
 </style>
 </head>
 <body>
@@ -3848,11 +3851,12 @@ function closeKm() {
 
 const THEME_KEY = 'v2_theme';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const GRAND = matchMedia('(min-width: 700px) and (min-height: 500px)');   // PC ou tablette : fond matcha ; téléphone : blanc cassé
 function applyTheme() {
   const t = localStorage.getItem(THEME_KEY) || 'light';
   if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const dark = t === 'dark' || (t === 'auto' && darkMQ.matches);
-  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#0f1210' : '#e9f1de');
+  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#0f1210' : GRAND.matches ? '#e9f1de' : '#f8f7f2');
 }
 darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme);
 applyTheme();
@@ -5229,7 +5233,8 @@ function pcSatStyle() {
 }
 function pcStyle(dark) {
   const c = dark ? { land: '#1d201c', town: '#232722', park: '#1f231e', water: '#17242b', road: '#343a32', main: '#424a3f', way: '#525b4e', edge: '#1d201c', tx: '#a9b0a3', tx2: '#7d8578', bg: '#1d201c', lim: '#3b4238' }
-    : { land: '#f1f4ea', town: '#e9ede0', park: '#eaf0e1', water: '#d2e1e7', road: '#ffffff', main: '#ffffff', way: '#ffffff', edge: '#d3d1c7', tx: '#4d534a', tx2: '#8b9085', bg: '#f1f4ea', lim: '#b9b7ab' };
+    : GRAND.matches ? { land: '#f1f4ea', town: '#e9ede0', park: '#eaf0e1', water: '#d2e1e7', road: '#ffffff', main: '#ffffff', way: '#ffffff', edge: '#d3d1c7', tx: '#4d534a', tx2: '#8b9085', bg: '#f1f4ea', lim: '#b9b7ab' }
+    : { land: '#f5f4ef', town: '#edece6', park: '#eff0e8', water: '#dbe4e7', road: '#ffffff', main: '#ffffff', way: '#ffffff', edge: '#d3d1c7', tx: '#4d534a', tx2: '#8b9085', bg: '#f5f4ef', lim: '#b9b7ab' };
   const r = (featureType, elementType, o) => ({ featureType, elementType, stylers: [o] });
   return [r('all', 'geometry', { color: c.land }), r('all', 'labels.icon', { visibility: 'off' }), r('all', 'labels.text.fill', { color: c.tx2 }), r('all', 'labels.text.stroke', { color: c.bg }),
     r('landscape.man_made', 'geometry', { color: c.town }), r('landscape.natural.landcover', 'geometry', { color: c.park }), r('poi', 'all', { visibility: 'off' }), r('poi.park', 'geometry', { visibility: 'on', color: c.park }), r('transit', 'all', { visibility: 'off' }),
