@@ -882,7 +882,11 @@
   .pcPop { position: absolute; z-index: 5; width: min(340px, calc(100% - 24px)); box-sizing: border-box; background: var(--card); border: 2px solid var(--blue); border-radius: 18px; box-shadow: 0 10px 28px rgba(27,31,26,.28); animation: pcPopIn .16s ease-out; }
   .pcPop:empty { display: none; } .pcPop::after { content: ""; position: absolute; right: calc(var(--ar, 40px) - 9px); bottom: -10px; width: 16px; height: 16px; background: var(--card); border: solid var(--blue); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   @keyframes pcPopIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } } :root.doux .pcPop { animation: none; box-shadow: none; } @media (prefers-reduced-motion: reduce) { .pcPop { animation: none; } }
-  .pcPick { max-height: var(--mh, 50vh); overflow-y: auto; box-sizing: border-box; padding: 13px 8px 13px 16px; } .pcPick .lotPickT { margin-bottom: 4px; } .pcPick .dgrid { grid-template-columns: 1fr 1fr; padding-top: 7px; } .pcPick .dtile { min-height: 56px; } .pcPick .dmore { width: auto; min-height: 38px; padding: 0 16px; font-size: 14px; }
+  .pcPick { max-height: var(--mh, 50vh); overflow-y: auto; box-sizing: border-box; padding: 13px 8px 13px 16px; } .pcPick .dtile { min-height: 56px; }
+  /* la fenêtre se lit du bas (le bouton) vers le haut : « Envoyer à », les livreurs en service, puis les autres qui se déplient au-dessus sans rien déplacer */
+  .pcPick, .pcPick .lotPickIn { display: flex; flex-direction: column-reverse; } .pcPick .lotPick, .pcPick .lotPickIn { flex: none; } .pcPick .lotPickIn { padding-bottom: 0; }
+  .pcPick .lotPickT { margin: 10px 0 0; text-align: center; } .pcPick .dgrid { display: flex; flex-wrap: wrap-reverse; gap: 8px; padding-top: 7px; margin: 0 !important; } .pcPick .dgrid > * { flex: 0 0 calc(50% - 4px); min-width: 0; box-sizing: border-box; } .pcPick .dgrid > .muted { flex-basis: 100%; } .pcPick .dwrap .dtile { width: 100%; }
+  .pcPick .dmore { width: 100%; min-height: 38px; margin: 5px 0 3px; padding: 0 16px; font-size: 14px; } .pcPick .dmore::after { transform: translateY(2px) rotate(-135deg); } .pcPick .dmore.open::after { transform: translateY(-2px) rotate(45deg); }
   @media (max-width: 1500px) { body.pc { --pcR: 390px; } }
   @media (max-width: 1099px) { body.pc { --pcR: 340px; --pcL: 225px; } .pcTools .pcZ { display: none; } }
   /* petit écran : la carte reste en haut, l'app défile en dessous */
@@ -2881,7 +2885,7 @@ function pickPanel(src) {   // les livreurs (ceux qui ont ouvert l'app ce servic
   const on = L.filter(working).map(x => x.nom).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)), off = L.filter(x => !working(x)).map(x => x.nom).sort();
   const tile = n => {
     const rec = staffRec(n), cur = currentTour(n);
-    const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur !== null ? 'en tournée' : isComing(rec) ? 'arrive ' + hhmm(rec.vient_eta) : 'disponible';
+    const st = isReturning(rec) ? 'rentre ' + hhmm(rec.retour_eta) : cur !== null ? 'en tournée' : isComing(rec) ? 'arrive ' + hhmm(rec.vient_eta) : on.includes(n) ? 'disponible' : 'pas en service';
     return `<button class="dtile ${on.includes(n) ? '' : 'off'} ${st === 'disponible' ? 'free' : ''}" data-a="lotSendTo" data-s="${src}" data-v="${esc(n)}"><b>${esc(dn(n))}</b><small>${esc(st)}</small></button>`;
   };
   return `<div class="lotPick ${lotPickAnim ? 'anim' : ''}" data-key="lot-pick"><div class="lotPickIn">
