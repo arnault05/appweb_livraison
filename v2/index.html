@@ -223,6 +223,7 @@
   .hList { padding-top: 4px; padding-bottom: 4px; }
   .hRow { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .hRow:last-child { border-bottom: 0; }
+  .hGrp { padding-top: 14px; } .hGrp + .hGrp { border-top: 1px solid var(--line); } .hGrp .hRole { display: inline-block; }
   .hName { flex: 1; min-width: 0; font-weight: 600; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hRow.me .hName { color: var(--blue); }
   .hRole { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--mute); }
@@ -4374,11 +4375,12 @@ function renderHoraire() {
   if (mine.length) h += `<div class="card hMine" data-key="h-mine"><span class="eyebrow">Ton shift</span>
       <div class="hMineT">${mine.map(m => hm5(m.debut) + ' – ' + hm5(m.fin)).join(' · ')}</div></div>`;
   if (!list.length) h += `<div class="card" data-key="h-empty"><div class="muted">${has.size ? 'Pas d\'horaire pour ce jour (fermé, ou pas encore dans Shyfter).' : 'Pas encore d\'horaire reçu de Shyfter.'}</div></div>`;
-  const part = (title, rowsP) => !rowsP.length ? '' : `<h2>${title}</h2><div class="card hList" data-key="h-${title}">${rowsP.map(p => {
-      const me_ = me.role !== 'admin' && planIs(p, me.nom);
-      return `<div class="hRow ${me_ ? 'me' : withMe(p) ? 'mate' : ''}"><span class="hName">${me_ ? 'Toi' : esc(planLabel(p))}</span>
-        <span class="hRole ${p.role === 'desk' ? 'desk' : ''}">${p.role === 'desk' ? 'Desk' : 'Livreur'}</span><span class="hTime">${hm5(p.debut)} – ${hm5(p.fin)}</span></div>`; }).join('')}</div>`;
-  const ord = (a, b) => String(a.debut).localeCompare(String(b.debut)) || (a.role === b.role ? 0 : a.role === 'desk' ? -1 : 1);
+  // midi puis soir ; dans chaque carte, les desks d'abord, puis les livreurs
+  const ligne = p => { const me_ = me.role !== 'admin' && planIs(p, me.nom);
+    return `<div class="hRow ${me_ ? 'me' : withMe(p) ? 'mate' : ''}"><span class="hName">${me_ ? 'Toi' : esc(planLabel(p))}</span><span class="hTime">${hm5(p.debut)} – ${hm5(p.fin)}</span></div>`; };
+  const groupe = (desk, L) => { const G = L.filter(p => (p.role === 'desk') === desk); return G.length ? `<div class="hGrp"><span class="hRole ${desk ? 'desk' : ''}">${desk ? 'Desk' : 'Livreurs'}</span>${G.map(ligne).join('')}</div>` : ''; };
+  const part = (title, L) => L.length ? `<h2>${title}</h2><div class="card hList" data-key="h-${title}">${groupe(true, L)}${groupe(false, L)}</div>` : '';
+  const ord = (a, b) => String(a.debut).localeCompare(String(b.debut)) || String(a.fin).localeCompare(String(b.fin));
   h += part('Midi', list.filter(p => hm2min(p.debut) < 15 * 60).sort(ord)) + part('Soir', list.filter(p => hm2min(p.debut) >= 15 * 60).sort(ord));
   const at = appSettings && appSettings.shyfter_at;
   h += `<div class="muted" style="text-align:center;margin-top:16px;font-size:13px">Horaire de Shyfter${at ? ' · mis à jour ' + (new Date(at).toDateString() === new Date().toDateString() ? 'à ' + hhmm(at) : 'le ' + new Date(at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' }) + ' à ' + hhmm(at)) : ''}</div>`;
