@@ -984,6 +984,10 @@
   @keyframes pcLate { 0%, 100% { border-color: var(--u); } 50% { border-color: rgba(207, 52, 52, .22); } }
   .pcPin.late:not(.on) { animation: pcLate 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .pcPin.late:not(.on) { animation: none; } }
+  /* version douce (PC du shop) : aucun mouvement, moins d'ombres à dessiner */
+  :root.doux .pcBand, :root.doux .pcBand > .pcRoute { transition: none; } :root.doux .pcBand > .pcRoute { transform: none; opacity: 1; }
+  :root.doux body.pc .pcBand { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; } :root.doux body.pc .pcMid:has(.pcBand.open) :is(.gm-style-cc, div:has(> a[href*="maps.google.com"])) { transform: translateY(-140px); }   /* les mentions de Google remontent au-dessus du bandeau */
+  :root.doux .pcPin { box-shadow: none; } :root.doux .pcPin.on { box-shadow: 0 0 0 3px #1b1f1a; } :root.doux[data-theme="dark"] .pcPin.on { box-shadow: 0 0 0 3px #f2f0e8; } :root.doux .pcPin.hov { transform: none; } :root.doux .pcPin.late:not(.on), :root.doux #list .enter, :root.doux .lotPick, :root.doux .lotPick * { animation: none; } :root.doux .pcRtL .c { transition: none; }
   :root[data-theme="dark"] .pcPin.on { box-shadow: 0 0 0 3px #f2f0e8, 0 2px 8px rgba(0,0,0,.6); } :root[data-theme="dark"] .pcPin .pcN { background: #f2f0e8; color: #17161b; }
   .pcOv .pcShop svg { position: static; } .pcShop { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #1b1f1a; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
   .pcOffer { display: flex; align-items: center; gap: 12px; } .pcOffer div { flex: 1; } .pcOffer button { width: auto; min-height: 42px; padding: 0 16px; font-size: 15px; }
@@ -1198,6 +1202,7 @@ const WEBHOOK = 'https://arnault.app.n8n.cloud/webhook/sushi-ticket';
 // ==/CONFIG==
 const SMS_TEXT = "Bonjour, c'est votre livreur Sushi Shop Wavre, je suis devant chez vous.";
 const SHOP_ADDRESS = 'Chaussée de Louvain 198, 1300 Wavre, Belgique';
+const SHOP_POS = { lat: 50.71753, lon: 4.62201 };   // position officielle de cette adresse (BeST, registre des adresses de Wallonie) ; à changer avec l'adresse
 const POLL_MS = 4000;
 const CODE_KEY = 'v2_code', ME_KEY = 'v2_me';
 const HASH_KEY = 'v2_code_lien', KO_KEY = 'v2_code_ko';   // code du dernier lien ouvert ; dernier code refusé (changé par l'admin)
@@ -1789,12 +1794,8 @@ const minsLeft = d => Math.round((Date.parse(d) - Date.now()) / 60000);
 const minsTo = t => Math.round((new Date(t).getTime() - Date.now()) / 60000);   // ms ou date texte
 
 // ---- Retour au shop : position -> temps de trajet -> la desk est prévenue ----
-async function shopCoords() {
-  const c = JSON.parse(localStorage.getItem('v2_shop') || 'null'); if (c) return c;
-  const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(SHOP_ADDRESS));
-  const j = await r.json(); if (!j[0]) throw new Error('shop');
-  const v = { lat: +j[0].lat, lon: +j[0].lon }; localStorage.setItem('v2_shop', JSON.stringify(v)); return v;
-}
+async function shopCoords() { return SHOP_POS; }   // fixe : la recherche d'adresse plaçait le shop à 1 km
+localStorage.removeItem('v2_shop');   // ancienne position, fausse, gardée sur les appareils
 // ---- Position bloquée ou désactivée : message au livreur ----
 // 'denied' = refusée pour l'app ; 'off' = service de localisation coupé / introuvable. Rien n'est envoyé : c'est juste l'état sur ce téléphone.
 let geoState = null;
@@ -4988,16 +4989,18 @@ async function kaTicket(id) {   // fiche d'un plein : photo, et retrait (admin s
 // Trajet : tout de suite avec OpenStreetMap (gratuit), puis Google avec trafic quand la sélection ne bouge plus.
 const PC_KEY = 'v2_pc', PC_G_KEY = 'v2_pc_google', PC_MIN = 900;   // à partir de cette largeur : trois colonnes ; en dessous : la carte au-dessus de la liste
 const PC_G_JOUR = 40;        // calculs Google avec trafic par jour pour cet écran (le reste du quota gratuit sert aux heures de retour)
-const PC_SHOP = { lat: 50.7262, lon: 4.6246 };   // en attendant la position exacte du shop (shopCoords)
 const pcWide = matchMedia('(min-width: ' + PC_MIN + 'px)');
 const pcCan = () => !!me && me.role === 'desk' && !!appSettings && 'gmaps_js_key' in appSettings;   // sur tous les appareils ; la base doit connaître l'option
 const pcVeut = () => pcCan() && (localStorage.getItem(PC_KEY) || (window.SD_TEST && pcWide.matches ? '1' : '0')) === '1';   // version test : ouvert d'office sur un PC, sauf si on l'a fermé
 const pcOn = () => pcVeut() && pcWide.matches;                          // grand écran : liste | carte | app
 const pcMini = () => pcVeut() && !pcWide.matches && tab === 'work';     // téléphone, tablette, petite fenêtre : la carte en haut de « Attente livraison », l'app habituelle en dessous
 const pcVue = () => pcOn() || pcMini();
-const pcPad = () => pcMini() ? [50, 32, 16, 32] : [64, 60, 36, 60];    // marges autour des commandes : haut, droite, bas, gauche
+const pcFixe = () => pcDoux() && pcOn(), PC_BANDE = 140;    // version douce : le bandeau passe par-dessus la carte (elle ne change jamais de taille) ; place gardée en bas pour lui
+const pcPad = () => pcMini() ? [50, 32, 16, 32] : pcFixe() ? [64, 60, 20 + PC_BANDE, 60] : [64, 60, 36, 60];    // marges autour des commandes : haut, droite, bas, gauche
+// PC du shop (Windows 7, lent) : version douce. Rien ne s'anime, la carte ne bouge pas quand on clique ; « Recentrer » cadre le trajet choisi, d'un coup.
+const pcDoux = () => !!me && nomKey(me.nom) === 'pc shop' || /Windows NT 6\.1/.test(navigator.userAgent);
 let pcMode = '', pcBig = false;   // pcBig : carte agrandie (petit écran)
-let pcShop = null, pcMap = null, pcOv = null, pcLine = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0, pcDark = false, pcZone = null;
+let pcShop = SHOP_POS, pcMap = null, pcOv = null, pcLine = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0, pcDark = false, pcZone = null;
 // Couleur d'urgence, d'après les vraies livraisons : envoyée à moins de 10 min de l'heure prévue, 6 sur 10 arrivent en retard
 function pcUrg(r) {
   const d = urgency(r);
@@ -5044,6 +5047,7 @@ function pcBandSize() { const b = $('pcBand'); pcBandH = b.classList.contains('o
 function pcBandSet(h) {   // vide : le contenu reste affiché le temps que le bandeau redescende
   if (h === pcBandHtml) return;
   const b = $('pcBand'), el = $('pcRoute'); pcBandHtml = h; clearTimeout(pcBandT);
+  if (pcDoux()) { el.innerHTML = h; b.classList.toggle('open', !!h); pcBandSize(); return; }
   if (h) { const neuf = !el.firstChild, had = el.querySelector('.pcSt'); el.innerHTML = h; if (neuf) el.getBoundingClientRect(); b.classList.add('open');
     const st = el.querySelector('.pcSt'); if (st && !had) st.animate([{ opacity: 0 }, { opacity: 1 }], 240); }   // les heures arrivent en fondu
   else { b.classList.remove('open'); pcBandT = setTimeout(() => { el.innerHTML = ''; }, 500); }
@@ -5149,11 +5153,10 @@ function pcRoule() {   // une descente à vitesse constante, puis une autre voit
 function pcRender() {
   if (me && me.role === 'desk') loadAppSettings();
   const on = pcOn(), mini = pcMini(), mode = on ? 'pc' : mini ? 'mini' : '', R = document.documentElement;
-  document.body.classList.toggle('pc', on); R.classList.toggle('pcM', mini); R.classList.toggle('pcB', mini && pcBig);
+  document.body.classList.toggle('pc', on); R.classList.toggle('pcM', mini); R.classList.toggle('pcB', mini && pcBig); R.classList.toggle('doux', !!mode && pcDoux());
   if (mode !== pcMode) { pcMode = mode; pcFitSig = ''; pcZKey = ''; pcMoved = pcZoomed = false; }   // la carte a changé de taille : on la recadre
   if (!mode) return;
   if (on && !pcW) pcSetW();
-  if (!pcShop) { pcShop = PC_SHOP; shopCoords().then(v => { pcShop = v; pcRender(); }).catch(() => {}); }
   const pool = pcPool(), free = pool.filter(r => r.lot == null), vues = free.filter(r => filVoit(r)), sel = pcSel();
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
   const dl = d => fmtDelay(d).replace(/^dans /, '');   // « 56 min » suffit ; un retard reste écrit « retard … »
@@ -5325,7 +5328,7 @@ function pcMapInit() {
     // loin des étiquettes et des autres chevrons (aller et retour par la même rue) ; ils s'effacent pendant un mouvement de la carte.
     route(o, k, boxes) {
       const path = pcLine._p, [a, b, c] = this.rt.firstChild.children; this.rt.classList.toggle('mv', !boxes);
-      if (this._rp !== path) { this._rp = path; this._rw = path.map(pcW2); if (path.length) this.rt.animate([{ opacity: 0 }, { opacity: 1 }], 260); }
+      if (this._rp !== path) { this._rp = path; this._rw = path.map(pcW2); if (path.length && !pcDoux()) this.rt.animate([{ opacity: 0 }, { opacity: 1 }], 260); }
       if (!path.length) { [a, b, c].forEach(x => x.setAttribute('d', '')); return; }
       const w = this._rw, P = [], f = v => v.toFixed(1); let last = null;
       w.forEach((p, i) => { const x = p.x * k + o.x, y = p.y * k + o.y; if (!last || i === w.length - 1 || Math.hypot(x - last[0], y - last[1]) >= 3) P.push(last = [x, y]); });   // les détails de moins de 3 px font trembler le trait
@@ -5360,19 +5363,19 @@ function pcDraw(pool, sel) {
   pcLine._p = path; pcOv.draw(); if (neuf) pcSeeRoute();
   pcZoomRoute(sel);
   const sig = pool.filter(hasPos).map(r => r.id).sort().join();
-  if (!path.length && !pcMoved && !pcZKey && sig !== pcFitSig) { pcFitSig = sig; pcFit(); }
+  if (!path.length && !pcMoved && !pcZKey && sig !== pcFitSig) { pcFitSig = sig; if (!pcDoux() || !pcTout()) pcFit(); }
 }
 // Nouveau trajet : on s'en approche un peu, d'un seul mouvement. Quand la desk choisit sur la carte, on attend qu'elle ait fini de cliquer
 // (sinon la carte bougerait sous sa souris). Une seule fois par trajet : ensuite elle zoome et déplace comme elle veut.
 // Plus rien de choisi : retour à la vue d'ensemble.
 function pcZoomRoute(sel) {
   const key = sel.filter(hasPos).map(r => r.id).join(); if (key === pcZKey) return;
-  pcZKey = key; clearTimeout(pcZT);
+  pcZKey = key; clearTimeout(pcZT); if (pcDoux()) return;
   if (!key) { if (pcZoomed) { pcZoomed = false; pcZT = setTimeout(pcFit, 300); } return; }
   pcZT = setTimeout(() => { if (pcZKey === key) pcFitRoute(); }, Date.now() - pcMapClick < 1500 ? 900 : 350);
 }
 function pcSeeRoute() {   // le tracé arrive parfois après le mouvement : s'il dépasse de l'écran, on élargit
-  const path = pcLine && pcLine._p || []; if (!path.length || !pcZoomed || pcAnim) return;
+  const path = pcLine && pcLine._p || []; if (!path.length || !pcZoomed || pcAnim || pcDoux()) return;
   const v = pcMap.getBounds(); if (v && !path.every(p => v.contains(p))) pcFitRoute();
 }
 function pcFitRoute() {
@@ -5390,12 +5393,17 @@ function pcGo(pts, pad, min) {   // pad : marges haut, droite, bas, gauche ; min
   const z1 = Math.max(7, Math.min(15, Math.floor(fit * 2) / 2)), k = Math.pow(2, z1), c1 = { x: (x0 + x1) / 2 + (pad[1] - pad[3]) / 2 / k, y: (y0 + y1) / 2 + (pad[2] - pad[0]) / 2 / k };
   pcGlide(c1, z1);
 }
-const pcMapH = () => $('pcMap').closest('.pcMid').clientHeight - $('pcBar').offsetHeight - pcBandH;   // hauteur de la carte une fois le bandeau en place
+function pcTout() {   // version douce : la vue actuelle montre déjà toutes les commandes, ni trop loin ni trop près : on n'y touche pas
+  const v = pcMap._go && pcMap.getBounds(), L = pcPool().filter(r => hasPos(r) && (r.lot != null || filVoit(r))); if (!v || !L.length) return false;
+  const P = L.map(r => ({ lat: +r.lat, lng: +r.lon })).concat({ lat: pcShop.lat, lng: pcShop.lon }), e = v.toJSON(), h = e.north - e.south, w = e.east - e.west;
+  const la = P.map(p => p.lat), lo = P.map(p => p.lng), max = Math.max(...la), min = Math.min(...la), x0 = Math.min(...lo), x1 = Math.max(...lo);
+  return max < e.north - h * .08 && min > e.south + h * (pcFixe() ? PC_BANDE / pcMapH() + .02 : .04) && x0 > e.west + w * .04 && x1 < e.east - w * .04 && ((max - min) / h > .35 || (x1 - x0) / w > .35); }
+const pcMapH = () => $('pcMap').closest('.pcMid').clientHeight - $('pcBar').offsetHeight - (pcFixe() ? 0 : pcBandH);   // hauteur de la carte une fois le bandeau en place
 function pcZoomBy(d) { if (!pcMap) return; clearTimeout(pcZT); pcMoved = true; pcZoomed = false; const a = pcAnim; pcGlide(a ? a.c : pcW2(pcMap.getCenter().toJSON()), Math.max(7, Math.min(18, (a ? a.z : pcMap.getZoom()) + d))); }   // clics rapprochés : ils s'additionnent
 function pcGlide(c1, z1) {
   const k = Math.pow(2, z1), W = $('pcMap').clientWidth, H = pcMapH();
   const z0 = pcMap.getZoom(), cc = pcMap.getCenter(), first = !pcMap._go; pcMap._go = true;
-  if (first || !cc || matchMedia('(prefers-reduced-motion: reduce)').matches) { pcAnim = null; pcMap.moveCamera({ center: pcL2(c1), zoom: z1 }); return; }
+  if (first || !cc || pcDoux() || matchMedia('(prefers-reduced-motion: reduce)').matches) { pcAnim = null; pcMap.moveCamera({ center: pcL2(c1), zoom: z1 }); return; }
   const c0 = pcW2(cc.toJSON()), far = Math.hypot(c1.x - c0.x, c1.y - c0.y) * Math.pow(2, Math.min(z0, z1)); if (Math.abs(z1 - z0) < .01 && far < 2) return;
   const T = Math.max(600, Math.min(1050, 520 + 300 * Math.abs(z1 - z0) + far * .4)), i0 = Math.pow(2, -z0), i1 = Math.pow(2, -z1);
   const a = pcAnim = { e: 0, c: c1, z: z1, from: new Map(pcOv.off || []), to: pcOv.layout(o => { const p = pcW2({ lat: +o.lat, lng: +o.lon }); return { x: p.x * k, y: p.y * k }; }, false, [c1.x * k - W / 2, c1.y * k - H / 2, c1.x * k + W / 2, c1.y * k + H / 2]) };
@@ -5680,7 +5688,7 @@ document.addEventListener('click', async e => {
       case 'pcIn': pcZoomBy(1); break;
       case 'pcOut': pcZoomBy(-1); break;
       case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(pcDark), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRender(); } break;
-      case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); pcFit(); break;
+      case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); (pcDoux() && pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
       case 'pcKeySave': {
         const k = $('pcGKey').value.trim();
         if (k && !/^AIza[0-9A-Za-z_-]{35}$/.test(k)) { toast('Ce n\'est pas une clé Google : elle commence par AIza et fait 39 caractères'); break; }
