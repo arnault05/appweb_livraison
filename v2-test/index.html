@@ -932,7 +932,7 @@
   :root[data-theme="dark"] .pcCar .ca { stroke: rgba(255, 255, 255, .45); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme]) .pcCar .ca { stroke: rgba(255, 255, 255, .45); } }
   .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
-  .pcE { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 4px; } .pcE .pcN { grid-area: 1 / 1; justify-self: end; } .pcE .pcI { grid-area: 1 / 2; justify-self: end; } .pcKm { grid-row: 2; grid-column: 1 / -1; text-align: right; font-size: 13.5px; line-height: 16px; font-weight: 700; color: var(--txt); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
   .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .sbGo { background: var(--blue); color: var(--on-blue); padding: 0 16px; } .pcRt .pcGo .sbAlt { width: 34px; padding: 0; }
   /* écran PC : une ligne par livreur (points + heure de retour), qui déroule le détail de la tournée */
   .tpc { border-top: 1px solid var(--line); } .tpc:first-child { border-top: 0; } .tpc .trow { width: 100%; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; justify-content: flex-start; } .tpc button.trow { cursor: pointer; } .tpc button.trow:hover .tcChev { color: var(--txt); }
@@ -5166,8 +5166,7 @@ function pcRender() {
       <span class="pcT"><b>${esc(numOf(r))}</b><span>${esc(r.heure_prevue || '--:--')}</span></span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
-      <span class="pcE">${pcKmTx(r) ? `<span class="pcKm" title="Depuis le shop, par la route">${pcKmTx(r)}</span>` : ''}${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span></button>`; };
-  pcKmLoad(pool);
+      <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span></button>`; };
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
   put('pcFil', filBar(free));
   put('pcRows', free.length ? vues.map(row).join('') + filReste(free, vues) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
@@ -5268,19 +5267,6 @@ function pcZonePts() {
   while (i < PC_ZONE.length) { a += lit(); b += lit(); P.push({ lat: a / 1e5, lng: b / 1e5 }); }
   return P;
 }
-// Distance par la route depuis le shop (OpenStreetMap, gratuit) : une seule demande pour toutes les nouvelles commandes, gardée en mémoire
-const pcKmM = {}; let pcKmBusy = false, pcKmFail = 0;
-const pcKmK = r => (+r.lat).toFixed(4) + ',' + (+r.lon).toFixed(4), pcKmDe = r => hasPos(r) ? pcKmM[pcKmK(r)] : null;
-async function pcKmLoad(L) {
-  const T = [...new Set(L.filter(r => hasPos(r) && pcKmM[pcKmK(r)] == null).map(pcKmK))].slice(0, 80); if (!T.length || pcKmBusy || Date.now() - pcKmFail < 60000) return;
-  pcKmBusy = true;
-  try {
-    const pts = [pcShop.lon + ',' + pcShop.lat, ...T.map(k => k.split(',').reverse().join(','))], j = await (await fetch('https://router.project-osrm.org/table/v1/driving/' + pts.join(';') + '?sources=0&annotations=distance')).json(), d = j.distances[0];
-    T.forEach((k, i) => { pcKmM[k] = d[i + 1] == null ? -1 : d[i + 1] / 1000; });
-  } catch (e) { pcKmFail = Date.now(); }
-  pcKmBusy = false; pcRender();
-}
-const pcKmTx = r => { const k = pcKmDe(r); return k > 0 ? (k < 1 ? '< 1' : Math.round(k)) + ' km' : ''; };
 const pcZoneTrait = sat => ({ strokeColor: sat ? '#ffffff' : pcDark ? '#8fb39a' : '#3d5a45', strokeOpacity: sat ? .85 : .6, strokeWeight: 2 });
 function pcMapInit() {
   const G = google.maps, dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -5362,7 +5348,7 @@ function pcMapInit() {
 function pcDraw(pool, sel) {
   if (!pcMap || !pcOv) return;
   // seulement les commandes à attribuer : une commande partie en livraison quitte la carte
-  pcOv.pins = pool.filter(hasPos).map(r => { const k = sel.findIndex(x => x.id === r.id); return { r, k, u: pcUrg(r), late: urgency(r) !== null && urgency(r) <= 0, dim: r.lot != null && k < 0, t: shortAddress(r) + (pcKmTx(r) ? ' · ' + pcKmTx(r) + ' du shop' : '') }; })
+  pcOv.pins = pool.filter(hasPos).map(r => { const k = sel.findIndex(x => x.id === r.id); return { r, k, u: pcUrg(r), late: urgency(r) !== null && urgency(r) <= 0, dim: r.lot != null && k < 0, t: shortAddress(r) }; })
     .sort((a, b) => (b.k >= 0) - (a.k >= 0));
   const rt = sel.length ? pcRouteOf(sel) : null, path = rt && rt.path || [], neuf = pcLine._p !== path;
   pcLine._p = path; pcOv.draw(); if (neuf) pcSeeRoute();
