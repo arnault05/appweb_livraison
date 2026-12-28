@@ -407,6 +407,10 @@
   .sendBar .sbClear { background: transparent; color: inherit; opacity: .75; font-size: 14px; padding: 0 6px; min-height: 44px; }
   .sendBar .sbGo { background: var(--blue); color: var(--on-blue); font-weight: 700; font-size: 15px; padding: 0 16px; min-height: 48px; border-radius: 14px; white-space: nowrap; }
   .sendBar .sbGo:disabled { background: rgba(255,255,255,.15); color: inherit; opacity: .8; font-weight: 600; }
+  .filB { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; } .filB button { min-height: 38px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--soft); color: var(--txt); width: auto; }
+  .filB button.on { background: var(--blue); color: var(--on-blue); } .filB i { font-style: normal; font-weight: 500; opacity: .65; margin-left: 5px; }
+  .filR { width: 100%; min-height: 42px; margin-top: 8px; background: transparent; color: var(--mute); font-size: 14px; font-weight: 500; } .filR b { color: var(--blue); margin-left: 4px; }
+  #pcFil:empty { display: none; } #pcFil { padding: 8px 8px 0; } #pcFil .filB { margin: 0 0 8px; gap: 5px; } #pcFil .filB button { min-height: 32px; padding: 0 10px; font-size: 13px; }
   .ngrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-top: 6px; }
   .ntile { position: relative; min-height: 56px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--line); color: var(--txt);
     flex-direction: column; gap: 2px; -webkit-touch-callout: none; user-select: none; }
@@ -1042,7 +1046,7 @@
 
 <!-- ===== Écran PC de la desk (option) ===== -->
 <section id="pc" aria-label="Commandes en attente et carte">
-  <aside class="pcList"><div class="pcZone"><div id="pcDecor"></div><div class="pcRows" id="pcRows"></div></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
+  <aside class="pcList"><div id="pcFil"></div><div class="pcZone"><div id="pcDecor"></div><div class="pcRows" id="pcRows"></div></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
   <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcLeg" id="pcLeg" title="Limites des communes : © les contributeurs d'OpenStreetMap"></div><div class="pcTools" id="pcTools"></div></div>
     <div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div></div>
     <div class="pcBand" id="pcBand"><div class="pcRoute" id="pcRoute"></div></div></div>
@@ -2726,6 +2730,19 @@ function numTile(r) {
 }
 // tuile « + » à la suite des N° : ajouter une commande (photo du ticket ou à la main)
 const ADD_TILE = `<button class="ntile addTile" data-a="addOrder" aria-label="Ajouter une commande"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`;
+// ---- Filtre des commandes à attribuer : dans l'heure, midi, soir. Il s'enlève tout seul au service suivant ----
+// Jamais cachées : en retard ou à moins de 30 min (c'est là qu'on les envoie), sans heure, ou déjà cochées.
+const FIL_KEY = 'v2_filtre', FIL_URG = 30;
+const FIL = { h1: ['Dans l\'heure', r => urgency(r) <= 60], midi: ['Midi', r => todayMins(r.heure_prevue) < RESET_MIDI * 60], soir: ['Soir', r => todayMins(r.heure_prevue) >= RESET_MIDI * 60] };
+function filNow() { try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 'null'); return f && FIL[f.v] && f.s === shiftStart() ? f.v : ''; } catch (e) { return ''; } }
+const filVoit = (r, f = filNow()) => !f || group.ids.includes(r.id) || urgency(r) === null || urgency(r) <= FIL_URG || FIL[f][1](r);
+function filBar(free) {   // rien à trier (tout est dans l'heure) : pas de boutons
+  const f = filNow(), avecH = free.filter(r => todayMins(r.heure_prevue) !== null), n = k => avecH.filter(FIL[k][1]).length;
+  const deux = n('midi') && n('soir'), K = ['h1', 'midi', 'soir'].filter(k => k === f || (k === 'h1' ? n('h1') < avecH.length : deux));
+  if (!f && !K.length) return '';
+  return `<div class="filB" role="group" aria-label="Filtrer les commandes"><button data-a="fil" data-v="" class="${f ? '' : 'on'}" aria-pressed="${!f}">Tout <i>${free.length}</i></button>${K.map(k => `<button data-a="fil" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${k === 'h1' && pcOn() ? '&lt; 1 h' : FIL[k][0]} <i>${n(k)}</i></button>`).join('')}</div>`;
+}
+const filReste = (free, vues) => free.length > vues.length ? `<button class="filR" data-a="fil" data-v="">${plural(free.length - vues.length, 'commande')} cachée${free.length - vues.length > 1 ? 's' : ''} · <b>Tout voir</b></button>` : '';
 function renderDesk() {
   // commandes à attribuer : d'abord par heure prévue (GeoLoc), puis dans l'ordre d'arrivée
   const pool = rows.filter(r => r.statut === 'a_attribuer')
@@ -2740,12 +2757,13 @@ function renderDesk() {
   $('hello').textContent = 'Attente livraison';
   if (rowsLoaded && !lotBusy) dropEmptyLots();
   const free = pool.filter(r => r.lot == null), lots = lotsOf(pool);
+  const vues = free.filter(r => filVoit(r));
   const late = free.filter(r => { const d = urgency(r); return d !== null && d < 0; }).length;
   $('count').textContent = `${free.length} à attribuer${late ? ' · ' + late + ' en retard' : ''} · ${active.filter(r => r.statut === 'attribuee').length} en route`;
   const pc = pcOn();   // écran PC : les commandes sont déjà dans la liste à gauche, la droite est réservée aux livreurs
   let h = geoAlert() + pcOffer() + (window.SD_PC ? installCard() : '') + pendingCards();
   if (!pc) h += free.length
-    ? `<div class="ngrid">${free.map(numTile).join('')}${ADD_TILE}</div>
+    ? `${filBar(free)}<div class="ngrid">${vues.map(numTile).join('')}${ADD_TILE}</div>${filReste(free, vues)}
        ${sendBar(pool)}`
     : `<div class="ngrid">${ADD_TILE}</div><div class="muted" style="margin-top:8px">Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.</div>`;
   if (lots.length) {
@@ -4146,7 +4164,7 @@ async function sigNumOk() {
   sig.num = n; const r = rows.find(x => numOf(x) === n && x.statut !== 'archivee');
   if (r && (me.role !== 'livreur' || r.livreur === me.nom)) {   // elle est là : on le dit, et on peut quand même signaler un problème
     sig.id = r.id; sig.sub = shortAddress(r); sig.step = 'motif';
-    sig.info = 'Elle est bien dans l\'app : ' + (r.statut === 'a_attribuer' ? 'en attente' + (r.lot != null ? ', tournée ' + r.lot : '') : r.statut === 'livree' ? 'livrée par ' + dn(r.livreur) : 'chez ' + dn(r.livreur)) + '. Un autre problème ?';
+    sig.info = 'Elle est bien dans l\'app : ' + (r.statut === 'a_attribuer' ? 'en attente' + (r.lot != null ? ', dans une tournée préparée' : '') : r.statut === 'livree' ? 'livrée par ' + dn(r.livreur) : 'chez ' + dn(r.livreur)) + '. Un autre problème ?';
     return sigRender();
   }
   await sigMotif('pas_arrivee');
@@ -5111,7 +5129,7 @@ function pcRender() {
   if (!on) return;
   if (!pcW) pcSetW();
   if (!pcShop) { pcShop = PC_SHOP; shopCoords().then(v => { pcShop = v; pcRender(); }).catch(() => {}); }
-  const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel();
+  const pool = pcPool(), free = pool.filter(r => r.lot == null), vues = free.filter(r => filVoit(r)), sel = pcSel();
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
   const dl = d => fmtDelay(d).replace(/^dans /, '');   // « 56 min » suffit ; un retard reste écrit « retard … »
   const row = r => {
@@ -5121,13 +5139,14 @@ function pcRender() {
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
       <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span></button>`; };
-  put('pcRows', free.map(row).join('') || `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
+  put('pcFil', filBar(free));
+  put('pcRows', free.length ? vues.map(row).join('') + filReste(free, vues) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
   // le décor n'existe que quand il n'y a plus aucune commande ; sinon fond de base, rien qui bouge
   if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
   put('pcLeg', [['r', '- de 10 min'], ['o', '10 à 20'], ['g', '+ de 20'], ['b', 'différée']].map(([u, t]) => `<span class="u-${u}"><i></i>${t}</span>`).join(''));
   put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>${[['pcOut', 'Dézoomer', 'M5 12h14'], ['pcIn', 'Zoomer', 'M5 12h14M12 5v14']].map(([a, t, d]) => `<button class="pcZ" data-a="${a}" title="${t}" aria-label="${t}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}` : '');
   pcBandSet(pcRouteHtml(sel));
-  pcMapLoad(); pcDraw(pool, sel);
+  pcMapLoad(); pcDraw(pool.filter(r => r.lot != null || filVoit(r)), sel);
 }
 // ---- Trajet : temps, heures d'arrivée, retour au shop ----
 const pcRt = {}; let pcWant = '', pcWantAt = 0;   // clé (ordre + positions) -> { o: OSRM, g: Google, gAt, busy, fail }
@@ -5336,7 +5355,7 @@ function pcFitRoute() {
   const sel = pcSel().filter(hasPos); if (!pcMap || !sel.length) return;
   pcZoomed = true; pcMoved = false; pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...sel.map(r => ({ lat: +r.lat, lng: +r.lon })), ...(pcLine && pcLine._p || [])], [64, 60, 36, 60], .04);
 }
-function pcFit() { const L = pcPool().filter(hasPos); pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))], [64, 60, 36, 60], L.length ? .02 : .16); }
+function pcFit() { const L = pcPool().filter(r => hasPos(r) && (r.lot != null || filVoit(r))); pcGo([{ lat: pcShop.lat, lng: pcShop.lon }, ...L.map(r => ({ lat: +r.lat, lng: +r.lon }))], [64, 60, 36, 60], L.length ? .02 : .16); }
 // Mouvement de la carte : Google saute d'un niveau à l'autre, alors on l'anime nous-mêmes, image par image.
 const pcW2 = p => { const s = Math.sin(p.lat * Math.PI / 180); return { x: (p.lng + 180) / 360 * 256, y: (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 }; };   // position -> pixels du monde au zoom 0
 const pcL2 = p => ({ lat: Math.atan(Math.sinh(Math.PI * (1 - p.y / 128))) * 180 / Math.PI, lng: p.x / 256 * 360 - 180 });
@@ -6042,6 +6061,7 @@ document.addEventListener('click', async e => {
       case 'pickGroupDriver':
         openPicker(b, namesFor('livreur'), group.livreur, v => { group.livreur = v; group.target = null; saveGroup(); render(); });
         break;
+      case 'fil': if (b.dataset.v) localStorage.setItem(FIL_KEY, JSON.stringify({ v: b.dataset.v, s: shiftStart() })); else localStorage.removeItem(FIL_KEY); render(); if (pcOn()) { $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); } break;
       case 'gTarget': group.target = b.dataset.v ? +b.dataset.v : null; saveGroup(); render(); break;
       case 'gMove': {
         const i = +b.dataset.i, j = i + +b.dataset.d;
