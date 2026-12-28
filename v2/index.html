@@ -2215,7 +2215,7 @@ const callShell = (title, sub, inner) => `<div class="cHead"><div><div class="na
   <div class="cScroll">${inner}</div>
   <button class="ghost cFoot" data-a="callClose">Fermer</button>`;
 function openCallSheet(title, people, note) {   // people : [{ label, sub, tel, code, nom }] (nom : pour la photo) ; null = chargement
-  const codeLine = p => p.code === undefined ? '' : p.code ? `<div class="codeLine">Code caisse <b>${esc(p.code)}</b></div>` : '<div class="codeLine off">Pas de code caisse encodé</div>';
+  const codeLine = p => p.code === undefined ? '' : p.code ? `<div class="codeLine">Code pointage <b>${esc(p.code)}</b></div>` : '<div class="codeLine off">Pas de code pointage encodé</div>';
   const noms = (people || []).map(p => p.nom || ''), tete = p => `<div class="cQui">${avi(p.nom || p.label, noms, 50)}<div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}`;
   const row = p => (p.tel
     ? `<div class="callRow">${tete(p)}</div></div>
@@ -2230,7 +2230,7 @@ function closeCall() {
   const m = $('callModal'); if (m.classList.contains('hidden')) return;
   m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
-// ---- Code caisse des livreurs (« départ en livraison » sur le PC) : encodé dans le profil, lu seulement par l'écran desk ----
+// ---- Code pointage des livreurs (« départ en livraison » sur le PC) : encodé dans le profil, lu seulement par l'écran desk ----
 let deskCodes = null, deskCodesAt = 0, myCodeSet = null;
 async function loadDeskCodes(force) {
   if (!force && deskCodes && Date.now() - deskCodesAt < 120000) return deskCodes;
@@ -2239,13 +2239,13 @@ async function loadDeskCodes(force) {
   return deskCodes;
 }
 const codeOf = nom => deskCodes ? (deskCodes[nomKey(nom)] || null) : undefined;
-async function openCodesList() {   // desk : tous les codes caisse, livreurs en service d'abord
-  openCallSheet('Codes caisse des livreurs', null); await loadDeskCodes(true);
+async function openCodesList() {   // desk : tous les codes pointage, livreurs en service d'abord
+  openCallSheet('Codes pointage des livreurs', null); await loadDeskCodes(true);
   const L = [...new Map(staff.filter(x => x.role === 'livreur').map(x => [nomKey(x.nom), x])).values()];
   const on = x => onShift(x) || isReturning(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');
   L.sort((a, b) => on(b) - on(a) || !!codeOf(b.nom) - !!codeOf(a.nom) || a.nom.localeCompare(b.nom));
   if ($('callModal').classList.contains('hidden')) return;   // fermée pendant le chargement
-  $('callBody').innerHTML = callShell('Codes caisse des livreurs', 'Pour mettre un livreur en départ sur le PC quand il a oublié. Chacun l\'encode dans son profil.',
+  $('callBody').innerHTML = callShell('Codes pointage des livreurs', 'Pour mettre un livreur en départ sur le PC quand il a oublié. Chacun l\'encode dans son profil.',
     `<div class="callList">${L.map(x => { const c = codeOf(x.nom);
       return `<div class="codeRow"><span>${esc(x.nom)}${on(x) ? ' <small class="blue">en service</small>' : ''}</span>${c ? `<b>${esc(c)}</b>` : '<em>pas encodé</em>'}</div>`; }).join('')}</div>`);
 }
@@ -4405,8 +4405,8 @@ function renderProfile() {
   if (me.role !== 'admin') { const t = telOf(me.nom);
     if (me.role === 'livreur') {
       if (myCodeSet === null) { myCodeSet = false; api('rpc/code_caisse_a', { method: 'POST', body: { p_nom: me.nom } }).then(x => { myCodeSet = x === true; requestRender(); }).catch(() => { myCodeSet = null; }); }
-      h += pRow('myCode', I_KEY, 'Mon code caisse', myCodeSet ? 'Encodé · la desk peut te mettre en départ si tu oublies' : 'Encode-le une fois : la desk pourra te mettre en départ si tu oublies', myCodeSet ? '' : 'hi'); }
-    if (me.role === 'desk') h += pRow('deskCodes', I_KEY, 'Codes caisse des livreurs', 'Pour mettre un livreur en départ quand il a oublié');
+      h += pRow('myCode', I_KEY, 'Mon code pointage', myCodeSet ? 'Encodé · la desk peut te mettre en départ si tu oublies' : 'Encode-le une fois : la desk pourra te mettre en départ si tu oublies', myCodeSet ? '' : 'hi'); }
+    if (me.role === 'desk') h += pRow('deskCodes', I_KEY, 'Codes pointage des livreurs', 'Pour mettre un livreur en départ quand il a oublié');
     h += pRow('myTel', I_PHONE_P, 'Mon numéro', t ? fmtTel(t) + ' · la desk et les livreurs peuvent t\'appeler' : 'Ajoute-le pour que la desk et les livreurs puissent t\'appeler', t ? '' : 'hi'); }
   if (me.role !== 'desk') h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons et tournées par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
   if (me.role !== 'desk') h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : sigTodo() ? plural(sigTodo(), 'signalement') + ' à regarder' : 'Toutes les livraisons de l\'équipe', sigTodo() ? 'hi' : '');
@@ -5639,7 +5639,7 @@ document.addEventListener('click', async e => {
       case 'callClose': closeCall(); break;
       case 'deskCodes': openCodesList(); break;
       case 'myCode': {
-        const v = await ask('Mon code caisse', 'Le code que tu tapes sur le PC du shop pour te mettre en départ en livraison. Seules les desks le voient, pour le faire à ta place si tu oublies. Laisse vide pour le retirer.', 'Enregistrer', { input: myCodeSet ? 'Nouveau code' : 'Code' });
+        const v = await ask('Mon code pointage', 'Le code que tu tapes sur le PC du shop pour te mettre en départ en livraison. Seules les desks le voient, pour le faire à ta place si tu oublies. Laisse vide pour le retirer.', 'Enregistrer', { input: myCodeSet ? 'Nouveau code' : 'Code' });
         if (v === null) break;
         if (v !== '' && !/^[0-9A-Za-z]{2,12}$/.test(v)) { toast('Code pas valable : chiffres ou lettres, 2 à 12'); break; }
         try { myCodeSet = await api('rpc/code_caisse_set', { method: 'POST', body: { p_nom: me.nom, p_code: v } }) === true; toast(myCodeSet ? 'Code enregistré' : 'Code retiré'); render(); }

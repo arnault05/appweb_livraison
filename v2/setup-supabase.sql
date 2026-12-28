@@ -266,9 +266,9 @@ grant execute on function public.admin_presence(text) to anon;
 -- si la plupart des livreurs d'un jour n'ont pas de compte Wavre, ce jour n'est pas remplacé. Créer les comptes des nouveaux livreurs.
 -- staff.tel (migration « staff_numero_telephone ») : GSM encodé par chacun dans Profil → Mon numéro (format +32… ou 04…, chiffres seuls).
 -- La desk touche un livreur pour voir son numéro + Appeler ; le livreur a un bouton téléphone (en haut) vers la desk en service (horaire Shyfter).
--- Code caisse des livreurs (migration « codes_pointage_livreurs ») : table public.staff_codes (RLS, aucun accès direct).
+-- Code pointage des livreurs (migration « codes_pointage_livreurs ») : table public.staff_codes (RLS, aucun accès direct).
 -- code_caisse_set(nom, code) depuis le profil du livreur ; code_caisse_a(nom) = déjà encodé ? ; codes_caisse() lu seulement par l'écran desk
--- (fiche du livreur + Profil → Codes caisse des livreurs). Jamais chargé sur le téléphone d'un livreur.
+-- (fiche du livreur + Profil → Codes pointage des livreurs). Jamais chargé sur le téléphone d'un livreur.
 
 -- « Je viens au shop » (début de service, renfort…) : heure d'arrivée annoncée par le livreur, visible par la desk dans « Arrivent ».
 alter table public.staff add column if not exists vient_eta timestamptz, add column if not exists vient_at timestamptz;
