@@ -888,7 +888,11 @@
   .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
   .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
   .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .sbGo { background: var(--blue); color: var(--on-blue); padding: 0 16px; } .pcRt .pcGo .sbAlt { width: 34px; padding: 0; }
-  body.pc .tabbar { display: none; } .tcMin { color: var(--mute); font-size: 14px; white-space: nowrap; } .lotTop small em { font-style: normal; font-weight: 700; color: var(--u); }
+  /* écran PC : une ligne par livreur (points + heure de retour), qui déroule le détail de la tournée */
+  .tpc { border-top: 1px solid var(--line); } .tpc:first-child { border-top: 0; } .tpc .trow { width: 100%; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; justify-content: flex-start; } .tpc button.trow { cursor: pointer; } .tpc button.trow:hover .tcChev { color: var(--txt); }
+  .tpc .tdots { flex-wrap: wrap; } .tpc .tcChev { flex: none; width: 18px; display: grid; } .tpc .tcChev.open { transform: rotate(180deg); } .tpc .tel { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; margin: -8px 0; border-radius: 50%; cursor: pointer; } .tpc .tel:hover { background: var(--soft); }
+  .tpcD { padding: 2px 0 14px; } .tpcD .tcProg .progDesk { padding-right: 12px; }
+  body.pc .tabbar { display: none; } .lotTop small em { font-style: normal; font-weight: 700; color: var(--u); }
   .pcRow { width: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 11px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: transparent; padding: 9px 12px 9px 10px; position: relative; border-bottom: 1px solid var(--line); }
   .pcRow:hover, .pcRow.hov { background: var(--soft); } .pcRow.on { background: var(--blue-l); }
   .pcRow:focus-visible, .pcPin:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
@@ -2730,22 +2734,22 @@ function renderDesk() {
   }
   if (detailId) { const r = pool.find(x => x.id === detailId); if (r) h += detailSheet(r); else detailId = null; }
   if (pc) {
-    const { list, atShop, atShopNoms } = teamSummary();
+    const { h: equipe, list, atShop } = teamSummary();
     $('hello').textContent = 'Livreurs'; $('count').textContent = teamCount(list, atShop);
     if (lots.length && list.length) h += '<h2>En livraison</h2>';
-    h += (list.length ? tourCards(list.map(d => d.n)) : '<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>') + (atShop.length ? shopChips(atShopNoms) : '') + soonChips(list.map(d => d.n).concat(atShopNoms));
+    h += equipe;
   } else h += `<h2>Tournées en cours</h2>` + teamSummary().h;   // toujours affiché (plus de bouton Voir / Masquer)
   h += sigLink();
   $('list').innerHTML = h;
 }
 // Détail des tournées (onglet Livreurs) : ordre, adresses, flèches, retirer, changer de livreur
 let tcOpen = new Set();   // livreurs dont le détail des commandes est déroulé (onglet En livraison)
-function tourCards(order) {
+function tourCards(order, seul) {   // seul : uniquement le détail d'un livreur, déroulé sous sa ligne (écran PC)
   const active = rows.filter(r => r.statut === 'attribuee' || r.statut === 'livree');
   const pos = n => { const i = (order || []).indexOf(n); return i < 0 ? 999 : i; };   // ordre de retour au shop d'abord
   const names = [...new Set([...active.map(r => r.livreur).filter(Boolean),
     ...staff.filter(x => x.role === 'livreur' && (isReturning(x) || isComing(x))).map(x => x.nom)])].sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
-  return names.length ? names.map(n => {
+  return names.length ? (seul ? [seul] : names).map(n => {
     const cur = currentTour(n), rec = staffRec(n);
     const list = active.filter(r => r.livreur === n).sort((a, b) => (a.tournee || 0) - (b.tournee || 0) || (a.sac || 99) - (b.sac || 99));
     const left = cur === null ? 0 : list.filter(r => r.statut === 'attribuee' && (r.tournee || 0) === cur).length;
@@ -2754,10 +2758,9 @@ function tourCards(order) {
     const come = !ret && cur === null && isComing(rec);   // pas en tournée, en route vers le shop
     const e = ret || come ? null : estFor(n);
     const when = come ? `<span class="tcWhen">${hhmm(rec.vient_eta)}</span>` : ret ? `<span class="tcWhen">${hhmm(rec.retour_eta)}</span>` : e ? `<span class="tcWhen">${TILDE}${hhmm(e)}</span>` : '';
-    const back = pcOn() && (come ? Date.parse(rec.vient_eta) : ret ? Date.parse(rec.retour_eta) : e), left0 = back ? Math.round((back - Date.now()) / 60000) : 0;
     const tourNow = cur === null ? [] : tourRows(n, cur);
     const etas = (driverState(n) || {}).etas || {}, inMin = t => { const m = Math.round((t - Date.now()) / 60000); return m <= 1 ? 'd\'un instant à l\'autre' : 'dans ' + m + ' min'; };
-    const open = tcOpen.has(n), nAct = list.filter(r => r.statut === 'attribuee').length;
+    const open = !!seul || tcOpen.has(n), nAct = list.filter(r => r.statut === 'attribuee').length;
     const chev = `<span class="tcChev${open ? ' open' : ''}" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>`;
     // le petit schéma : on le touche pour dérouler les commandes et les actions (monter, descendre, retirer…)
     const prog = !ret && tourNow.length
@@ -2774,7 +2777,8 @@ function tourCards(order) {
           <button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button>
           <button class="mini arrow trash" data-a="delTour" data-id="${r.id}" aria-label="Supprimer cette commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>` : ''}
       </div>`).join('') + movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur${t.tour !== cur ? ' · suivantes' : ''} (${plural(t.n, 'commande')})</button>`).join('');
-    return `<div class="card tcCard"><div class="tcHead">${avi(n, names, 34)}<span class="name">${esc(dn(n))}</span>${when}${left0 > 0 ? `<small class="tcMin">${left0} min</small>` : ''}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div>
+    if (seul) return (!ret && tourNow.length ? `<div class="tcProg">${tourProgress(cur, tourNow, n, true, etas)}</div>` : '') + lines;
+    return `<div class="card tcCard"><div class="tcHead">${avi(n, names, 34)}<span class="name">${esc(dn(n))}</span>${when}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div>
       ${come ? `<div class="tback" style="margin-top:4px">Arrive au shop${minsLeft(rec.vient_eta) > 0 ? ' dans ' + minsLeft(rec.vient_eta) + ' min' : ' d\'un instant à l\'autre'}</div>` : ''}${prog}${lines}</div>`;
   }).join('') : `<div class="card"><div class="muted">Aucun livreur en tournée.</div></div>`;
 }
@@ -4298,7 +4302,7 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
   // au shop : ont ouvert l'app ce service, pas de tournée, ne rentrent pas
   const atShopNoms = staff.filter(x => x.role === 'livreur' && onShift(x) && !isComing(x) && !names.includes(x.nom)).map(x => x.nom).sort((a, b) => dn(a).localeCompare(dn(b)));
   const atShop = atShopNoms.map(dn);
-  let h = '';
+  let h = ''; const pc = pcOn();   // téléphone : toucher une ligne appelle ; écran PC : la ligne déroule le détail de la tournée
   if (list.length) h += `<div class="card tlist" data-key="team-list">` + list.map(d => {
     const m = d.returning ? minsLeft(d.rec.retour_eta) : d.coming ? minsLeft(d.rec.vient_eta) : null;
     const right = d.coming ? `<b class="blue">${hhmm(d.rec.vient_eta)}</b><small>${m > 0 ? m + ' min' : 'arrive'}</small>`
@@ -4307,6 +4311,10 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
       : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
     const dots = d.coming ? '<span class="tback">arrive au shop</span>' : d.returning ? '<span class="tback">temps de retour</span>'
       : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
+    if (pc) {
+      const open = tcOpen.has(d.n), plus = rows.some(r => r.livreur === d.n && (r.statut === 'attribuee' || r.statut === 'livree'));   // « arrive au shop » sans commande : rien à dérouler
+      return `<div class="tpc${plus && open ? ' open' : ''}"><${plus ? 'button' : 'div'} class="trow" ${plus ? `data-a="tcToggle" data-nom="${esc(d.n)}" aria-expanded="${open}"` : ''}><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? `<span class="tel" data-a="callDrv" data-nom="${esc(d.n)}" title="Appeler ${esc(dn(d.n))}">${TEL_DOT}</span>` : ''}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span><span class="tcChev${open ? ' open' : ''}" aria-hidden="true">${plus ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' : ''}</span></${plus ? 'button' : 'div'}>${plus && open ? `<div class="tpcD">${tourCards([d.n], d.n)}</div>` : ''}</div>`;
+    }
     return `<div class="trow tap" data-a="callDrv" data-nom="${esc(d.n)}"><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? TEL_DOT : ''}${d.queued ? `<em>T${d.cur + 1} prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
   }).join('') + `</div>`;
   else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
@@ -5989,7 +5997,10 @@ document.addEventListener('click', async e => {
         const sa = r.sac, sb = o.sac;
         await Promise.all([patch(r.id, { sac: sb }), patch(o.id, { sac: sa })]); render(); toast('Ordre modifié'); break;
       }
-      case 'tcToggle': { const n = b.dataset.nom; tcOpen.has(n) ? tcOpen.delete(n) : tcOpen.add(n); render(); break; }
+      case 'tcToggle': { const n = b.dataset.nom; tcOpen.has(n) ? tcOpen.delete(n) : tcOpen.add(n); render();
+        const el = tcOpen.has(n) && [...document.querySelectorAll('.tpc.open')].find(x => x.querySelector('.trow').dataset.nom === n);
+        if (el) { el.querySelector('.tpcD').animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+        break; }
       case 'swapSac': {   // tournée déjà envoyée : échanger avec le sac voisin
         const r = rows.find(x => x.id === id); if (!r) break;
         const list = tourRows(r.livreur, r.tournee || 0).sort((a, c) => (a.sac || 0) - (c.sac || 0));
