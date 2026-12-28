@@ -688,6 +688,8 @@
   .prow .tx small { display: block; color: var(--mute); font-size: 13px; font-weight: 400; margin-top: 2px; }
   .prow .go { color: var(--mute); }
   .prow.danger { color: var(--warn); }
+  .outBtn { flex: none; width: 46px; height: 46px; min-height: 0; padding: 0; border-radius: 50%; background: var(--soft); color: var(--txt); display: flex; align-items: center; justify-content: center; }
+  .miPh { display: flex; flex-direction: column; align-items: center; gap: 14px; } .miPh .avatar { width: 96px; height: 96px; font-size: 34px; }
   .ghost.danger { color: var(--warn); }
   .comeBtn { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 12px 14px; background: var(--card); color: var(--txt);
     border: 1.5px solid var(--blue); border-radius: 18px; justify-content: flex-start; text-align: left; font-size: 16px; font-weight: 600; min-height: 60px; }
@@ -1180,7 +1182,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Math.random().toString(36).slice(2, 10);
 // Plus de bulles noires pour confirmer (« Tournée envoyée », « Enregistré »…) : l'écran change déjà.
 // On n'affiche que ce qui demande une action : erreurs, champ manquant, autorisation, lien copié.
-const TOAST_KEEP = /impossible|erreur|trop tard|déjà prise|incorrect|invalide|indisponible|interrompu|existe déjà|vide|choisis|sélectionné|tape le|écris|prénom et nom|aucune|copié|bloquée|introuvable|réessaie|autorise|réglages enregistrés|alertes activées|test envoyé|aucun téléphone/i;
+const TOAST_KEEP = /impossible|erreur|trop tard|déjà pris|termine d'abord|pas valable|pas reconnu|incorrect|invalide|indisponible|interrompu|existe déjà|vide|choisis|sélectionné|tape le|écris|prénom et nom|aucune|copié|bloquée|introuvable|réessaie|autorise|réglages enregistrés|alertes activées|test envoyé|aucun téléphone/i;
 function toast(msg) { if (!TOAST_KEEP.test(String(msg || ''))) return; const t = $('toast'); t.textContent = msg; t.classList.toggle('long', msg.length > 34); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), msg.length > 34 ? 1600 + msg.length * 45 : 1600); }
 function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.style.display = msg ? 'block' : 'none'; }
 function show(view) {
@@ -1429,7 +1431,7 @@ const localDay = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth()
 const planActive = () => planDay === localDay() && planToday.length > 0;
 // Nom Shyfter ↔ nom dans l'app : sans accents ni majuscules ; « Sébastien de Gras… » (coupé) = début du nom
 const nomKey = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s'’.…-]/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();   // sans accents ni emoji (« Petra ⭐️ R. » = « Petra R. »)
-// ---- Téléphone de l'équipe (Profil → Mon numéro) : la desk appelle un livreur, un livreur appelle la desk en service ----
+// ---- Téléphone de l'équipe (Profil → Mes infos) : la desk appelle un livreur, un livreur appelle la desk en service ----
 const normTel = s => { let t = String(s || '').replace(/[\s.\-\/()]/g, ''); if (t.startsWith('00')) t = '+' + t.slice(2); return /^\+?\d{8,15}$/.test(t) ? t : null; };
 const fmtTel = t => { let m; if (!t) return '';
   if ((m = t.match(/^\+32(4\d\d)(\d\d)(\d\d)(\d\d)$/))) return `+32 ${m[1]} ${m[2]} ${m[3]} ${m[4]}`;
@@ -2220,7 +2222,7 @@ function openCallSheet(title, people, note) {   // people : [{ label, sub, tel, 
   const row = p => (p.tel
     ? `<div class="callRow">${tete(p)}</div></div>
         <a class="callBtn" href="tel:${esc(p.tel)}" data-a="callClose" aria-label="Appeler ${esc(p.label)}" title="Appeler">${I_PHONE}</a><span class="callNum">${esc(fmtTel(p.tel))}</span>${codeLine(p)}</div>`
-    : `<div class="callRow off">${tete(p)}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mon numéro</span></div></div>${codeLine(p)}</div>`);
+    : `<div class="callRow off">${tete(p)}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mes infos</span></div></div>${codeLine(p)}</div>`);
   $('callBody').innerHTML = callShell(title, '', (people === null ? '<div class="loading" style="padding:18px 0"><div class="spin"></div></div>'
       : people.length ? `<div class="callList">${people.map(row).join('')}</div>` : '')
     + (note ? `<div class="muted" style="margin-top:10px;font-size:14px">${esc(note)}</div>` : ''));
@@ -2245,7 +2247,7 @@ async function openCodesList() {   // desk : tous les codes pointage, livreurs e
   const on = x => onShift(x) || isReturning(x) || rows.some(r => r.livreur === x.nom && r.statut === 'attribuee');
   L.sort((a, b) => on(b) - on(a) || !!codeOf(b.nom) - !!codeOf(a.nom) || a.nom.localeCompare(b.nom));
   if ($('callModal').classList.contains('hidden')) return;   // fermée pendant le chargement
-  $('callBody').innerHTML = callShell('Codes pointage des livreurs', 'Pour mettre un livreur en départ sur le PC quand il a oublié. Chacun l\'encode dans son profil.',
+  $('callBody').innerHTML = callShell('Codes pointage des livreurs', 'Pour mettre un livreur en départ sur le PC quand il a oublié. Chacun l\'encode dans Profil → Mes infos.',
     `<div class="callList">${L.map(x => { const c = codeOf(x.nom);
       return `<div class="codeRow"><span>${esc(x.nom)}${on(x) ? ' <small class="blue">en service</small>' : ''}</span>${c ? `<b>${esc(c)}</b>` : '<em>pas encodé</em>'}</div>`; }).join('')}</div>`);
 }
@@ -3804,7 +3806,7 @@ const kmEndCard = () => kmEndDue() ? `<div class="card kmEnd" data-key="km-end">
   <button class="primary" style="margin-top:12px" data-a="kmEndDone">Photo du compteur faite</button></div>` : '';
 function closeKm() {
   const m = $('kmModal'); m.classList.add('closing');
-  setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); if (tab === 'work') maybeShowTip(); }, 180);
+  setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
 
 const THEME_KEY = 'v2_theme';
@@ -3835,7 +3837,6 @@ function setTab(t) {
   if (t === 'alerts' && me) { loadAdminAlerts(true); geoStatusAt = 0; loadGeoStatus(); }
   if (t === 'home' && me) loadStats().then(() => { if (tab === 'home') render(); }).catch(() => {});
   render(); window.scrollTo(0, 0);
-  if (t === 'work') maybeShowTip();   // astuce : une seule fois, au premier passage dans Livraisons
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 // Glisser le doigt à gauche / à droite = page suivante / précédente (« Attente livraison » <-> « En livraison »).
@@ -4020,7 +4021,7 @@ const histEvT = L => ({ recue: () => 'Reçue dans l\'app', envoyee: e => `Envoy�
     retiree: e => `Retirée à ${L(e.av)}, remise en attente`, livree: e => `<b>Livrée</b> par ${L(e.l)}`, pas_livree: () => '« Livré » annulé : remise à livrer', adresse: e => `Adresse modifiée${e.av ? ' (avant : ' + esc(e.av) + ')' : ''}`,
     position: e => `Position corrigée : elle était à ${esc(String(e.km).replace('.', ','))} km de là`, annulee_tk: () => 'Annulée sur Takeaway', auto: e => `Clôturée toute seule : ${L(e.l)} n'a pas appuyé sur « Livré » (heure estimée)` });   // une étape du déroulé -> sa phrase
 async function openHist(id) {
-  tipRole = null; $('tipBody').innerHTML = '<div class="loading"><div class="spin"></div><div>Chargement…</div></div>'; $('tipModal').classList.remove('hidden', 'closing');
+  $('tipBody').innerHTML = '<div class="loading"><div class="spin"></div><div>Chargement…</div></div>'; $('tipModal').classList.remove('hidden', 'closing');
   let d; try { d = await rpc('admin_cmd_detail', { p_id: id }); } catch (e) { d = null; }
   if ($('tipModal').classList.contains('hidden')) return;
   if (!d) { closeTip(); return toast('Détail indisponible, réessaie'); }
@@ -4066,7 +4067,7 @@ function sigOpen(id, num, sub) {
   const r = id && rows.find(x => x.id === id);
   sig = { sid: crypto.randomUUID(), id: id || null, num: r ? numOf(r) : num || '', sub: r ? shortAddress(r) : sub || '', step: id ? 'motif' : 'pick', info: '', motif: '', res: '',
     page: tab + (profileView !== 'main' ? ' ' + profileView : ''), at: new Date().toISOString() };
-  tipRole = null; sigRender(); $('tipModal').classList.remove('hidden', 'closing');
+  sigRender(); $('tipModal').classList.remove('hidden', 'closing');
 }
 function sigRender() {
   const s = sig, X = `<button class="x" data-a="sigClose" aria-label="Fermer">${X_SVG}</button>`, T = t => `<div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${t}</div>`;
@@ -4147,7 +4148,6 @@ function sigDet(id) {
   const s = (adminSigs || []).find(x => x.id === id); if (!s) return;
   const a = s.snap || {}, c = s.ctx || {}, L = n => esc(n ? dn(n) : '?'), T = histEvT(L), line = (k, v) => v || v === 0 ? `<div class="hInfo"><span>${k}</span><b>${v}</b></div>` : '', yn = v => v ? 'Oui' : 'Non';
   const late = c.a && Date.parse(s.created_at) - Date.parse(c.a) > 120000;   // envoyé plus tard (pas de réseau)
-  tipRole = null;
   $('tipBody').innerHTML = `<button class="x" data-a="sigClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">Commande ${esc(String(s.commande || '?').replace(/^#/, ''))}</div>
     <div class="hLate ko"><b>${esc(SIG_M[s.motif] || s.motif)}</b><br>Signalé par ${esc(sigWho(s))}, ${dayLabel(s.soiree).toLowerCase()} à ${hhmm(late ? c.a : s.created_at)}${s.note ? `<div style="margin-top:6px;color:var(--txt);white-space:pre-wrap">${esc(s.note)}</div>` : ''}</div>
     <h2 style="margin-top:16px">Au moment du signalement</h2>
@@ -4341,7 +4341,6 @@ const pIco = d => `<span class="ic"><svg width="20" height="20" viewBox="0 0 24 
 const pRow = (a, icon, title, sub, extra = '') => `<button class="prow ${extra}" data-a="${a}">${pIco(icon)}<span class="tx">${title}${sub ? `<small>${sub}</small>` : ''}</span><span class="go">›</span></button>`;
 const I_BELL = '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>';
 const I_GEAR = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>';
-const I_TIP = '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>';
 
 // ================= Horaire de l'équipe (Shyfter : livreurs + desks) =================
 let planAll = null, planAllAt = 0, hDay = '';
@@ -4388,7 +4387,49 @@ function renderHoraire() {
   $('list').innerHTML = h;
   const row = document.querySelector('.hDays'); if (row) row.scrollLeft = sl;
 }
+// ---- Profil → Mes infos : photo, prénom et nom, numéro, code pointage ----
+const I_MOI = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
+let codeLoad = false;
+function codeSu() {   // a-t-il déjà encodé son code pointage ? (le code lui-même n'est jamais envoyé sur son téléphone)
+  if (myCodeSet !== null || codeLoad) return; codeLoad = true;
+  api('rpc/code_caisse_a', { method: 'POST', body: { p_nom: me.nom } }).then(x => { myCodeSet = x === true; codeLoad = false; requestRender(); }).catch(() => { codeLoad = false; });
+}
+const nomLibre = () => !!window.SD_TEST;   // changer son nom soi-même : fonction mon_nom, sur la base test pour l'instant
+function renderMesInfos() {
+  $('hello').textContent = 'Mes infos'; $('count').textContent = 'Visibles seulement par l\'équipe';
+  const t = telOf(me.nom), liv = me.role === 'livreur'; if (liv) codeSu();
+  let h = `<button class="ghost" style="min-height:40px;margin-bottom:4px" data-a="profBack">‹ Profil</button>`;
+  if (phOk) h += `<div class="card miPh" data-key="mi-ph"><button class="avatar" data-a="phOpen" aria-label="${phSrc(me.nom) ? 'Changer ma photo' : 'Ajouter ma photo'}">${phSrc(me.nom) ? phIn(me.nom) : esc(me.nom.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase())}<span class="cam"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
+      <button class="mini" data-a="phOpen">${phSrc(me.nom) ? 'Changer ma photo' : 'Ajouter ma photo'}</button></div>`;
+  h += `<div class="card" data-key="mi-rows" style="padding-top:4px;padding-bottom:4px">`
+    + (nomLibre() ? pRow('myNom', I_MOI, 'Prénom et nom', esc(me.nom))
+      : `<div class="prow">${pIco(I_MOI)}<span class="tx">Prénom et nom<small>${esc(me.nom)}</small></span></div>`)
+    + pRow('myTel', I_PHONE_P, 'Numéro de téléphone', t ? fmtTel(t) : 'Ajoute-le pour que l\'équipe puisse t\'appeler', t ? '' : 'hi')
+    + (liv ? pRow('myCode', I_KEY, 'Code pointage', myCodeSet ? 'Encodé · seules les desks le voient' : myCodeSet === null ? '…' : 'Encode-le : la desk pourra te mettre en départ si tu oublies', myCodeSet === false ? 'hi' : '') : '')
+    + `</div>`;
+  $('list').innerHTML = h;
+}
+async function changeNom() {
+  const w = me.nom.trim().split(/\s+/), v = await ask('Mon prénom et mon nom', 'Écris-les comme dans Shyfter, sinon l\'app ne retrouve plus ton horaire. Tes livraisons, tes stats et tes infos suivent.', 'Enregistrer', { nom: [w[0], w.slice(1).join(' ')] });
+  if (!v) return;
+  const f = capName(nomSafe(v[0])), l = capName(nomSafe(v[1])), n = (f + ' ' + l).slice(0, 60).trim(), old = me.nom;
+  if (!f || !l) return toast('Écris ton prénom et ton nom');
+  if (n === old) return;
+  await loadPlanAll();
+  if ((planAll || []).some(p => planIs(p, old)) && !planAll.some(p => planIs(p, n))
+    && !await ask('Ton horaire ne suivra plus', 'Aucun horaire Shyfter au nom de « ' + n + ' ». L\'app ne saura plus quand tu travailles.', 'Changer quand même', { danger: true })) return;
+  try { await api('rpc/mon_nom', { method: 'POST', body: { p_nom: old, p_new: n } }); }
+  catch (e) { const m = String(e && e.message || e);
+    return toast(/en tournee/.test(m) ? 'Termine d\'abord ta tournée, puis change ton nom' : /deja pris/.test(m) ? 'Ce nom est déjà pris' : /nom invalide/.test(m) ? 'Lettres seulement : prénom et nom' : 'Pas enregistré, réessaie'); }
+  me = { ...me, nom: n }; localStorage.setItem(ME_KEY, JSON.stringify(me));
+  if (localStorage.getItem(PUSH_KEY) === old) localStorage.setItem(PUSH_KEY, n);
+  [CACHE_KEY, KP_CACHE].forEach(k => localStorage.removeItem(k)); kpD = null; myCodeSet = null; histData = null; statsLoaded = false;
+  if (phMap[old]) { phMap[n] = phMap[old]; delete phMap[old]; phSave(); }
+  staff.filter(x => x.nom === old).forEach(x => { x.nom = n; }); rows.filter(x => x.livreur === old).forEach(x => { x.livreur = n; });
+  render(); reloadStaff().then(render).catch(() => {}); refresh();
+}
 function renderProfile() {
+  if (profileView === 'infos') return renderMesInfos();
   if (profileView === 'history') return renderHistory();
   if (profileView === 'prefs') return renderPrefs();
   if (profileView === 'ai') return renderAi();
@@ -4398,29 +4439,26 @@ function renderProfile() {
   const initials = me.role === 'admin' ? 'A' : me.nom.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
   const other = me.role === 'livreur' ? 'desk' : me.role === 'desk' ? 'livreur' : null;
   const canSwap = other && staff.some(x => x.nom === me.nom && x.role === other);   // même nom dans les 2 rôles : bascule en 1 appui
+  const moi = me.role !== 'admin', t = telOf(me.nom); if (me.role === 'livreur') codeSu();
+  const manque = [!t && 'ton numéro', me.role === 'livreur' && myCodeSet === false && !codeLoad && 'ton code pointage'].filter(Boolean).join(' et ');
   let h = `<div class="card" data-key="prof-id" style="display:flex;gap:14px;align-items:center">
-    ${me.role !== 'admin' && phOk ? `<button class="avatar" data-a="phOpen" aria-label="${phSrc(me.nom) ? 'Changer ma photo' : 'Ajouter ma photo'}">${phSrc(me.nom) ? phIn(me.nom) : esc(initials)}<span class="cam"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>` : `<div class="avatar">${esc(initials)}</div>`}
-    <div><div class="name" style="font-size:20px">${esc(me.role === 'admin' ? 'Administrateur' : me.nom)}</div><span class="pill">${roleLabel(me.role)}</span></div></div>`;
+    <div class="avatar">${moi && phOk && phSrc(me.nom) ? phIn(me.nom) : esc(initials)}</div>
+    <div style="flex:1;min-width:0"><div class="name" style="font-size:20px">${esc(moi ? me.nom : 'Administrateur')}</div><span class="pill">${roleLabel(me.role)}</span></div>
+    <button class="outBtn" data-a="switchUser" aria-label="${moi ? 'Se déconnecter' : 'Quitter le mode admin'}" title="${moi ? 'Se déconnecter' : 'Quitter le mode admin'}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 17l5-5-5-5M20 12H9"/></svg></button></div>`;
   h += `<div class="card" data-key="prof-rows" style="padding-top:4px;padding-bottom:4px">`;
-  if (me.role !== 'admin') { const t = telOf(me.nom);
-    if (me.role === 'livreur') {
-      if (myCodeSet === null) { myCodeSet = false; api('rpc/code_caisse_a', { method: 'POST', body: { p_nom: me.nom } }).then(x => { myCodeSet = x === true; requestRender(); }).catch(() => { myCodeSet = null; }); }
-      h += pRow('myCode', I_KEY, 'Mon code pointage', myCodeSet ? 'Encodé · la desk peut te mettre en départ si tu oublies' : 'Encode-le une fois : la desk pourra te mettre en départ si tu oublies', myCodeSet ? '' : 'hi'); }
-    if (me.role === 'desk') h += pRow('deskCodes', I_KEY, 'Codes pointage des livreurs', 'Pour mettre un livreur en départ quand il a oublié');
-    h += pRow('myTel', I_PHONE_P, 'Mon numéro', t ? fmtTel(t) + ' · la desk et les livreurs peuvent t\'appeler' : 'Ajoute-le pour que la desk et les livreurs puissent t\'appeler', t ? '' : 'hi'); }
+  if (moi) h += pRow('mesInfos', I_MOI, 'Mes infos', manque ? 'Il manque ' + manque : me.role === 'livreur' ? 'Photo, nom, numéro, code pointage' : 'Photo, nom, numéro', manque ? 'hi' : '');
+  if (me.role === 'desk') h += pRow('deskCodes', I_KEY, 'Codes pointage des livreurs', 'Pour mettre un livreur en départ quand il a oublié');
   if (me.role !== 'desk') h += pRow('stats', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me.role === 'livreur' ? 'Mes stats' : 'Stats de l\'équipe', me.role === 'livreur' ? 'Livraisons et tournées par soir, semaine, mois' : 'Livraisons par livreur, par soir, semaine, mois');
   if (me.role !== 'desk') h += pRow('history', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', 'Historique', me.role === 'livreur' ? 'Toutes tes livraisons des derniers jours' : sigTodo() ? plural(sigTodo(), 'signalement') + ' à regarder' : 'Toutes les livraisons de l\'équipe', sigTodo() ? 'hi' : '');
   if (me.role === 'admin') h += pRow('aiUsage', '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', 'Crédits IA (Claude)', 'Solde estimé, tickets lus, coût');
   h += pRow('prefs', I_GEAR, 'Préférences', me.role === 'livreur' ? (window.SD_TEST ? 'GPS, rappels, thème' : 'Notifications, GPS, rappels, thème') : pcCan() ? 'Écran PC avec la carte, thème' : 'Thème de l\'application');
-  if (me.role === 'livreur') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Les maisons en 3D avec Plans / Google Maps');
-  if (me.role === 'desk') h += pRow('showTip', I_TIP, 'Revoir l\'astuce', 'Préparer la tournée avant le retour du livreur');
-  if (me.role !== 'admin') h += pRow('feedback', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/>', 'Aide-nous à améliorer Sushi Drive', 'Propose une idée ou signale un problème');
-  h += `</div><div class="card" data-key="prof-acc" style="padding-top:4px;padding-bottom:4px">`;
-  if (canInstall()) h += pRow('install', '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 8v7M9 12l3 3 3-3"/>', 'Installer Sushi Drive', 'Ajouter l\'icône sur l\'écran d\'accueil');
-  if (me.role !== 'admin') h += pRow('shareLink', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'Copier le lien d\'installation', 'Pour un collègue qui rejoint l\'équipe');
-  if (canSwap) h += pRow('swapRole', '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 'Passer en mode ' + roleLabel(other).toLowerCase(), other === 'livreur' ? 'Partir en livraison avec le même nom' : 'Revenir à la desk avec le même nom');
-  h += pRow('switchUser', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>', me.role === 'admin' ? 'Quitter le mode admin' : 'Se déconnecter', 'Revenir à l\'écran de choix du nom', 'danger');
-  h += `</div><div class="muted" style="text-align:center;margin-top:16px">Sushi Drive · données clients effacées chaque nuit</div>`;
+  h += '</div>'; let a = '';
+  if (canInstall()) a += pRow('install', '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 8v7M9 12l3 3 3-3"/>', 'Installer Sushi Drive', 'Ajouter l\'icône sur l\'écran d\'accueil');
+  if (me.role !== 'admin') a += pRow('shareLink', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'Copier le lien d\'installation', 'Pour un collègue qui rejoint l\'équipe');
+  if (canSwap) a += pRow('swapRole', '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 'Passer en mode ' + roleLabel(other).toLowerCase(), other === 'livreur' ? 'Partir en livraison avec le même nom' : 'Revenir à la desk avec le même nom');
+  if (a) h += `<div class="card" data-key="prof-acc" style="padding-top:4px;padding-bottom:4px">${a}</div>`;
+  if (moi) h += `<div class="card" data-key="prof-fb" style="padding-top:4px;padding-bottom:4px">${pRow('feedback', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/>', 'Aide-nous à améliorer Sushi Drive', 'Propose une idée ou signale un problème')}</div>`;
+  h += `<div class="muted" style="text-align:center;margin-top:16px">Sushi Drive · données clients effacées chaque nuit</div>`;
   $('list').innerHTML = h;
 }
 
@@ -4648,7 +4686,7 @@ function kpOpen(t) {
   const s = kpOpenS(); if (t === 'fin' && !s) return;
   kpF = { t, id: t === 'fin' ? s.id : crypto.randomUUID(), s, car: t === 'fin' ? s.voiture : localStorage.getItem('v2_kp_car') || 'perso', a: '', b: '', photo: '', skip: false, err: '', busy: false };
   if (t === 'plein') { resetAnimations(); render(); window.scrollTo(0, 0); return; }
-  tipRole = null; kpSheet(); $('tipModal').classList.remove('hidden', 'closing');
+  kpSheet(); $('tipModal').classList.remove('hidden', 'closing');
 }
 const kpInt = v => { const n = String(v || '').replace(/\D/g, ''); return n ? +n : null; }, kpDec = v => { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 ? n : null; };
 function kpHint() {   // la petite phrase sous le champ, mise à jour pendant qu'on tape
@@ -4859,7 +4897,6 @@ document.addEventListener('keydown', e => { const r = e.target.matches && e.targ
 const kaFind = id => kaD.recents.find(s => s.id === id), kaFindP = id => kaD.pleins.find(p => p.id === id);
 async function kaDet(id) {
   const s = kaS = kaFind(id); if (!s) return; const km = kpKm(s), li = (k, v) => `<div class="hInfo"><span>${k}</span><b>${v}</b></div>`, perso = s.voiture === 'perso' && s.statut !== 'ouvert';
-  tipRole = null;
   $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${esc(dn(s.nom))}${km != null ? ' · ' + nKm(km) + ' km' : ''}</div>
     <div class="muted" style="margin-top:4px">${kpDay(s.debut_at)}, ${hhmm(s.debut_at)}${s.fin_at ? ' – ' + hhmm(s.fin_at) : ''} · ${s.voiture === 'shop' ? 'voiture du shop' : 'sa voiture'}</div>${kaWhy(s)}
     <div class="kpPhs" id="kaPhs">${s.photos.length ? ['debut', 'fin'].map(g => `<figure data-g="${g}"><div>${s.photos.includes(g) ? 'Chargement…' : 'Pas de photo'}</div><figcaption>${g === 'debut' ? 'Départ' : 'Fin'}</figcaption></figure>`).join('') : ''}</div>
@@ -4874,7 +4911,7 @@ async function kaDecide() {   // téléphone : compteurs corrigés
   try { kaD = await rpc('admin_km_decider', { p_ids: [s.id], p_ok: true, p_debut: a, p_fin: b, p_note: null }); kaAt = Date.now(); kpClose(); render(); } catch (e) { toast('Erreur réseau, réessaie'); }
 }
 async function kaTicket(id) {   // fiche d'un plein : photo, et retrait (admin seulement)
-  const p = kaFindP(id); if (!p) return; tipRole = null; kaS = null;
+  const p = kaFindP(id); if (!p) return; kaS = null;
   $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;padding-right:44px">${esc(dn(p.nom))} · ${nL(p.litres)} L</div>
     <div class="muted" style="margin-top:4px">${kpDay(p.fait_at)} à ${hhmm(p.fait_at)} · ${p.voiture === 'shop' ? 'voiture du shop' : 'sa voiture'}</div>${kaWhy(p)}
     <div class="kpPh" id="kaTk" data-id="${id}" style="margin-top:14px">${p.photo ? 'Chargement…' : 'Pas de photo'}</div>
@@ -5520,19 +5557,21 @@ document.addEventListener('contextmenu', e => { const pr = e.target.closest('.pc
   if (e.target.closest('.ntile, .shopChip')) e.preventDefault(); });
 // ---- Confirmation aux couleurs de l'app : ask(titre, texte, bouton OK, { danger, input }) -> true / false (ou le texte tapé / null) ----
 let askDone = null, askAt = 0;   // askAt : le doigt qui relâche un appui long ne doit pas fermer la fenêtre tout de suite
+let askFin = 0;
 function ask(title, text, ok = 'OK', o = {}) {
   if (askDone) askDone(o.input ? null : false);
   return new Promise(res => {
     askDone = v => { askDone = null; const m = $('askModal'); m.classList.add('closing');
-      setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180); res(v); };
+      askFin = setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180); res(v); };
     $('askBody').innerHTML = `<div class="askT" id="askTitle">${esc(title)}</div>${text ? `<div class="askX">${esc(text)}</div>` : ''}
-      ${o.input ? (o.tel ? `<input id="askIn" type="tel" inputmode="tel" autocomplete="tel" placeholder="${esc(o.input)}" value="${esc(o.value || '')}">`
+      ${o.nom ? `<input id="askIn" autocomplete="given-name" maxlength="30" aria-label="Prénom" placeholder="Prénom" value="${esc(o.nom[0])}"><input id="askIn2" autocomplete="family-name" maxlength="30" aria-label="Nom" placeholder="Nom" value="${esc(o.nom[1])}" style="margin-top:10px">` : ''}${o.input ? (o.tel ? `<input id="askIn" type="tel" inputmode="tel" autocomplete="tel" placeholder="${esc(o.input)}" value="${esc(o.value || '')}">`
         : `<input id="askIn" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${esc(o.input)}">`) : ''}
       <div class="askBtns"><button class="ghost" id="askNo">Annuler</button><button class="primary ${o.danger ? 'danger' : ''}" id="askOk">${esc(ok)}</button></div>`;
     $('askNo').onclick = () => askDone(o.input ? null : false);
-    $('askOk').onclick = () => askDone(o.input ? ($('askIn').value || '').trim() : true);
+    $('askOk').onclick = () => askDone(o.nom ? [$('askIn').value, $('askIn2').value] : o.input ? ($('askIn').value || '').trim() : true);
     if (o.input) $('askIn').onkeydown = e => { if (e.key === 'Enter') $('askOk').click(); };
-    askAt = Date.now(); $('askModal').classList.remove('hidden', 'closing');
+    if (o.nom) { $('askIn').onkeydown = e => { if (e.key === 'Enter') $('askIn2').focus(); }; $('askIn2').onkeydown = e => { if (e.key === 'Enter') $('askOk').click(); }; }
+    clearTimeout(askFin); askAt = Date.now(); $('askModal').classList.remove('hidden', 'closing');   // deux questions à la suite : la fermeture de la 1re ne cache pas la 2e
     if (o.input) setTimeout(() => $('askIn').focus(), 50);
   });
 }
@@ -5638,6 +5677,8 @@ document.addEventListener('click', async e => {
       }
       case 'callClose': closeCall(); break;
       case 'deskCodes': openCodesList(); break;
+      case 'mesInfos': profileView = 'infos'; resetAnimations(); render(); window.scrollTo(0, 0); break;
+      case 'myNom': await changeNom(); break;
       case 'myCode': {
         const v = await ask('Mon code pointage', 'Le code que tu tapes sur le PC du shop pour te mettre en départ en livraison. Seules les desks le voient, pour le faire à ta place si tu oublies. Laisse vide pour le retirer.', 'Enregistrer', { input: myCodeSet ? 'Nouveau code' : 'Code' });
         if (v === null) break;
@@ -5685,7 +5726,7 @@ document.addEventListener('click', async e => {
       case 'kaSaveJ': { const v = parseFloat($('kf_j').value.replace(/[−–]/g, '-').replace(/\s/g, '').replace(',', '.')); if (!v || Math.abs(v) > 500) { toast('Note un nombre de litres, par exemple 12 ou -5'); break; } if (await kaDo('admin_km_ajuste', { p_id: crypto.randomUUID(), p_nom: kaP.nom, p_litres: v, p_note: $('kf_jn').value }, 'Solde corrigé')) { render(); kaSideDraw(true); } break; }
       case 'kaDelJ': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sûr ?'; break; } if (await kaDo('admin_km_ajuste', { p_id: id, p_nom: null, p_litres: null, p_note: null }, 'Correction retirée')) { render(); kaSideDraw(true); } break;
       case 'kaCsv': kaCsv(); break;
-      case 'kaFull': tipRole = null; $('tipBody').classList.add('wide'); $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><img class="kaFull" alt="${esc(b.alt)}" src="${b.src}">`; $('tipModal').classList.remove('hidden', 'closing'); break;
+      case 'kaFull': $('tipBody').classList.add('wide'); $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><img class="kaFull" alt="${esc(b.alt)}" src="${b.src}">`; $('tipModal').classList.remove('hidden', 'closing'); break;
       case 'kaReload': kaD = null; render(); await kaLoad(true); break;
       case 'kaDet': kaDet(id); break;
       case 'kaZoom': b.classList.toggle('big'); break;
@@ -5711,14 +5752,13 @@ document.addEventListener('click', async e => {
       }
       case 'pushInfo': toast('Notifications déjà activées'); break;
       case 'pushHelp': doInstall(); break;
-      case 'showTip': openTip(me.role); break;
       case 'shareLink': {
         const link = installLink();
         try { await navigator.clipboard.writeText(link); toast('Lien copié : envoie-le à ton collègue'); }
         catch (err) { prompt('Copie ce lien :', link); }
         break;
       }
-      case 'switchUser': switchUser(); break;
+      case 'switchUser': if (await ask(me.role === 'admin' ? 'Quitter le mode admin ?' : 'Te déconnecter ?', 'Tu reviens à l\'écran de choix du nom.', me.role === 'admin' ? 'Quitter' : 'Se déconnecter')) switchUser(); break;
       case 'pushSkip': localStorage.setItem('v2_push_skip', '1'); render(); break;
       case 'pushOn':
         b.disabled = true; b.textContent = 'Activation…';
@@ -6226,7 +6266,7 @@ $('galInput').onchange = e => { addPhotos([...e.target.files]); e.target.value =
 $('manBtn').onclick = () => { closeAdd(); addManual(); };
 function switchUser() {
   envFin(); knownMine = null; statsLoaded = false; localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(ADMIN_KEY); localStorage.setItem('v2_tab', 'home'); tab = 'home';
-  me = null; openLogin();
+  me = null; myCodeSet = null; openLogin();
 }
 $('adminLink').onclick = () => {   // ouvre le champ du code admin et le remonte au-dessus du clavier
   const box = $('adminBox'), open = !box.classList.toggle('hidden');
@@ -6303,46 +6343,12 @@ function closeNewModal() {
 $('newBtn').onclick = openNewModal;
 $('gpsModal').onclick = e => { if (e.target === $('gpsModal')) closeGps(); };
 $('fbModal').onclick = e => { if (e.target === $('fbModal')) { stopDictation(); closeFb(); } };
-// astuce 3D : montrée une seule fois aux livreurs
-// une astuce par rôle, montrée une seule fois
-const TIPS = {
-  livreur: { key: 'v2_tip3d', html: `
-    <div class="eyebrow">Astuce · plus d'efficacité</div>
-    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Trouve la bonne maison du premier coup</div>
-    <div class="tipShot"><img src="logos/vue3d.jpg?v=1" alt="Vue de la carte avec les maisons en 3D"><span>Vue 3D dans Plans</span></div>
-    <p class="tipText">Pour aller chez le client, lance <b>Plans</b> ou <b>Google Maps</b> : à l'approche de l'adresse, les <b>maisons s'affichent en 3D</b> sur la carte. Tu vois tout de suite à quoi ressemble la rue et quelle maison est la bonne, même la nuit.</p>
-    <p class="tipText muted">Choisis ton app <b>avant de démarrer</b>. Si tu préfères Waze pour les radars, garde-le : ne change jamais d'app en roulant, arrête-toi d'abord.</p>` },
-  desk: { key: 'v2_tip_desk', html: `
-    <div class="eyebrow">Astuce · plus d'efficacité</div>
-    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Prépare la tournée avant le retour du livreur</div>
-    <div class="tipShot"><img src="logos/astuce-desk.svg?v=3" alt="Une tournée en attente avec 3 commandes et le bouton Envoyer, pendant que le livreur revient au shop"></div>
-    <p class="tipText">Pas besoin d'attendre qu'un livreur soit rentré : <b>prépare déjà sa prochaine tournée</b> (touche les N° dans l'ordre de livraison, puis « Préparer ») et <b>envoie-la</b> au livreur.</p>
-    <p class="tipText muted">Il reçoit une notification, et la tournée s'affiche dès qu'il appuie sur « Je rentre au shop ». Quand il arrive, les commandes sont prêtes : il repart tout de suite.</p>` }
-};
-let tipRole = null;
-function openTip(role) {
-  const t = TIPS[role]; if (!t) return;
-  tipRole = role;
-  $('tipBody').innerHTML = t.html + '<button class="primary" style="margin-top:14px" id="tipOk">Compris</button>';
-  $('tipOk').onclick = closeTip;
-  $('tipModal').classList.remove('hidden', 'closing');
-}
-function kmOrTip() {
+function kmSiBesoin() {
   const needKm = me && me.role === 'livreur' && kmEnabled() && !kmAsked && localStorage.getItem(KM_KEY) !== ymd(soireeNow());
-  if (needKm) maybeKmReminder(); else if (tab === 'work') maybeShowTip();
-}
-// L'astuce ne s'ouvre plus toute seule à l'ouverture (l'app est assez simple) ; elle reste dans Profil → « Revoir l'astuce ».
-const TIP_AUTO = false;
-function maybeShowTip() {
-  if (!TIP_AUTO) return;
-  const t = me && TIPS[me.role];
-  if (!t || localStorage.getItem(t.key)) return;
-  const role = me.role;
-  setTimeout(() => { if (me && me.role === role && tab === 'work' && !localStorage.getItem(t.key) && $('kmModal').classList.contains('hidden')) openTip(role); }, 500);
+  if (needKm) maybeKmReminder();
 }
 function closeTip() {
   setTimeout(() => $('tipBody').classList.remove('wide'), 180);
-  if (tipRole && TIPS[tipRole]) localStorage.setItem(TIPS[tipRole].key, '1');
   const m = $('tipModal'); m.classList.add('closing');
   setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
@@ -6350,7 +6356,6 @@ $('tipModal').onclick = e => { if (e.target === $('tipModal')) { if (kpF && kpF.
 // ---- Lien d'installation (admin → Réglages → Sécurité) : après un changement du code d'équipe ----
 function openTeamLink(fresh) {
   const link = installLink();
-  tipRole = null;
   $('tipBody').innerHTML = `<div class="eyebrow">Sécurité</div>
     <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">${fresh ? 'Nouveau code d\'équipe activé' : 'Lien d\'installation'}</div>
     ${fresh ? `<p class="tipText">L'ancien lien ne marche plus. Envoie le nouveau :</p>
@@ -6375,7 +6380,7 @@ const MOVE_KEY = 'v2_move_ok';
 function maybeMoveEnd() {
   if (OLD_HOST || !me || !rowsLoaded || !/[#&]move=1/.test(location.hash) || isStandalone() || localStorage.getItem(MOVE_KEY) || moveAt) return;
   if ([...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden'))) return;
-  moveAt = Date.now(); tipRole = null; const T = moveOs();
+  moveAt = Date.now(); const T = moveOs();
   const share = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
   $('tipBody').innerHTML = `<div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em">Tu y es presque</div>
     ${T === 'pc' ? '<p class="tipText">Enregistre cette page dans tes favoris et supprime l\'ancien favori.</p>' : `<p class="tipText">Il reste à changer l'icône :</p>
@@ -6393,7 +6398,7 @@ function maybeMoveAsk() {
   const rec = staffRec(me.nom);
   if (me.role === 'livreur' && (currentTour(me.nom) !== null || isReturning(rec) || isComing(rec))) return;
   if ([...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden')) || document.querySelector('.drvSheet')) return;
-  moveAt = Date.now(); tipRole = null;
+  moveAt = Date.now();
   const link = installLink(true) + '&move=1', T = moveOs(), nav = T === 'ios' ? 'Safari' : T === 'android' ? 'Chrome' : 'un nouvel onglet';
   $('tipBody').innerHTML = `<div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em">Change ton raccourci Sushi Drive</div>
     <p class="tipText">L'app a une nouvelle adresse. 1 minute, une seule fois :</p>
@@ -6423,11 +6428,11 @@ function maybeTelAsk() {
   if (Date.now() - Number(localStorage.getItem(TEL_ASK_KEY)) < 3600000) return;
   if (rows.some(r => r.livreur === me.nom && r.statut === 'attribuee')) return;   // en tournée : on ne dérange pas
   if ([...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden'))) return;
-  telAskOpen = telAskVu = true; tipRole = null;
+  telAskOpen = telAskVu = true;
   $('tipBody').innerHTML = `<div class="eyebrow">Il manque une info</div>
     <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Ajoute ton numéro de GSM</div>
     <p class="tipText">${me.role === 'desk' ? "Sans ton numéro, les livreurs ne peuvent pas <b>t'appeler en un geste</b> depuis l'app pendant leur tournée." : "Sans ton numéro, la desk ne peut pas <b>t'appeler en un geste</b> depuis l'app pendant ton service."} Ça prend 10 secondes.</p>
-    <p class="tipText muted">Visible seulement par l'équipe. Tu peux le changer ou le retirer quand tu veux dans Profil → Mon numéro.</p>
+    <p class="tipText muted">Visible seulement par l'équipe. Tu peux le changer ou le retirer quand tu veux dans Profil → Mes infos.</p>
     <input id="telAskIn" type="tel" inputmode="tel" autocomplete="tel" placeholder="0470 12 34 56" style="margin-top:12px;font-size:22px;text-align:center">
     <button class="primary" style="margin-top:12px" id="telAskOk">Enregistrer mon numéro</button>
     <button class="ghost" style="margin-top:8px;width:100%" id="telAskLater">Plus tard</button>`;
@@ -6465,7 +6470,7 @@ $('loginBtn').onclick = () => {
   tab = 'home'; localStorage.setItem('v2_tab', 'home');
   localStorage.removeItem('v2_off');
   if (me.role === 'livreur' && loadCache()) rowsLoaded = true;   // la tournée s'affiche tout de suite, même sans réseau
-  show('vApp'); render(); refresh(); kmOrTip(); geoProbe(); loadStats().then(() => requestRender()).catch(() => {});
+  show('vApp'); render(); refresh(); kmSiBesoin(); geoProbe(); loadStats().then(() => requestRender()).catch(() => {});
 };
 
 // ---- Mise à jour automatique : une app laissée ouverte en fond (iPhone) garde l'ancienne version pendant des heures.
@@ -6512,7 +6517,7 @@ function start() {
   if (!localStorage.getItem(CODE_KEY)) return show('vCode');
   try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { me = null; }
   if (!me) return openLogin();
-  show('vApp'); render(); refresh().then(() => { if (localStorage.getItem(RET_PENDING_KEY)) checkArrival(true).then(retryPendingReturn); }).catch(() => {}); kmOrTip(); geoProbe();
+  show('vApp'); render(); refresh().then(() => { if (localStorage.getItem(RET_PENDING_KEY)) checkArrival(true).then(retryPendingReturn); }).catch(() => {}); kmSiBesoin(); geoProbe();
   loadStats().then(() => requestRender()).catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // aussi pour ouvrir l'app sans réseau
 }
