@@ -928,9 +928,10 @@
   .pcRt { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; } .pcRt b { font-size: 21px; letter-spacing: -.02em; } .pcRt .muted { flex: 1; min-width: 150px; }
   .pcRt button { min-height: 34px; padding: 0 13px; font-size: 13px; font-weight: 600; background: var(--soft); }
   .pcSt { display: flex; align-items: stretch; margin-top: 11px; overflow-x: auto; padding-bottom: 2px; }
-  .pcS { flex: none; min-width: 84px; text-align: center; font-size: 13px; line-height: 1.3; color: var(--mute); } .pcS b { display: block; font-size: 16px; color: var(--txt); } .pcS strong { color: var(--txt); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .pcS { flex: none; min-width: 84px; text-align: center; font-size: 13px; line-height: 1.3; color: var(--mute); } .pcS b { display: block; font-size: 15px; line-height: 19px; color: var(--txt); } .pcS strong { display: inline-block; color: var(--txt); font-size: 25px; line-height: 29px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .pcS.bout { min-width: 58px; padding-top: 11px; } .pcS.bout b { font-size: 12.5px; line-height: 15px; font-weight: 500; color: var(--mute); } .pcS.bout strong { font-size: 13.5px; line-height: 17px; font-weight: 600; letter-spacing: 0; color: var(--mute); }   /* départ et retour au shop : discrets, l'heure chez le client passe avant */
   .pcS .ko { color: #cf3434; font-weight: 700; } .pcS .ok { color: #3f7d50; font-weight: 600; } :root[data-theme="dark"] .pcS .ok { color: #8fc79f; } :root[data-theme="dark"] .pcS .ko { color: #ff8a8a; }
-  .pcG { flex: 1; min-width: 52px; max-width: 150px; text-align: center; font-size: 12.5px; color: var(--mute); padding-top: 1px; } .pcG::after { content: ""; display: block; height: 2px; background: var(--blue); margin-top: 4px; border-radius: 2px; }
+  .pcG { flex: 1; min-width: 52px; max-width: 150px; text-align: center; font-size: 12.5px; line-height: 16px; color: var(--mute); padding-top: 12px; } .pcG::after { content: ""; display: block; height: 2px; background: var(--blue); margin-top: 4px; border-radius: 2px; }
   .pcRtL { position: absolute; left: 0; top: 0; pointer-events: none; } .pcRtL svg { position: absolute; overflow: visible; } .pcRtL path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .pcRtL .a { stroke: #fff; stroke-width: 11.5; } .pcRtL .b { stroke: #2b302a; stroke-width: 8; } .pcRtL .c { stroke: #fff; stroke-width: 1.9; transition: opacity .2s; } .pcRtL.mv .c { opacity: 0; transition: none; }
   .pcOv { position: absolute; left: 0; top: 0; width: 0; height: 0; } .pcOv svg { position: absolute; overflow: visible; left: 0; top: 0; pointer-events: none; }
@@ -5076,7 +5077,7 @@ function pcRouteHtml(sel) {
     return `<div class="pcG">${Math.max(1, Math.round(r.legs[i]))} min</div><div class="pcS"><b>${esc(numOf(x))}</b><strong>${hhmm(at)}</strong><br>${lateBy === null ? '&nbsp;' : lateBy > 0 ? `<span class="${lateBy >= 10 ? 'ko' : ''}">${lateBy} min après</span>` : `<span class="ok">${lateBy === 0 ? 'pile à l\'heure' : -lateBy + ' min avant'}</span>`}</div>`; }).join('');
   const back = r.legs[r.legs.length - 1]; t += (back + etaMarge()) * 60000;
   return `<div class="pcRt"><b>${Math.round((t - t0) / 60000)} min</b><span class="muted">${nums}${r.km ? ' · ' + r.km.toFixed(r.km < 10 ? 1 : 0).replace('.', ',') + ' km' : ''} · ${r.src === 'google' ? 'avec les bouchons (Google, ' + hhmm(r.at) + ')' : r.wait ? 'calcul des bouchons…' : 'sans les bouchons'}</span>${clr}</div>
-    <div class="pcSt"><div class="pcS"><b>Shop</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS"><b>Shop</b><strong>${hhmm(t)}</strong><br>retour</div></div>${warn}`;
+    <div class="pcSt"><div class="pcS bout"><b>Départ</b><strong>${hhmm(t0)}</strong></div>${steps}<div class="pcG">${Math.max(1, Math.round(back))} min</div><div class="pcS bout" title="Retour au shop"><b>Arrivée</b><strong>${hhmm(t)}</strong></div></div>${warn}`;
 }
 // ---- Carte Google Maps (clé d'affichage réglée par l'admin, limitée à notre adresse) ----
 function pcMsg(t, x) { $('pcNo').classList.toggle('hidden', !t); $('pcNo').innerHTML = t ? `<b>${t}</b><span>${x || ''}</span>` : ''; }
