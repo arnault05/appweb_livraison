@@ -988,7 +988,10 @@
   .pcRow:focus-visible, .pcPin:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
   /* liste façon GeoLoc : même genre de police, case pleine (comme les étiquettes de la carte), barre du temps restant sous chaque commande */
   .pcList { --sans: Arial, Helvetica, sans-serif; --mono: Arial, Helvetica, sans-serif; font-family: var(--sans); } .pcList button { font-family: var(--sans); }
-  .pcT { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #fff; font-variant-numeric: tabular-nums; line-height: 1;
+  /* différée dont l'heure approche : point bleu dans le coin en haut à droite */
+  .difPt { position: absolute; top: -6px; right: -6px; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #1f6fe0; border: 2px solid #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.35); pointer-events: none; z-index: 1; }
+  .pcT .difPt { top: 1px; right: -6px; width: 11px; height: 11px; } .pcPrN b { position: relative; } .ntile .warn ~ .difPt { right: 18px; }
+  .pcT { position: relative; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #fff; font-variant-numeric: tabular-nums; line-height: 1;
     background: linear-gradient(rgba(255,255,255,.4), rgba(255,255,255,.14) 16%, rgba(255,255,255,.05) 50%, rgba(255,255,255,0)), var(--c); }   /* reflet surtout au-dessus de l'heure : les chiffres restent nets */
   .pcT span { font-size: 16.5px; font-weight: 700; }
   :is(.u-o, .u-x) .pcT span { color: #000; } .pcT b { text-align: center; min-width: 26px; box-sizing: border-box; padding: 2px 7px; border-radius: 99px; background: #fff; color: #000; font-size: 15px; font-weight: 700; }
@@ -2812,7 +2815,7 @@ function numTile(r) {
   // commande différée (programmée pour plus tard) : cadre bleu discret ; le rouge « en retard » reste prioritaire
   const cls = d !== null && d < 0 ? 'late' : orderKind(r) === 'differe' ? 'diff' : d === null ? '' : d <= 20 ? 'soon' : '';
   return `<button class="ntile u-${pcUrg(r)} ${cls} ${gi >= 0 ? 'on' : ''}" data-a="selOrd" data-id="${r.id}">
-    ${gi >= 0 ? `<span class="ord">${gi + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn" title="Problème de lecture de l\'adresse">!</span>' : ''}
+    ${gi >= 0 ? `<span class="ord">${gi + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn" title="Problème de lecture de l\'adresse">!</span>' : ''}${difPt(r)}
     <b>${esc(numOf(r))}</b>${r.tk_annulee ? '<small class="gone annul">annulée Takeaway</small>' : r.geoloc_gone_at ? '<small class="gone">hors GeoLoc</small>' : ''}</button>`;
 }
 // tuile « + » à la suite des N° : ajouter une commande (photo du ticket ou à la main)
@@ -5085,6 +5088,7 @@ const pcDoux = () => !!me && nomKey(me.nom) === 'pc shop' || /Windows NT 6\.1/.t
 let pcMode = '', pcBig = false;   // pcBig : carte agrandie (petit écran)
 let pcShop = SHOP_POS, pcMap = null, pcOv = null, pcLine = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0, pcDark = false, pcZone = null;
 // Couleur d'urgence, d'après les vraies livraisons : envoyée à moins de 10 min de l'heure prévue, 6 sur 10 arrivent en retard
+const difPt = r => orderKind(r) === 'differe' && !'bx'.includes(pcUrg(r)) ? '<i class="difPt" title="Commande différée"></i>' : '';   // différée passée au vert, jaune, rouge ou noir : un point bleu rappelle qu'elle est différée
 function pcUrg(r) {
   const d = urgency(r);
   if (d === null) return 'x';
@@ -5357,7 +5361,7 @@ function propHtml(free) {
   if (v.appel) ens.unshift(`<b>${N(v.appel.r)}</b>, différée, est sur la route mais arriverait <b>${v.appel.tot} min trop tôt</b>${v.appel.r.prete_at ? '' : ' et n\'est pas encore prête'}. Appeler le client pour la livrer plus tôt ? ${telC ? `<b class="pcPrTel">${esc(telC)}</b>${telCode(v.appel.r) ? ' (code ' + esc(telCode(v.appel.r)) + ')' : ''}` : 'Numéro sur le ticket.'}${v.appel.r.prete_at ? `<span class="pcPrA"><button data-a="propOk" data-id="${v.appel.r.id}">Client d'accord</button></span>` : ''}`);
   v.accord.forEach(r => ens.unshift(`<b>${N(r)}</b>, différée : client d'accord pour plus tôt.<span class="pcPrA"><button data-a="propOk" data-id="${r.id}">Annuler</button></span>`));
   return `<div class="pcPr" data-key="prop"><div class="pcPrT"><span>Prochain départ</span><small>${v.d.la ? '' : 'prochain livreur vers ' + h(v.d.t)}</small><button data-a="propNon" data-v="${esc(cle)}" aria-label="Ignorer cette proposition"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-    <div class="pcPrN">${v.items.map(r => `<b class="u-${pcUrg(r)}">${N(r)}</b>`).join('<i>→</i>')}<small>retour ${h(fin)}</small></div>
+    <div class="pcPrN">${v.items.map(r => `<b class="u-${pcUrg(r)}">${N(r)}${difPt(r)}</b>`).join('<i>→</i>')}<small>retour ${h(fin)}</small></div>
     <div class="pcPrS">${statut}</div>${ens.concat(notes).map(t => `<div class="pcPrE">${t}</div>`).join('')}
     <div class="pcPrB"><button data-a="propVoir" data-ids="${ids}" class="${choisi ? 'on' : ''}">Voir</button><button class="go" data-a="propGo" data-ids="${ids}">Choisir le livreur</button></div></div>`;
 }
@@ -5376,7 +5380,7 @@ function pcRender() {
   const row = r => {
     const d = urgency(r), k = sel.findIndex(x => x.id === r.id);
     return `<button class="pcRow u-${pcUrg(r)} ${k >= 0 ? 'on' : ''}" data-a="pcPick" data-id="${r.id}" aria-pressed="${k >= 0}">
-      <span class="pcT"><span>${esc(r.heure_prevue || '--:--')}</span><b>${esc(numOf(r))}</b></span>
+      <span class="pcT"><span>${esc(r.heure_prevue || '--:--')}</span><b>${esc(numOf(r))}</b>${difPt(r)}</span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
       <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}${PROP ? `<span class="pcV ${r.prete_at ? 'on' : ''}" data-a="pcPrete" data-id="${r.id}" title="${r.prete_at ? 'Prête depuis ' + hhmm(r.prete_at) : 'Prête ?'}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6 6.6 12 13 4.6"/></svg></span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span>
@@ -5513,7 +5517,7 @@ function pcMapInit() {
       // le contenu n'est réécrit que s'il change ; pendant un mouvement, on ne fait que déplacer
       const all = `<div class="pcShop" title="Shop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/></svg></div>`
         + grp.map(g => { const on = g.filter(p => p.k >= 0).sort((a, b) => a.k - b.k), n = on.map(p => p.k + 1).join('·'), t = on[0] || g[0];   // plusieurs commandes à la même adresse : une seule épingle, les cases l'une sous l'autre
-          return `<div class="pcGr ${on.length ? 'on' : ''}">` + g.map((p, i) => `<button class="pcPin u-${p.u} ${p.late ? 'late' : ''} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" style="top:${i * ph}px" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small></button>`).join('')
+          return `<div class="pcGr ${on.length ? 'on' : ''}">` + g.map((p, i) => `<button class="pcPin u-${p.u} ${p.late ? 'late' : ''} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" style="top:${i * ph}px" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small>${difPt(p.r)}</button>`).join('')
             + `<svg class="pcG u-${t.u} ${on.length ? 'on' : ''} ${g.every(p => p.dim) ? 'dim' : ''}" data-id="${(g.find(p => p.k < 0) || g[0]).r.id}" width="1" height="1"><g transform="scale(${eh / 40})"><path class="h" d="${PC_EP}"/><path class="e" d="${PC_EP}"/>${on.length ? `<text y="-20.6" text-anchor="middle"${n.length > 2 ? ' style="font-size:12px"' : ''}>${n}</text>` : '<circle cy="-26" r="5"/>'}</g></svg></div>`; }).join('');
       if (this._h !== all) { this.el.innerHTML = all; this._h = all; this.el.querySelectorAll('.pcPin, .pcG').forEach(x => x.classList.toggle('hov', !!pcHov && x.dataset.id === pcHov)); this.ui = [...this.el.querySelectorAll('.pcGr')]; this.shop = this.el.querySelector('.pcShop'); }
       const s = px(pcShop), wk = pr.getWorldWidth() / 256, w0 = pcW2({ lat: pcShop.lat, lng: pcShop.lon }), box = [[s.x - 17, s.y - 17, 34, 34]];
