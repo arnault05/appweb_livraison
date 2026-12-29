@@ -5520,13 +5520,13 @@ document.addEventListener('mouseover', e => {
 pcWide.addEventListener('change', () => { if (me) render(); });
 // le bandeau de la colonne a toujours la hauteur de la barre des filtres, sur une ou plusieurs lignes
 new ResizeObserver(() => { const h = $('pcBar').offsetHeight; if (h) $('pcFil').style.setProperty('--pcBarH', h + 'px'); }).observe($('pcBar'));
-// Écran PC : 3 min sans rien toucher et les filtres de la carte reviennent à « Tout » ; à 15 h (fin du midi) aussi, même si on vient de toucher l'écran. Les commandes déjà choisies le restent.
+// Écran PC : 3 min sans rien toucher et les couleurs cochées s'enlèvent (Midi / Soir reste). À 15 h, fin du midi, tout revient à « Tout », même si on vient de toucher l'écran. Les commandes déjà choisies le restent.
 const PC_FIL_MIN = 3; let pcFilAt = Date.now(), pcFilS = shiftStart();
 ['pointerdown', 'wheel', 'keydown'].forEach(t => document.addEventListener(t, () => { pcFilAt = Date.now(); }, { passive: true, capture: true }));
 setInterval(() => {
   const s = shiftStart(), neuf = s !== pcFilS; pcFilS = s; if (!pcOn()) return;
-  if (neuf ? !localStorage.getItem(FIL_KEY) && !pcCols.v.length : Date.now() - pcFilAt < PC_FIL_MIN * 60000 || !filNow() && !colNow().length) return;
-  localStorage.removeItem(FIL_KEY); pcCols.v = []; pcRender(); if (pcMap && !group.ids.length) pcFit();
+  if (neuf ? !localStorage.getItem(FIL_KEY) && !pcCols.v.length : Date.now() - pcFilAt < PC_FIL_MIN * 60000 || !colNow().length) return;
+  if (neuf) localStorage.removeItem(FIL_KEY); pcCols.v = []; pcRender(); if (pcMap && !group.ids.length) pcFit();
 }, 5000);
 setInterval(() => { if (pcVue() && document.visibilityState === 'visible') pcRender(); }, 20000);   // les minutes et les couleurs avancent
 
