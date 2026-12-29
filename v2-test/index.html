@@ -28,6 +28,23 @@
       watchPosition: function (ok) { setTimeout(function () { ok(pos()); }, 50); return 1; }, clearWatch: function () {} } }); })();
   // Version TEST : pas d'écran « Code d'équipe » (la base de test n'a aucune vraie commande et accepte tout code). Retiré de la vraie app à la publication.
   if (!localStorage.getItem('v2_code')) localStorage.setItem('v2_code', 'test');   // la base de test n'exige pas de code d'équipe
+  // Version TEST, adresse ?couleurs : seulement 10 commandes inventées, 2 par couleur, qui gardent toujours la leur (l'heure prévue suit l'horloge).
+  // Rien n'est lu ni écrit dans la base pour elles : on peut les cocher et les envoyer, tout revient en rechargeant la page.
+  if (/[?&]couleurs\b/.test(location.search)) (function () {
+    var vrai = window.fetch, iso = function (m) { return new Date(Date.now() + m * 6e4).toISOString(); };
+    var L = [[-7, '1', 'Place Bosch', 'WAVRE', '1300', 50.7172, 4.6120], [-2, '12', 'Rue de Namur', 'WAVRE', '1300', 50.7125, 4.6145], [4, '30', 'Rue de la Station', 'GENVAL', '1332', 50.7235, 4.5150], [8, '1', 'Grand Place', 'LOUVAIN-LA-NEUVE', '1348', 50.6691, 4.6118],
+      [12, '8', 'Avenue des Mésanges', 'LIMAL', '1300', 50.6925, 4.5760], [18, '26', 'Rue du Labrador', 'LOUVAIN-LA-NEUVE', '1348', 50.6712, 4.6260], [25, '1', 'Place Ernest Dubois', 'GREZ-DOICEAU', '1390', 50.7390, 4.6980], [40, '2', 'Rue Colleau', 'CHAUMONT-GISTOUX', '1325', 50.6780, 4.7200],
+      [70, '75', 'Avenue de Merode', 'RIXENSART', '1330', 50.7120, 4.5320], [110, '70', 'Brusselsesteenweg', 'OVERIJSE', '3090', 50.7720, 4.5350]];
+    var T = L.map(function (x, i) { return { id: '00000000-0000-4000-8000-0000000000' + (10 + i), commande: String(i + 1), nom: 'TEST ' + (i + 1), numero: x[1], rue: x[2], ville: x[3], code_postal: x[4], lat: x[5], lon: x[6], _m: x[0], statut: 'a_attribuer', source: 'geoloc', canal: 'direct', confiance: 'haute', paiement: 'paye', montant: 40, cree_par: 'Test', livreur: null, lot: null, sac: null, tournee: null, updated_at: iso(0) }; });
+    var rends = function (l) { l.forEach(function (r) { var h = new Date(Date.now() + r._m * 6e4); r.created_at = iso(-20); r.heure_prevue = String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0'); });
+      return Promise.resolve(new Response(JSON.stringify(l), { status: 200, headers: { 'Content-Type': 'application/json' } })); };
+    window.fetch = function (u, o) {
+      var m = /\/rest\/v1\/deliveries\b(.*)$/.exec(String(u && u.url || u)), k = o && o.method || 'GET'; if (!m) return vrai.apply(window, arguments);
+      var id = (/[?&]id=eq\.([^&]+)/.exec(m[1]) || [])[1], l = id ? T.filter(function (r) { return r.id === id; }) : T;
+      if (k === 'PATCH') { var st = (/[?&]statut=eq\.([^&]+)/.exec(m[1]) || [])[1]; l = id ? l.filter(function (r) { return !st || r.statut === st; }) : []; l.forEach(function (r) { Object.assign(r, JSON.parse(o.body)); }); return rends(l); }
+      return rends(k === 'GET' ? l : []);
+    };
+  })();
 </script>
 <style>
   body::before { content: "VERSION TEST · base de test, pas les vraies commandes"; position: fixed; z-index: 99; left: 0; right: 0; top: 0;
