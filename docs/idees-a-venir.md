@@ -29,7 +29,7 @@ Exemple (départ 18:00 ; A prévue 18:15, sur le chemin, à 10 min ; B prévue 1
 | B puis A | 18:32, 17 min | 18:20, 15 min | 32 min | 2 |
 
 Pour le calcul :
-- retard d'une commande = max(0, heure d'arrivée estimée - heure prévue) ; livrer en avance ne rapporte rien ;
+- retard d'une commande = max(0, heure d'arrivée estimée - heure prévue) ; livrer en avance ne rapporte rien pour une différée, un peu pour les autres (règle 5 de Loïc) ;
 - compter TOUTES les commandes : celles de la tournée, celles qui restent au shop et celles que le livreur prendra à son retour
   (une longue tournée peut coûter plus de retard à celles qui attendent) ;
 - la même règle sert à l'ordre des arrêts, au regroupement (ensemble ou séparées) et au choix du livreur ;
@@ -44,13 +44,15 @@ les habitudes, pas à deviner le calcul.
 2. Une différée sur la route qui arriverait beaucoup trop tôt : on **appelle le client** pour demander si on peut la livrer plus tôt.
 3. C'est **la desk** qui indique quelles commandes sont prêtes.
 4. Un livreur « au shop » n'est pas forcément libre (cuisine, shop) : l'app ne propose jamais de prénom, la desk choisit.
+5. Une commande **pas différée** se livre **dès qu'on peut** : on n'attend jamais l'heure prévue. Seules les différées attendent.
 
 Avec la règle n° 1 : la plus urgente est toujours dans le prochain départ, mais pas forcément au premier arrêt ;
 l'ordre des arrêts reste celui qui fait le moins de retard cumulé.
 
 En place sur la version test (`PROP_*` dans `v2-test/index.html`), valeurs provisoires en attendant Loïc :
 3 commandes max ; « sur la route » = 6 min de détour max par commande (gardée ensemble même si séparer gagnait jusqu'à 5 min de retard) ;
-différée « beaucoup trop tôt » = plus de 20 min avant l'heure ; rien proposé plus de 60 min avant l'heure.
+différée « beaucoup trop tôt » = plus de 20 min avant l'heure ;
+pas différée livrée 10 min plus tôt = compte autant que 1 min de retard évitée.
 
 #### Questions pour Loïc
 1. La plus urgente : celle prévue le plus tôt, ou celle qui doit partir le plus tôt (loin = avant) ?
