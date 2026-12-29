@@ -414,7 +414,7 @@
   .filD button { min-height: 38px; padding: 0 2px; border-radius: 9px; font-size: 13.5px; font-weight: 500; background: transparent; color: var(--txt); width: auto; white-space: nowrap; } .filD button.on { background: var(--card); color: var(--blue); font-weight: 700; }
   #pcFil .filD { margin: 0 0 8px; } #pcFil .filD button { min-height: 32px; font-size: 12px; letter-spacing: -.02em; }
   .filR { width: 100%; min-height: 42px; margin-top: 8px; background: transparent; color: var(--mute); font-size: 14px; font-weight: 500; } .filR b { color: var(--blue); margin-left: 4px; }
-  .filU { display: block; width: 100%; min-height: 40px; margin: 0 0 8px; padding: 4px 8px; border-radius: 10px; background: var(--card); border: 2px solid #dc3545; color: var(--txt); font-size: 13.5px; font-weight: 500; } .filU b { color: var(--red, #cf3434); margin-left: 2px; }
+  .filU { display: block; width: 100%; min-height: 40px; margin: 0 0 8px; padding: 4px 8px; border-radius: 10px; background: var(--card); border: 2px solid #e30613; color: var(--txt); font-size: 13.5px; font-weight: 500; } .filU b { color: var(--red, #cf3434); margin-left: 2px; }
   #pcFil:empty { display: none; } #pcFil { padding: 8px 8px 0; } #pcFil .filB { margin: 0 0 8px; gap: 4px; } #pcFil .filB button { min-height: 32px; padding: 0 8px; font-size: 13px; } #pcFil .filB i { margin-left: 3px; }
   .ngrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-top: 6px; }
   .ntile { position: relative; min-height: 56px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--line); color: var(--txt);
@@ -964,7 +964,8 @@
   .pcList { --sans: Arial, Helvetica, sans-serif; --mono: Arial, Helvetica, sans-serif; font-family: var(--sans); } .pcList button { font-family: var(--sans); }
   .pcT { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff; font-variant-numeric: tabular-nums; line-height: 1;
     background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.3) 18%, rgba(255,255,255,.12) 50%, rgba(255,255,255,0)), var(--c); }
-  .pcT span { font-size: 17px; font-weight: 700; } :is(.u-o, .u-x) .pcT span { color: #1b1f1a; } .pcT b { text-align: center; min-width: 32px; box-sizing: border-box; padding: 3px 8px; border-radius: 99px; background: #fff; color: #1b1f1a; font-size: 15px; font-weight: 700; }
+  .pcT span { font-size: 17px; font-weight: 700; } :is(.u-r, .u-o) .pcT { background: linear-gradient(rgba(255,255,255,.34), rgba(255,255,255,.18) 18%, rgba(255,255,255,.06) 50%, rgba(255,255,255,0)), var(--c); }   /* moins de reflet : il rosissait le rouge */
+  :is(.u-o, .u-x) .pcT span { color: #1b1f1a; } .pcT b { text-align: center; min-width: 32px; box-sizing: border-box; padding: 3px 8px; border-radius: 99px; background: #fff; color: #1b1f1a; font-size: 15px; font-weight: 700; }
   .pcTps { position: absolute; left: 0; right: 0; bottom: -5px; height: 4px; box-sizing: content-box; background: #efefef; border-bottom: 1px solid #ddd; z-index: 1; pointer-events: none; } :root[data-theme="dark"] .pcTps { background: #2a302b; border-color: #2a302b; }
   .pcTps i { display: block; height: 100%; background: var(--u); } .pcTps em { position: absolute; top: -5px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 5px solid var(--u); background: #fff; }
   .pcList .pcA { padding: 5px 0; font-size: 14px; } .pcList .pcA small { font-size: 12.5px; color: #4b5147; } .pcList .pcA .bad { color: var(--warn); } :root[data-theme="dark"] .pcList .pcA small:not(.bad) { color: var(--mute); }
@@ -973,8 +974,8 @@
   .pcN { width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: var(--on-blue); font: 700 14px/26px var(--sans); text-align: center; }
   /* --u : cadres et points, couleurs vives ; --ut : la même en texte, plus foncée pour rester lisible */
   /* code couleur de GeoLoc (photo du 17/12/2024) : noir en retard, rouge, jaune, vert ; en plus, bleu = différée. --c : cases, étiquettes et cadres ; --u : barre du temps restant */
-  .u-n { --c: #111; --u: #111; --ut: var(--txt); } .u-r { --c: #f00000; --u: #dc3545; --ut: #cf1f1f; } .u-o { --c: #ffc107; --u: #ffc107; --ut: #8a5a00; } .u-g { --c: #008000; --u: #28a745; --ut: #1f7a35; } .u-b { --c: #0b57c4; --u: #1a6fe0; --ut: #0b57c4; } .u-x { --c: #8a8f86; --u: #8a8f86; --ut: #6d7367; }
-  :root[data-theme="dark"] .u-n { --c: #5a605a; --u: #5a605a; } :root[data-theme="dark"] .u-r { --c: #e02222; --ut: #ff6b6b; } :root[data-theme="dark"] .u-o { --ut: #ffc107; } :root[data-theme="dark"] .u-g { --c: #1b8a1b; --ut: #5fc474; } :root[data-theme="dark"] .u-b { --c: #2a75dd; --u: #2a75dd; --ut: #7fb0f5; } :root[data-theme="dark"] .u-x { --ut: #9aa093; }
+  .u-n { --c: #111; --u: #111; --ut: var(--txt); } .u-r { --c: #f50000; --u: #e30613; --ut: #d40000; } .u-o { --c: #ffcd00; --u: #ffcd00; --ut: #8a5a00; } .u-g { --c: #008000; --u: #28a745; --ut: #1f7a35; } .u-b { --c: #0b57c4; --u: #1a6fe0; --ut: #0b57c4; } .u-x { --c: #8a8f86; --u: #8a8f86; --ut: #6d7367; }
+  :root[data-theme="dark"] .u-n { --c: #5a605a; --u: #5a605a; } :root[data-theme="dark"] .u-r { --c: #e02222; --ut: #ff6b6b; } :root[data-theme="dark"] .u-o { --ut: #ffcd00; } :root[data-theme="dark"] .u-g { --c: #1b8a1b; --ut: #5fc474; } :root[data-theme="dark"] .u-b { --c: #2a75dd; --u: #2a75dd; --ut: #7fb0f5; } :root[data-theme="dark"] .u-x { --ut: #9aa093; }
   .pcMid { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   #pcMap { flex: 1; min-height: 0; background: var(--soft); }
   .pcNo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--mute); gap: 6px; } .pcNo b { color: var(--txt); font-size: 19px; }
