@@ -2880,7 +2880,7 @@ function tourCards(order, seul) {   // seul : uniquement le détail d'un livreur
 
 // ---- Barre d'envoi : apparaît dès qu'une commande est cochée ----
 // « Enregistrer » range la tournée en dessous pour plus tard ; « Envoyer » montre les livreurs, et toucher un nom envoie tout de suite.
-// Un seul livreur disponible : le bouton devient « Envoyer à Sam » et envoie directement (la flèche montre les autres).
+// Sur téléphone, un seul livreur disponible : le bouton devient « Envoyer à Sam » et envoie directement (la flèche montre les autres).
 function sendBar(pool) {
   const items = group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
   if (!items.length) return '';
@@ -2894,7 +2894,7 @@ function seulLibre() {   // le seul livreur de service sans tournée ; '' s'il n
   return L.length === 1 ? L[0].nom : '';
 }
 function envBtns(pc) {
-  const n = seulLibre(), x = `aria-expanded="${dirPick}"`;
+  const n = window.SD_PC || pcOn() ? '' : seulLibre(), x = `aria-expanded="${dirPick}"`;   // sur un PC, jamais de livreur suggéré : « au shop » ne veut pas dire libre, et la commande partait chez la mauvaise personne
   const go = (n
     ? `<span class="sbDuo"><button class="sbGo" data-a="dirOne" data-v="${esc(n)}">Envoyer à ${esc(dn(n))}</button><button class="sbGo sbAlt" data-a="dirAsk" ${x} aria-label="Choisir un autre livreur" title="Un autre livreur">${ICON_DN}</button></span>`
     : `<button class="sbGo" data-a="dirAsk" ${x}>Envoyer</button>`), garde = `<button class="sbPrep" data-a="tourValidate" title="Ranger la tournée pour l'envoyer plus tard">Enregistrer</button>`;
