@@ -957,6 +957,14 @@
   .pcCar .ca { fill: var(--car, #1b1d1b); stroke: rgba(0, 0, 0, .22); stroke-width: .8; } .pcCar .pn { fill: #1c1c1c; } .pcCar .vi { fill: #2b343b; } .pcCar .lo { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 1.2; } .pcCar.noire .vi { fill: #8db4c6; }
   :root[data-theme="dark"] .pcCar .ca { stroke: rgba(255, 255, 255, .45); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme]) .pcCar .ca { stroke: rgba(255, 255, 255, .45); } }
+  /* prête (V) et prochain départ proposé : version test */
+  .pcV { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; box-sizing: border-box; border: 2px solid #9aa093; color: #9aa093; background: var(--card); } .pcV:hover { border-color: var(--blue); color: var(--blue); } .pcV.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+  #pcProp { flex: none; max-height: 55%; overflow-y: auto; } #pcProp:empty { display: none; }
+  .pcPr { border-top: 3px solid var(--blue); background: var(--card); padding: 9px 12px 11px; font-size: 13px; line-height: 1.35; } .pcPr.vide { border-top: 1px solid var(--line); color: var(--mute); font-size: 12.5px; padding: 9px 12px; } .pcPr.vide button { display: inline; width: auto; min-height: 0; padding: 2px 4px; background: none; color: var(--blue); font-size: 12.5px; font-weight: 700; text-decoration: underline; }
+  .pcPrT { display: flex; align-items: center; gap: 8px; } .pcPrT span { font-size: 14.5px; font-weight: 700; } .pcPrT small { flex: 1; min-width: 0; text-align: right; color: var(--mute); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pcPrT button { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--mute); margin-right: -4px; }
+  .pcPrN { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 7px 0 6px; } .pcPrN b { background: var(--c); color: #fff; border-radius: 6px; padding: 5px 9px; font-size: 18px; line-height: 1; } .pcPrN .u-o { color: #1b1f1a; } .pcPrN i { font-style: normal; color: var(--mute); } .pcPrN small { margin-left: auto; color: var(--mute); font-size: 12.5px; }
+  .pcPrE { margin-top: 4px; color: var(--mute); font-size: 12.5px; } .pcPrE b { color: var(--txt); } .pcPrS .ko { color: #c41616; white-space: nowrap; } :root[data-theme="dark"] .pcPrS .ko { color: #ff6b6b; }
+  .pcPrB { display: flex; gap: 6px; margin-top: 9px; } .pcPrB button { flex: 1; min-height: 40px; padding: 0 8px; font-size: 14px; font-weight: 700; border-radius: 10px; background: var(--soft); color: var(--txt); } .pcPrB .go { flex: 2; background: var(--blue); color: var(--on-blue); } .pcPrB .on { box-shadow: inset 0 0 0 2px var(--blue); }
   .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
   .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
   .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .sbGo { background: var(--blue); color: var(--on-blue); padding: 0 16px; } .pcRt .pcGo .sbAlt { width: 34px; padding: 0; }
@@ -1127,7 +1135,7 @@
 
 <!-- ===== Écran PC de la desk (option) ===== -->
 <section id="pc" aria-label="Commandes en attente et carte">
-  <aside class="pcList"><div id="pcFil"></div><div class="pcZone"><div id="pcDecor"></div><div class="pcRows" id="pcRows"></div></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
+  <aside class="pcList"><div id="pcFil"></div><div class="pcZone"><div id="pcDecor"></div><div class="pcRows" id="pcRows"></div></div><div id="pcProp"></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
   <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcVues" id="pcVues" role="group" aria-label="Fond de carte"></div><div class="pcLeg" id="pcLeg" title="Limites des communes : © les contributeurs d'OpenStreetMap"></div><div class="pcTools" id="pcTools"></div></div>
     <div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div></div>
     <div class="pcBand" id="pcBand"><div class="pcRoute" id="pcRoute"></div></div><div class="pcPop" id="pcPop"></div></div>
@@ -1648,7 +1656,7 @@ async function refresh() {
     if (outbox().length && !(await flushOutbox())) {   // encore hors ligne : on garde l'écran tel quel (ou la tournée gardée en mémoire)
       offline = true; if (!rows.length && loadCache()) { rowsLoaded = true; requestRender(); } showOffline(); return; }
     if (sigQ().length) sigFlush();   // signalements faits sans réseau
-    const codeAt = localStorage.getItem(CODE_KEY);
+    const codeAt = localStorage.getItem(CODE_KEY), t0 = Date.now();
     const [s, d] = await Promise.all([
       api(STAFF_Q),
       api('deliveries?select=*&created_at=gte.' + encodeURIComponent(since()) + '&order=created_at.asc')
@@ -1659,7 +1667,7 @@ async function refresh() {
     }
     loadPhotos();
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d.map(fixMerged); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeMoveEnd(); maybeTelAsk();
+    staff = s; rows = d.map(fixMerged); if (PROP) propGarde(t0); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeMoveEnd(); maybeTelAsk();
     offline = false; banner(''); saveCache();
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -5236,6 +5244,107 @@ function pcRoule() {   // une descente à vitesse constante, puis une autre voit
   };
   go();
 }
+// ---- « Prête » et prochain départ proposé (version test seulement) ----
+// La desk coche le V quand une commande est prête. Le calcul (pas une IA) répartit les commandes prêtes entre les livreurs, dans l'ordre où ils sont là,
+// et garde la répartition qui fait le moins de retard cumulé, toutes commandes prêtes confondues (règle n° 1, docs/idees-a-venir.md). À égalité : moins de clients en retard, puis moins de route.
+const PROP = !!window.SD_TEST, PROP_MAX = 3, PROP_N = 6, PROP_LOIN = 60, PROP_BATT = 3;   // commandes par départ ; commandes comparées ; pas proposée plus de 60 min avant l'heure ; minutes au shop entre deux tournées
+function propPlan(C, D, T, force) {   // C : [{ due }] en minutes ; D : [{ t }] minutes avant d'être là ; T(i, j) : trajet, 0 = shop, i + 1 = commande ; force : commandes imposées au premier départ
+  const n = C.length, memo = new Map(), stop = C.stop || 0, marge = C.marge || 0; let best = null;
+  const PERM = { 1: [[0]], 2: [[0, 1], [1, 0]], 3: [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] };
+  const bloc = (ids, dep) => {   // meilleur ordre pour ces commandes, en partant à dep
+    const k = ids.join() + '@' + Math.round(dep * 10); if (memo.has(k)) return memo.get(k);
+    let b = null;
+    for (const P of PERM[ids.length]) { let t = dep, de = 0, ret = 0, nb = 0; const arr = [], L = P.map(i => ids[i]);
+      for (const i of L) { t += T(de, i + 1); arr.push(t); const r = Math.max(0, t - C[i].due); ret += r; if (r > 0) nb++; t += stop; de = i + 1; }
+      t += T(de, 0) + marge; const c = ret + .3 * nb + .05 * (t - dep); if (!b || c < b.c - 1e-9) b = { c, ret, ids: L, arr, dep, fin: t }; }
+    memo.set(k, b); return b; };
+  const force1 = force && [...force].sort((a, b) => a - b);
+  const rec = (reste, dispo, c, blocs) => {
+    if (best && c >= best.c - 1e-9) return;
+    if (!reste.length) { best = { c, blocs, ret: blocs.reduce((a, b) => a + b.ret, 0) }; return; }
+    let d = 0; dispo.forEach((t, i) => { if (t < dispo[d] - 1e-9) d = i; });
+    const essais = [], add = ids => essais.push(bloc(ids, dispo[d]));
+    if (!blocs.length && force1) add(force1);
+    else for (let i = 0; i < reste.length; i++) { add([reste[i]]); for (let j = i + 1; j < reste.length; j++) { add([reste[i], reste[j]]); for (let k = j + 1; k < reste.length; k++) add([reste[i], reste[j], reste[k]]); } }
+    essais.sort((a, b) => a.c / a.ids.length - b.c / b.ids.length);
+    for (const b of essais) { const t = dispo.slice(); t[d] = b.fin + 3; rec(reste.filter(i => !b.ids.includes(i)), t, c + b.c, [...blocs, { ...b, d }]); } };
+  if (n && D.length) rec(C.map((x, i) => i), D.map(x => x.t), 0, []);
+  return best;
+}
+const propT = {}; let propVer = 0, propBusy = false, propFail = 0, propNon = '', propMemo = { k: '' }, propAvant = '', propVu = '', propVuAt = 0;
+const propK = p => (+p.lat).toFixed(5) + ',' + (+p.lon).toFixed(5), propP = (a, b) => propT[propK(a) + '>' + propK(b)];
+const propMin = (a, b) => { if (propK(a) === propK(b)) return 0; const v = propP(a, b); return v != null ? v * etaK() : 3 + 1.3 * Math.hypot((a.lat - b.lat) * 111.2, (a.lon - b.lon) * 70.4); };   // sans réponse du service : estimation à vol d'oiseau
+async function propCharge(L) {   // tous les temps de trajet entre le shop et les commandes, en un seul appel
+  const P = [pcShop, ...L.slice(0, 24)].filter((p, i, A) => A.findIndex(q => propK(q) === propK(p)) === i);
+  if (propBusy || Date.now() - propFail < 60000 || P.every(a => P.every(b => a === b || propP(a, b) != null))) return;
+  propBusy = true;
+  try { const j = await (await fetch('https://router.project-osrm.org/table/v1/driving/' + P.map(p => +(+p.lon).toFixed(5) + ',' + +(+p.lat).toFixed(5)).join(';') + '?annotations=duration')).json();
+    if (!j.durations) throw new Error('table');
+    j.durations.forEach((l, i) => l.forEach((s, k) => { if (s != null) propT[propK(P[i]) + '>' + propK(P[k])] = s / 60; })); propVer++;
+  } catch (e) { propFail = Date.now(); }
+  propBusy = false; if (pcOn()) pcRender();
+}
+function propLivreurs() {   // au shop (celui qui attend depuis le plus longtemps d'abord), puis ceux dont on connaît l'heure de retour
+  const S = teamSummary(), dernier = n => Math.max(Date.parse((staffRec(n) || {}).service_at) || 0, ...rows.filter(r => r.livreur === n && r.livree_at).map(r => Date.parse(r.livree_at)));
+  const la = S.atShopNoms.map(n => ({ n, t: 0, la: true, x: dernier(n) })).sort((a, b) => a.x - b.x || a.n.localeCompare(b.n));
+  const viennent = S.list.filter(d => !d.queued).map(d => ({ n: d.n, at: d.coming ? Date.parse(d.rec.vient_eta) : d.returning ? Date.parse(d.rec.retour_eta) : d.est })).filter(d => d.at).map(d => ({ n: d.n, t: Math.max(1, (d.at - Date.now()) / 60000) + PROP_BATT })).sort((a, b) => a.t - b.t);
+  return la.concat(viennent);
+}
+const propDue = r => { const d = urgency(r); return d !== null ? d : 45 - (Date.now() - Date.parse(r.created_at)) / 60000; };
+const propEn = m => new Date(Date.now() + m * 60000);
+function propCalc(free) {   // { bloc, qui, reste, ... } ou { vide: raison }
+  const pretes = free.filter(r => r.prete_at); if (!pretes.length) return null;
+  const mal = pretes.filter(r => !hasPos(r) || addrIssue(r)), bonnes = pretes.filter(r => !mal.includes(r)).sort((a, b) => propDue(a) - propDue(b));
+  const proches = bonnes.filter(r => propDue(r) <= PROP_LOIN), tard = bonnes.length - proches.length, C = proches.slice(0, PROP_N).map(r => ({ r, due: propDue(r) }));
+  const lots = lotsOf(pcPool()).map(l => l.items.filter(r => r.sac != null && hasPos(r)).sort((a, b) => a.sac - b.sac)).filter(l => l.length);
+  propCharge([...lots.flat(), ...free.filter(hasPos)]);
+  if (!C.length) return { mal, tard };
+  C.stop = etaStop(); C.marge = etaMarge();
+  const D = propLivreurs().slice(0, 6); if (!D.length) return { mal, tard, personne: true };
+  for (const l of lots) {   // les tournées déjà enregistrées prennent les premiers livreurs
+    const d = D.reduce((a, b) => b.t < a.t ? b : a); let de = pcShop; l.forEach(r => { d.t += propMin(de, r) + C.stop; de = r; }); d.t += propMin(de, pcShop) + C.marge + PROP_BATT; d.la = false; }
+  D.sort((a, b) => a.t - b.t);
+  const pts = [pcShop, ...C.map(c => c.r)], T = (i, j) => propMin(pts[i], pts[j]);
+  let p = propPlan(C, D, T); const cle = b => b.ids.map(i => C[i].r.id).sort().join();
+  const premier = p.blocs.filter(b => b.dep === p.blocs[0].dep).sort((a, b) => Math.min(...a.ids.map(i => C[i].due)) - Math.min(...b.ids.map(i => C[i].due)))[0];
+  if (propAvant && cle(premier) !== propAvant) {   // à peu près aussi bien qu'avant : on ne change pas d'avis sous les yeux de la desk
+    const ids = propAvant.split(',').map(id => C.findIndex(c => c.r.id === id)); if (ids.every(i => i >= 0)) { const q = propPlan(C, D, T, ids); if (q && q.c - p.c < 1.5) { p = q; premier.ids = null; } } }
+  const b = premier.ids ? premier : p.blocs[0], autres = p.blocs.filter(x => x !== b && x.ids.some(i => !b.ids.includes(i))); propAvant = cle(b);
+  const duree = b.fin - b.dep, reste = [];
+  autres.forEach(x => x.ids.forEach(i => { const o = { r: C[i].r, d: D[x.d === b.d ? 0 : x.d === 0 ? b.d : x.d], meme: x.d === b.d, dep: x.dep };
+    if (b.ids.length >= PROP_MAX) o.max = true; else { const q = propPlan(C, D, T, [...b.ids, i]); if (q) { o.plus = q.ret - p.ret; o.detour = q.blocs[0].fin - q.blocs[0].dep - duree; } }
+    reste.push(o); }));
+  // une commande pas encore prête, dans le même coin et sans mettre personne en retard
+  let bientot = null; if (b.ids.length < PROP_MAX) free.filter(r => !r.prete_at && hasPos(r) && !addrIssue(r) && propDue(r) <= 45).forEach(r => {
+    const C2 = [...b.ids.map(i => C[i]), { r, due: propDue(r) }]; C2.stop = C.stop; C2.marge = C.marge; const p2 = [pcShop, ...C2.map(c => c.r)], q = propPlan(C2, [{ t: b.dep }], (i, j) => propMin(p2[i], p2[j]), C2.map((c, i) => i)), det = q.blocs[0].fin - q.blocs[0].dep - duree;
+    if (det <= 7 + C.stop && q.ret - b.ret < 1 && (!bientot || det < bientot.det)) bientot = { r, det }; });
+  const items = b.ids.map(i => C[i].r), retards = b.ids.map((i, k) => ({ r: C[i].r, m: Math.round(b.arr[k] - C[i].due) })).filter(x => x.m > 0);
+  return { items, d: D[0], dep: b.dep, fin: b.fin, retards, avant: Math.min(...b.ids.map((i, k) => C[i].due - b.arr[k])), reste, bientot, mal, tard, plus: proches.length - C.length };
+}
+const propEdit = {};   // V touché pendant qu'une lecture était en route : la réponse, plus vieille, ne l'efface pas
+const propGarde = t0 => { for (const id in propEdit) { const e = propEdit[id], r = rows.find(x => x.id === id); if (e.fin > t0) { if (r) r.prete_at = e.v; } else delete propEdit[id]; } };
+function propHtml(free) {
+  if (!PROP || !free.length) return '';
+  const k = [propVer, Math.floor(Date.now() / 20000), free.map(r => r.id + (r.prete_at ? 1 : 0) + r.heure_prevue + r.lat + r.lon).join(), rows.filter(r => r.livreur || r.lot != null).map(r => r.id + r.statut + r.livreur + r.lot + r.sac).join(), staff.map(s => s.nom + s.retour_eta + s.vient_eta + s.est_eta + s.service_at + s.off_at).join()].join('|');
+  if (propMemo.k !== k) propMemo = { k, v: propCalc(free) };
+  const v = propMemo.v, N = r => esc(numOf(r)), h = m => hhmm(propEn(m));
+  if (!v) { propAvant = ''; return '<div class="pcPr vide">Coche le V d\'une commande quand elle est prête : le prochain départ s\'affiche ici.</div>'; }
+  const notes = v.mal.length ? [`${v.mal.map(r => 'La ' + N(r)).join(', ')} : adresse à vérifier, pas proposée.`] : [];
+  if (!v.items) return `<div class="pcPr vide">${v.personne ? 'Aucun livreur au shop, et aucune heure de retour connue.' : v.tard ? plural(v.tard, 'commande') + ' prête' + (v.tard > 1 ? 's' : '') + ', prévue' + (v.tard > 1 ? 's' : '') + ' dans plus d\'une heure : rien ne presse.' : ''} ${notes.join(' ')}</div>`;
+  const ids = v.items.map(r => r.id).join(), cle = ids + '|' + v.d.n; if (propVu !== cle) { propVu = cle; propVuAt = Date.now(); }
+  if (propNon === cle) return '<div class="pcPr vide">Proposition ignorée. <button data-a="propRevoir">Revoir</button></div>';
+  const qui = esc(dn(v.d.n)), choisi = group.ids.join() === ids;
+  let retards = v.retards, avant = v.avant, fin = v.fin; const rt = choisi && v.d.la ? pcRouteOf(v.items) : null;   // sur la carte : mêmes minutes que le bandeau (vrai trajet, bouchons compris)
+  if (rt && rt.legs && rt.legs.length === v.items.length + 1) { let t = 0; retards = []; avant = 9e3; v.items.forEach((r, i) => { t += rt.legs[i]; const d = urgency(r), m = d === null ? null : Math.round(t - d); if (m > 0) retards.push({ r, m }); avant = Math.min(avant, propDue(r) - t); t += etaStop(); }); fin = t + rt.legs[v.items.length] + etaMarge(); }
+  const statut = retards.length ? 'En retard : ' + retards.map(x => `<b class="ko">${N(x.r)} de ${x.m} min</b>`).join(', ') : avant < 3 ? '<b>Tout juste à l\'heure</b>' : avant > 25 ? 'À l\'heure, sans urgence' : `À l'heure si ça part avant <b>${h(v.dep + avant)}</b>`;
+  const ens = v.reste.slice(0, 2).map(o => `<b>${N(o.r)}</b> ${o.meme ? 'ensuite, au retour de ' + qui + ' vers ' + h(o.dep) : o.d.la && o.dep < 1 ? 'avec ' + esc(dn(o.d.n)) + ', aussi au shop' : 'ensuite, avec ' + esc(dn(o.d.n)) + ' vers ' + h(o.dep)} : ${o.max ? PROP_MAX + ' commandes maximum par départ.' : o.plus >= 1 ? `l'ajouter ici ferait ${Math.round(o.plus)} min de retard en plus.` : `l'ajouter ici rallongerait de ${Math.max(1, Math.round(o.detour))} min.`}`);
+  if (v.reste.length > 2 || v.plus) ens.push(plural(v.reste.length - 2 + v.plus, 'autre') + ' ensuite.');
+  if (v.bientot) ens.unshift(`<b>${N(v.bientot.r)}</b> est dans le même coin, mais pas encore prête.`);
+  return `<div class="pcPr" data-key="prop"><div class="pcPrT"><span>Prochain départ</span><small>${v.d.la ? qui + ' au shop' : qui + ' vers ' + h(v.d.t)}</small><button data-a="propNon" data-v="${esc(cle)}" aria-label="Ignorer cette proposition"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <div class="pcPrN">${v.items.map(r => `<b class="u-${pcUrg(r)}">${N(r)}</b>`).join('<i>→</i>')}<small>retour ${h(fin)}</small></div>
+    <div class="pcPrS">${statut}</div>${ens.concat(notes).map(t => `<div class="pcPrE">${t}</div>`).join('')}
+    <div class="pcPrB"><button data-a="propVoir" data-ids="${ids}" class="${choisi ? 'on' : ''}">${choisi ? 'Sur la carte' : 'Voir'}</button>${v.d.la ? `<button class="go" data-a="propGo" data-ids="${ids}" data-v="${esc(v.d.n)}">Envoyer à ${qui}</button>` : ''}</div></div>`;
+}
 function pcRender() {
   if (me && me.role === 'desk') loadAppSettings();
   const on = pcOn(), mini = pcMini(), mode = on ? 'pc' : mini ? 'mini' : '', R = document.documentElement;
@@ -5254,11 +5363,12 @@ function pcRender() {
       <span class="pcT"><span>${esc(r.heure_prevue || '--:--')}</span><b>${esc(numOf(r))}</b></span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
-      <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span>
+      <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}${PROP ? `<span class="pcV ${r.prete_at ? 'on' : ''}" data-a="pcPrete" data-id="${r.id}" title="${r.prete_at ? 'Prête depuis ' + hhmm(r.prete_at) : 'Prête ?'}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6 6.6 12 13 4.6"/></svg></span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span>
       <span class="pcTps" aria-hidden="true">${!barre(d) ? '' : `<i style="width:${barre(d)}%"></i><em style="left:calc((100% - 14px) * ${barre(d) / 100})"></em>`}</span></button>`; };
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
   put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span><i>Commandes</i> en attente de livraison</span><b title="À attribuer">${free.length}</b></div>`);
   put('pcRows', free.length ? free.map(row).join('') : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
+  if (PROP) put('pcProp', propHtml(free));
   // le décor n'existe que quand il n'y a plus aucune commande ; sinon fond de base, rien qui bouge
   if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
   }
@@ -5771,6 +5881,13 @@ document.addEventListener('click', async e => {
       case 'pcToggle': { const on = !pcVeut(); localStorage.setItem(PC_KEY, on ? '1' : '0'); if (on && !pcWide.matches) setTab('work'); else render(); if (!on) toast('Carte fermée : à remettre dans Profil → Préférences'); break; }
       case 'pcBig': pcBig = !pcBig; pcMoved = false; pcRender(); (pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
       case 'pcPick': if (longPressed) { longPressed = false; break; } pcPick(id); break;
+      case 'pcPrete': if (longPressed) { longPressed = false; break; } if (it) { const avant = it.prete_at || null, f = { prete_at: avant ? null : new Date().toISOString() }; it.prete_at = f.prete_at; const ed = propEdit[id] = { v: f.prete_at, fin: Infinity }; pcRender();   // le V répond tout de suite
+        try { if (!await patchSi(id, 'statut=eq.a_attribuer', f)) { delete propEdit[id]; refresh().catch(() => {}); } ed.fin = Date.now(); } catch (x) { delete propEdit[id]; const r = rows.find(y => y.id === id); if (r) r.prete_at = avant; pcRender(); throw x; } pcRender(); } break;
+      case 'propNon': propNon = b.dataset.v; pcRender(); break;
+      case 'propRevoir': propNon = ''; pcRender(); break;
+      case 'propVoir': group.ids = b.dataset.ids.split(',').filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer' && r.lot == null)); saveGroup(); render(); break;
+      case 'propGo': { if (Date.now() - propVuAt < 700) break;   // la proposition vient de changer sous le doigt
+        const L = b.dataset.ids.split(',').map(x => rows.find(r => r.id === x && r.statut === 'a_attribuer' && r.lot == null)); if (L.every(Boolean)) await envoyer(b.dataset.v, L, [], null); break; }
       case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
       case 'pcSat': if (pcMap && !!b.dataset.v !== (pcMap.getMapTypeId() === 'hybrid')) { const sat = !!b.dataset.v; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); (pcDoux() && pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
