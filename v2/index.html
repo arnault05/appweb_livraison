@@ -393,7 +393,7 @@
   .filD button { min-height: 38px; padding: 0 2px; border-radius: 9px; font-size: 13.5px; font-weight: 500; background: transparent; color: var(--txt); width: auto; white-space: nowrap; } .filD button.on { background: var(--card); color: var(--blue); font-weight: 700; }
   #pcFil .filD { margin: 0 0 8px; } #pcFil .filD button { min-height: 32px; font-size: 12px; letter-spacing: -.02em; }
   .filR { width: 100%; min-height: 42px; margin-top: 8px; background: transparent; color: var(--mute); font-size: 14px; font-weight: 500; } .filR b { color: var(--blue); margin-left: 4px; }
-  .filU { display: block; width: 100%; min-height: 40px; margin: 0 0 8px; padding: 4px 8px; border-radius: 10px; background: var(--card); border: 2px solid #e5201f; color: var(--txt); font-size: 13.5px; font-weight: 500; } .filU b { color: var(--red, #cf3434); margin-left: 2px; }
+  .filU { display: block; width: 100%; min-height: 40px; margin: 0 0 8px; padding: 4px 8px; border-radius: 10px; background: var(--card); border: 2px solid #cf3a45; color: var(--txt); font-size: 13.5px; font-weight: 500; } .filU b { color: var(--red, #cf3434); margin-left: 2px; }
   #pcFil:empty { display: none; } #pcFil { padding: 8px 8px 0; } #pcFil .filB { margin: 0 0 8px; gap: 4px; } #pcFil .filB button { min-height: 32px; padding: 0 8px; font-size: 13px; } #pcFil .filB i { margin-left: 3px; }
   .ngrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-top: 6px; }
   .ntile { position: relative; min-height: 56px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--line); color: var(--txt);
@@ -940,8 +940,8 @@
   .pcA small em { font-style: normal; color: var(--ut); font-weight: 700; } .pcA .bad { color: var(--warn); }
   .pcN { width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: var(--on-blue); font: 700 14px/26px var(--sans); text-align: center; }
   /* --u : cadres et points, couleurs vives ; --ut : la même en texte, plus foncée pour rester lisible */
-  .u-r { --u: #e5201f; --ut: #cf3434; } .u-o { --u: #f5a800; --ut: #a35c05; } .u-g { --u: #1fa04e; --ut: #3f7d50; } .u-b { --u: #1c6fe3; --ut: #3f70b3; } .u-x { --u: #9aa093; --ut: #6d7367; }
-  :root[data-theme="dark"] :is(.u-r) { --u: #ff4d4d; --ut: #ef6b6b; } :root[data-theme="dark"] :is(.u-o) { --u: #ffb826; --ut: #e09a3e; } :root[data-theme="dark"] :is(.u-g) { --u: #35c26a; --ut: #74b886; } :root[data-theme="dark"] :is(.u-b) { --u: #4f97ff; --ut: #7ea9e6; } :root[data-theme="dark"] :is(.u-x) { --ut: #9aa093; }
+  .u-r { --u: #cf3a45; --ut: #cf3434; } .u-o { --u: #d5820f; --ut: #a35c05; } .u-g { --u: #28a745; --ut: #3f7d50; } .u-b { --u: #337ab7; --ut: #3f70b3; } .u-x { --u: #9aa093; --ut: #6d7367; }
+  :root[data-theme="dark"] :is(.u-r) { --u: #dc4f5a; --ut: #ef6b6b; } :root[data-theme="dark"] :is(.u-o) { --u: #d98e27; --ut: #e09a3e; } :root[data-theme="dark"] :is(.u-g) { --u: #2fae4e; --ut: #74b886; } :root[data-theme="dark"] :is(.u-b) { --u: #4a8cc4; --ut: #7ea9e6; } :root[data-theme="dark"] :is(.u-x) { --ut: #9aa093; }
   .pcMid { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   #pcMap { flex: 1; min-height: 0; background: var(--soft); }
   .pcNo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--mute); gap: 6px; } .pcNo b { color: var(--txt); font-size: 19px; }
@@ -954,7 +954,7 @@
   @container (max-width: 720px) { .pcLeg button { padding: 0 4px !important; gap: 5px !important; font-size: 12.5px !important; } .pcLeg i { width: 18px !important; height: 18px !important; } .pcTools { gap: 4px !important; } .pcTools button { padding: 0 9px !important; font-size: 13px !important; } .pcTools .pcZ { padding: 0 !important; width: 32px !important; } }
   @container (max-width: 420px) { .pcLeg { gap: 0; } .pcLeg button { gap: 4px !important; padding: 0 3px !important; } .pcLeg .fin { display: none; } }
   .pcLeg button { display: flex; align-items: center; gap: 6px; width: auto; min-height: 34px; padding: 0 7px 0 6px; border-radius: 9px; background: none; color: var(--mute); font-size: 13px; font-weight: 500; white-space: nowrap; } .pcLeg button:hover, .pcLeg button.on { background: var(--soft); color: var(--txt); } .pcLeg b { font-weight: 700; color: var(--txt); }
-  .pcLeg i { width: 20px; height: 20px; box-sizing: border-box; border-radius: 6px; border: 3px solid var(--u); display: grid; place-items: center; color: transparent; flex: none; } .pcLeg .on i { background: var(--u) !important; color: #fff; } .pcLeg .u-o.on i { color: #1b1f1a; }
+  .pcLeg i { width: 20px; height: 20px; box-sizing: border-box; border-radius: 6px; border: 3px solid var(--u); display: grid; place-items: center; color: transparent; flex: none; } .pcLeg .on i { background: var(--u) !important; color: #fff; }
   /* le bandeau du trajet monte d'en dessous et redescend, en un seul mouvement ; la carte suit sans secousse */
   .pcBand { height: 0; overflow: hidden; pointer-events: none; transition: height .48s cubic-bezier(.22, .8, .24, 1); } .pcBand.open { pointer-events: auto; }
   .pcBand > .pcRoute { min-height: 160px; box-sizing: border-box; transform: translateY(26px); opacity: 0; transition: transform .48s cubic-bezier(.22, .8, .24, 1), opacity .34s ease; } .pcBand.open > .pcRoute { transform: none; opacity: 1; }
@@ -980,15 +980,15 @@
   .pcRtL { position: absolute; left: 0; top: 0; pointer-events: none; } .pcRtL svg { position: absolute; overflow: visible; } .pcRtL path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .pcRtL .a { stroke: #fff; stroke-width: 11.5; } .pcRtL .b { stroke: #2b302a; stroke-width: 8; } .pcRtL .c { stroke: #fff; stroke-width: 1.9; transition: opacity .2s; } .pcRtL.mv .c { opacity: 0; transition: none; }
   .pcOv { position: absolute; left: 0; top: 0; width: 0; height: 0; } .pcOv svg { position: absolute; overflow: visible; left: 0; top: 0; pointer-events: none; }
-  .pcPin { position: absolute; left: 0; top: 0; width: 50px; height: 38px; box-sizing: border-box; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--u); color: #fff; font: 700 16px/1 var(--sans); border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.3); cursor: pointer; padding: 0; } .pcPin.u-o { color: #1b1f1a; }
+  .pcPin { position: absolute; left: 0; top: 0; width: 50px; height: 38px; box-sizing: border-box; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--u); color: #fff; font: 700 16px/1 var(--sans); border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.3); cursor: pointer; padding: 0; }
   .pcOv line { stroke: var(--u); } .pcG { transform-origin: 0 0; } .pcG path, .pcG circle { pointer-events: all; cursor: pointer; } .pcG .h { fill: none; stroke: #fff; stroke-width: 6; stroke-opacity: .85; } .pcG .e { fill: #fff; stroke: #1b1f1a; stroke-width: 2.6; } .pcG circle { fill: #fff; stroke: #1b1f1a; stroke-width: 2.6; }
-  .pcG.on { z-index: 2; } .pcG.on .e { fill: var(--u); stroke: var(--u); } .pcG text { fill: #fff; font: 700 16px/1 var(--sans); } .pcG.u-o text { fill: #1b1f1a; } .pcG.dim { opacity: .55; } .pcG.hov { transform: scale(1.14); z-index: 4; }
+  .pcG.on { z-index: 2; } .pcG.on .e { fill: var(--u); stroke: var(--u); } .pcG text { fill: #fff; font: 700 16px/1 var(--sans); } .pcG.dim { opacity: .55; } .pcG.hov { transform: scale(1.14); z-index: 4; }
   .pcPin small { font-size: 12px; font-weight: 700; margin-top: 2px; color: inherit; } .pcPin.on { z-index: 3; } .pcPin.hov { transform: scale(1.14); z-index: 4; }
   .pcPin.dim { opacity: .55; }
   :root.pcM .pcPin { width: 42px; height: 32px; font-size: 14px; } :root.pcM .pcPin small { font-size: 10.5px; margin-top: 1px; }   /* petite carte : étiquettes plus petites, sinon elles se couvrent */
   /* heure prévue atteinte ou dépassée, toujours pas partie : sur la carte seulement, le cadre rouge s'éclaircit doucement */
   /* PC du shop : Windows 7, bloqué sur Chrome 109. Rien de plus récent dans l'app (color-mix, toSorted, light-dark…) */
-  @keyframes pcLate { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 32, 31, .5); } 50% { box-shadow: 0 0 0 5px rgba(229, 32, 31, .35); } }
+  @keyframes pcLate { 0%, 100% { box-shadow: 0 0 0 0 rgba(207, 58, 69, .5); } 50% { box-shadow: 0 0 0 5px rgba(207, 58, 69, .35); } }
   .pcPin.late:not(.on) { animation: pcLate 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .pcPin.late:not(.on) { animation: none; } }
   /* version douce (PC du shop) : aucun mouvement, moins d'ombres à dessiner */
