@@ -964,6 +964,7 @@
   .pcPrT { display: flex; align-items: center; gap: 8px; } .pcPrT span { font-size: 14.5px; font-weight: 700; } .pcPrT small { flex: 1; min-width: 0; text-align: right; color: var(--mute); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pcPrT button { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--mute); margin-right: -4px; }
   .pcPrN { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 7px 0 6px; } .pcPrN b { background: var(--c); color: #fff; border-radius: 6px; padding: 5px 9px; font-size: 18px; line-height: 1; } .pcPrN .u-o { color: #1b1f1a; } .pcPrN i { font-style: normal; color: var(--mute); } .pcPrN small { margin-left: auto; color: var(--mute); font-size: 12.5px; }
   .pcPrE { margin-top: 4px; color: var(--mute); font-size: 12.5px; } .pcPrE b { color: var(--txt); } .pcPrS .ko { color: #c41616; white-space: nowrap; } :root[data-theme="dark"] .pcPrS .ko { color: #ff6b6b; }
+  .pcPrTel { white-space: nowrap; font-size: 14px; user-select: text; -webkit-user-select: text; } .pcPrA { display: flex; gap: 6px; margin: 5px 0 2px; } .pcPrA button { flex: none; width: auto; min-height: 30px; padding: 0 10px; font-size: 12.5px; font-weight: 700; border-radius: 8px; background: var(--soft); color: var(--blue); }
   .pcPrB { display: flex; gap: 6px; margin-top: 9px; } .pcPrB button { flex: 1; min-height: 40px; padding: 0 8px; font-size: 14px; font-weight: 700; border-radius: 10px; background: var(--soft); color: var(--txt); } .pcPrB .go { flex: 2; background: var(--blue); color: var(--on-blue); } .pcPrB .on { box-shadow: inset 0 0 0 2px var(--blue); }
   .pcAdd { flex: none; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--blue); font-size: 14.5px; font-weight: 600; min-height: 48px; } .pcAdd:hover { background: var(--soft); }
   .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 9px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
@@ -5246,8 +5247,8 @@ function pcRoule() {   // une descente à vitesse constante, puis une autre voit
 }
 // ---- « Prête » et prochain départ proposé (version test seulement) ----
 // La desk coche le V quand une commande est prête. Le calcul (pas une IA) répartit les commandes prêtes entre les livreurs, dans l'ordre où ils sont là,
-// et garde la répartition qui fait le moins de retard cumulé, toutes commandes prêtes confondues (règle n° 1, docs/idees-a-venir.md). À égalité : moins de clients en retard, puis moins de route.
-const PROP = !!window.SD_TEST, PROP_MAX = 3, PROP_N = 6, PROP_LOIN = 60, PROP_BATT = 3;   // commandes par départ ; commandes comparées ; pas proposée plus de 60 min avant l'heure ; minutes au shop entre deux tournées
+// chaque départ se fait autour de la plus urgente (règle de Loïc, 29/12), avec celles qui sont sur sa route ; parmi ces départs, le moins de retard cumulé, toutes commandes prêtes confondues (docs/idees-a-venir.md).
+const PROP = !!window.SD_TEST, PROP_MAX = 3, PROP_N = 6, PROP_LOIN = 60, PROP_BATT = 3, PROP_DET = 6, PROP_TOT = 20;   // commandes par départ ; commandes comparées ; pas proposée plus de 60 min avant l'heure ; minutes au shop entre deux tournées ; détour pour être « sur la route » ; différée livrée « beaucoup trop tôt »
 function propPlan(C, D, T, force) {   // C : [{ due }] en minutes ; D : [{ t }] minutes avant d'être là ; T(i, j) : trajet, 0 = shop, i + 1 = commande ; force : commandes imposées au premier départ
   const n = C.length, memo = new Map(), stop = C.stop || 0, marge = C.marge || 0; let best = null;
   const PERM = { 1: [[0]], 2: [[0, 1], [1, 0]], 3: [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] };
@@ -5256,7 +5257,10 @@ function propPlan(C, D, T, force) {   // C : [{ due }] en minutes ; D : [{ t }] 
     let b = null;
     for (const P of PERM[ids.length]) { let t = dep, de = 0, ret = 0, nb = 0; const arr = [], L = P.map(i => ids[i]);
       for (const i of L) { t += T(de, i + 1); arr.push(t); const r = Math.max(0, t - C[i].due); ret += r; if (r > 0) nb++; t += stop; de = i + 1; }
-      t += T(de, 0) + marge; const c = ret + .3 * nb + .05 * (t - dep); if (!b || c < b.c - 1e-9) b = { c, ret, ids: L, arr, dep, fin: t }; }
+      t += T(de, 0) + marge; const c = ret + .3 * nb + .05 * (t - dep) ; if (!b || c < b.c - 1e-9) b = { c, ret, ids: L, arr, dep, fin: t }; }
+    // autour de la plus urgente : une commande sur sa route (6 min de détour au plus) reste avec elle, même si séparer gagnait jusqu'à 5 min de retard ; une autre ne la rejoint que si ça évite vraiment du retard
+    const n1 = ids.length, u = ids.reduce((a, i) => C[i].due < C[a].due ? i : a), plus = x => b.fin - x.fin <= stop + (C.det || 6) ? 0 : 1;
+    b.hors = n1 < 2 ? 0 : n1 < 3 ? plus(bloc([u], dep)) : Math.min(...ids.filter(i => i !== u).map(i => { const x = bloc([u, i].sort((y, z) => y - z), dep); return x.hors + plus(x); })); b.c += 5 + 8 * b.hors;
     memo.set(k, b); return b; };
   const force1 = force && [...force].sort((a, b) => a - b);
   const rec = (reste, dispo, c, blocs) => {
@@ -5265,7 +5269,8 @@ function propPlan(C, D, T, force) {   // C : [{ due }] en minutes ; D : [{ t }] 
     let d = 0; dispo.forEach((t, i) => { if (t < dispo[d] - 1e-9) d = i; });
     const essais = [], add = ids => essais.push(bloc(ids, dispo[d]));
     if (!blocs.length && force1) add(force1);
-    else for (let i = 0; i < reste.length; i++) { add([reste[i]]); for (let j = i + 1; j < reste.length; j++) { add([reste[i], reste[j]]); for (let k = j + 1; k < reste.length; k++) add([reste[i], reste[j], reste[k]]); } }
+    else { const u = reste.reduce((a, i) => C[i].due < C[a].due ? i : a), L = reste.filter(i => i !== u), tri = l => l.sort((a, b) => a - b);   // toujours autour de la plus urgente
+      add([u]); L.forEach((j, x) => { add(tri([u, j])); for (const k of L.slice(x + 1)) add(tri([u, j, k])); }); }
     essais.sort((a, b) => a.c / a.ids.length - b.c / b.ids.length);
     for (const b of essais) { const t = dispo.slice(); t[d] = b.fin + 3; rec(reste.filter(i => !b.ids.includes(i)), t, c + b.c, [...blocs, { ...b, d }]); } };
   if (n && D.length) rec(C.map((x, i) => i), D.map(x => x.t), 0, []);
@@ -5292,34 +5297,41 @@ function propLivreurs() {   // au shop (celui qui attend depuis le plus longtemp
 }
 const propDue = r => { const d = urgency(r); return d !== null ? d : 45 - (Date.now() - Date.parse(r.created_at)) / 60000; };
 const propEn = m => new Date(Date.now() + m * 60000);
-function propCalc(free) {   // { bloc, qui, reste, ... } ou { vide: raison }
+const PROP_OK = 'v2_prop_ok'; let propOk = new Set(JSON.parse(localStorage.getItem(PROP_OK) || '[]'));   // différées dont le client a dit oui pour être livré plus tôt (cet écran)
+function propCalc(free) {   // { items, d, reste, ... } ou { mal, tard, tots } quand rien n'est à proposer
   const pretes = free.filter(r => r.prete_at); if (!pretes.length) return null;
   const mal = pretes.filter(r => !hasPos(r) || addrIssue(r)), bonnes = pretes.filter(r => !mal.includes(r)).sort((a, b) => propDue(a) - propDue(b));
-  const proches = bonnes.filter(r => propDue(r) <= PROP_LOIN), tard = bonnes.length - proches.length, C = proches.slice(0, PROP_N).map(r => ({ r, due: propDue(r) }));
   const lots = lotsOf(pcPool()).map(l => l.items.filter(r => r.sac != null && hasPos(r)).sort((a, b) => a.sac - b.sac)).filter(l => l.length);
   propCharge([...lots.flat(), ...free.filter(hasPos)]);
-  if (!C.length) return { mal, tard };
-  C.stop = etaStop(); C.marge = etaMarge();
-  const D = propLivreurs().slice(0, 6); if (!D.length) return { mal, tard, personne: true };
-  for (const l of lots) {   // les tournées déjà enregistrées prennent les premiers livreurs
-    const d = D.reduce((a, b) => b.t < a.t ? b : a); let de = pcShop; l.forEach(r => { d.t += propMin(de, r) + C.stop; de = r; }); d.t += propMin(de, pcShop) + C.marge + PROP_BATT; d.la = false; }
+  const stop = etaStop(), marge = etaMarge(), D = propLivreurs().slice(0, 6);
+  if (D.length) for (const l of lots) {   // les tournées déjà enregistrées prennent les premiers livreurs
+    const d = D.reduce((a, b) => b.t < a.t ? b : a); let de = pcShop; l.forEach(r => { d.t += propMin(de, r) + stop; de = r; }); d.t += propMin(de, pcShop) + marge + PROP_BATT; d.la = false; }
   D.sort((a, b) => a.t - b.t);
+  // différée qui arriverait beaucoup trop tôt : jamais proposée sans l'accord du client
+  const tot = r => orderKind(r) === 'differe' && propDue(r) - (D.length ? D[0].t : 0) - propMin(pcShop, r) > PROP_TOT;
+  const tots = bonnes.filter(tot), reste1 = bonnes.filter(r => !tots.includes(r)), proches = reste1.filter(r => propDue(r) <= PROP_LOIN), tard = reste1.length - proches.length, C = proches.slice(0, PROP_N).map(r => ({ r, due: propDue(r) }));
+  if (!C.length) return { mal, tard, tots };
+  if (!D.length) return { mal, tard, tots, personne: true };
+  C.stop = stop; C.marge = marge; C.det = PROP_DET;
   const pts = [pcShop, ...C.map(c => c.r)], T = (i, j) => propMin(pts[i], pts[j]);
   let p = propPlan(C, D, T); const cle = b => b.ids.map(i => C[i].r.id).sort().join();
-  const premier = p.blocs.filter(b => b.dep === p.blocs[0].dep).sort((a, b) => Math.min(...a.ids.map(i => C[i].due)) - Math.min(...b.ids.map(i => C[i].due)))[0];
-  if (propAvant && cle(premier) !== propAvant) {   // à peu près aussi bien qu'avant : on ne change pas d'avis sous les yeux de la desk
-    const ids = propAvant.split(',').map(id => C.findIndex(c => c.r.id === id)); if (ids.every(i => i >= 0)) { const q = propPlan(C, D, T, ids); if (q && q.c - p.c < 1.5) { p = q; premier.ids = null; } } }
-  const b = premier.ids ? premier : p.blocs[0], autres = p.blocs.filter(x => x !== b && x.ids.some(i => !b.ids.includes(i))); propAvant = cle(b);
-  const duree = b.fin - b.dep, reste = [];
-  autres.forEach(x => x.ids.forEach(i => { const o = { r: C[i].r, d: D[x.d === b.d ? 0 : x.d === 0 ? b.d : x.d], meme: x.d === b.d, dep: x.dep };
+  if (propAvant && cle(p.blocs[0]) !== propAvant) {   // à peu près aussi bien qu'avant : on ne change pas d'avis sous les yeux de la desk
+    const ids = propAvant.split(',').map(id => C.findIndex(c => c.r.id === id)); if (ids.includes(0) && ids.every(i => i >= 0)) { const q = propPlan(C, D, T, ids); if (q && q.c - p.c < 1.5) p = q; } }
+  const b = p.blocs[0], duree = b.fin - b.dep, reste = []; propAvant = cle(b);
+  p.blocs.slice(1).forEach(x => x.ids.forEach(i => { const o = { r: C[i].r, d: D[x.d], meme: x.d === b.d, dep: x.dep };
     if (b.ids.length >= PROP_MAX) o.max = true; else { const q = propPlan(C, D, T, [...b.ids, i]); if (q) { o.plus = q.ret - p.ret; o.detour = q.blocs[0].fin - q.blocs[0].dep - duree; } }
     reste.push(o); }));
-  // une commande pas encore prête, dans le même coin et sans mettre personne en retard
-  let bientot = null; if (b.ids.length < PROP_MAX) free.filter(r => !r.prete_at && hasPos(r) && !addrIssue(r) && propDue(r) <= 45).forEach(r => {
-    const C2 = [...b.ids.map(i => C[i]), { r, due: propDue(r) }]; C2.stop = C.stop; C2.marge = C.marge; const p2 = [pcShop, ...C2.map(c => c.r)], q = propPlan(C2, [{ t: b.dep }], (i, j) => propMin(p2[i], p2[j]), C2.map((c, i) => i)), det = q.blocs[0].fin - q.blocs[0].dep - duree;
-    if (det <= 7 + C.stop && q.ret - b.ret < 1 && (!bientot || det < bientot.det)) bientot = { r, det }; });
-  const items = b.ids.map(i => C[i].r), retards = b.ids.map((i, k) => ({ r: C[i].r, m: Math.round(b.arr[k] - C[i].due) })).filter(x => x.m > 0);
-  return { items, d: D[0], dep: b.dep, fin: b.fin, retards, avant: Math.min(...b.ids.map((i, k) => C[i].due - b.arr[k])), reste, bientot, mal, tard, plus: proches.length - C.length };
+  // ce départ avec une commande de plus : null si elle n'est pas sur la route ou si elle met quelqu'un en retard
+  let v = { items: b.ids.map(i => C[i].r), arr: b.arr, fin: b.fin, ret: b.ret };
+  const avec = r => { if (v.items.length >= PROP_MAX) return null; const L = [...v.items, r], C2 = L.map(x => ({ r: x, due: propDue(x) })), P2 = [pcShop, ...L]; C2.stop = stop; C2.marge = marge;
+    const q = propPlan(C2, [{ t: b.dep }], (i, j) => propMin(P2[i], P2[j]), C2.map((c, i) => i)).blocs[0], det = q.fin - v.fin;
+    return det <= PROP_DET + stop && q.ret - v.ret < 1 ? { r, det, tot: Math.round(propDue(r) - q.arr[q.ids.indexOf(L.length - 1)]), v: { items: q.ids.map(i => L[i]), arr: q.arr, fin: q.fin, ret: q.ret } } : null; };
+  const ok = tots.filter(r => propOk.has(r.id)), accord = []; ok.forEach(r => { const x = avec(r); if (x) { v = x.v; accord.push(r); } });
+  const mieux = L => L.map(avec).filter(Boolean).sort((a, b) => a.det - b.det)[0] || null, libres = free.filter(r => !r.prete_at && hasPos(r) && !addrIssue(r));
+  const bientot = mieux(libres.filter(r => propDue(r) <= 45 && !tot(r)));   // pas encore prête, mais sur la route
+  const appel = mieux(tots.filter(r => !ok.includes(r))) || mieux(libres.filter(r => tot(r) && propDue(r) <= 90));   // différée sur la route : appeler le client
+  const dues = v.items.map((r, k) => propDue(r) - v.arr[k]), retards = v.items.map((r, k) => ({ r, m: Math.round(-dues[k]) })).filter(x => x.m > 0);
+  return { items: v.items, d: D[0], dep: b.dep, fin: v.fin, retards, avant: Math.min(...dues), reste, bientot, appel, accord, mal, tard, tots, plus: proches.length - C.length };
 }
 const propEdit = {};   // V touché pendant qu'une lecture était en route : la réponse, plus vieille, ne l'efface pas
 const propGarde = t0 => { for (const id in propEdit) { const e = propEdit[id], r = rows.find(x => x.id === id); if (e.fin > t0) { if (r) r.prete_at = e.v; } else delete propEdit[id]; } };
@@ -5330,7 +5342,7 @@ function propHtml(free) {
   const v = propMemo.v, N = r => esc(numOf(r)), h = m => hhmm(propEn(m));
   if (!v) { propAvant = ''; return '<div class="pcPr vide">Coche le V d\'une commande quand elle est prête : le prochain départ s\'affiche ici.</div>'; }
   const notes = v.mal.length ? [`${v.mal.map(r => 'La ' + N(r)).join(', ')} : adresse à vérifier, pas proposée.`] : [];
-  if (!v.items) return `<div class="pcPr vide">${v.personne ? 'Aucun livreur au shop, et aucune heure de retour connue.' : v.tard ? plural(v.tard, 'commande') + ' prête' + (v.tard > 1 ? 's' : '') + ', prévue' + (v.tard > 1 ? 's' : '') + ' dans plus d\'une heure : rien ne presse.' : ''} ${notes.join(' ')}</div>`;
+  if (!v.items) return `<div class="pcPr vide">${v.personne ? 'Aucun livreur au shop, et aucune heure de retour connue.' : v.tots.length ? v.tots.map(N).join(', ') + (v.tots.length > 1 ? ' : différées, elles arriveraient' : ' : différée, elle arriverait') + ' beaucoup trop tôt. Rien ne presse.' : v.tard ? plural(v.tard, 'commande') + ' prête' + (v.tard > 1 ? 's' : '') + ', prévue' + (v.tard > 1 ? 's' : '') + ' dans plus d\'une heure : rien ne presse.' : ''} ${notes.join(' ')}</div>`;
   const ids = v.items.map(r => r.id).join(), cle = ids; if (propVu !== cle) { propVu = cle; propVuAt = Date.now(); }
   if (propNon === cle) return '<div class="pcPr vide">Proposition ignorée. <button data-a="propRevoir">Revoir</button></div>';
   const choisi = group.ids.join() === ids;
@@ -5339,7 +5351,10 @@ function propHtml(free) {
   const statut = retards.length ? 'En retard : ' + retards.map(x => `<b class="ko">${N(x.r)} de ${x.m} min</b>`).join(', ') : avant < 3 ? '<b>Tout juste à l\'heure</b>' : avant > 25 ? 'À l\'heure, sans urgence' : `À l'heure si ça part avant <b>${h(v.dep + avant)}</b>`;
   const ens = v.reste.slice(0, 2).map(o => `<b>${N(o.r)}</b> ${o.meme ? 'ensuite, au retour du livreur vers ' + h(o.dep) : o.d.la && o.dep < 1 ? 'avec un autre livreur du shop' : 'ensuite, avec le livreur suivant vers ' + h(o.dep)} : ${o.max ? PROP_MAX + ' commandes maximum par départ.' : o.plus >= 1 ? `l'ajouter ici ferait ${Math.round(o.plus)} min de retard en plus.` : `l'ajouter ici rallongerait de ${Math.max(1, Math.round(o.detour))} min.`}`);
   if (v.reste.length > 2 || v.plus) ens.push(plural(v.reste.length - 2 + v.plus, 'autre') + ' ensuite.');
-  if (v.bientot) ens.unshift(`<b>${N(v.bientot.r)}</b> est dans le même coin, mais pas encore prête.`);
+  if (v.bientot) ens.unshift(`<b>${N(v.bientot.r)}</b> est sur la route, mais pas encore prête.`);
+  const telC = v.appel ? cleanPhone(v.appel.r.telephone) : '';
+  if (v.appel) ens.unshift(`<b>${N(v.appel.r)}</b>, différée, est sur la route mais arriverait <b>${v.appel.tot} min trop tôt</b>${v.appel.r.prete_at ? '' : ' et n\'est pas encore prête'}. Appeler le client pour la livrer plus tôt ? ${telC ? `<b class="pcPrTel">${esc(telC)}</b>${telCode(v.appel.r) ? ' (code ' + esc(telCode(v.appel.r)) + ')' : ''}` : 'Numéro sur le ticket.'}${v.appel.r.prete_at ? `<span class="pcPrA"><button data-a="propOk" data-id="${v.appel.r.id}">Client d'accord</button></span>` : ''}`);
+  v.accord.forEach(r => ens.unshift(`<b>${N(r)}</b>, différée : client d'accord pour plus tôt.<span class="pcPrA"><button data-a="propOk" data-id="${r.id}">Annuler</button></span>`));
   return `<div class="pcPr" data-key="prop"><div class="pcPrT"><span>Prochain départ</span><small>${v.d.la ? '' : 'prochain livreur vers ' + h(v.d.t)}</small><button data-a="propNon" data-v="${esc(cle)}" aria-label="Ignorer cette proposition"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="pcPrN">${v.items.map(r => `<b class="u-${pcUrg(r)}">${N(r)}</b>`).join('<i>→</i>')}<small>retour ${h(fin)}</small></div>
     <div class="pcPrS">${statut}</div>${ens.concat(notes).map(t => `<div class="pcPrE">${t}</div>`).join('')}
@@ -5884,6 +5899,7 @@ document.addEventListener('click', async e => {
       case 'pcPrete': if (longPressed) { longPressed = false; break; } if (it) { const avant = it.prete_at || null, f = { prete_at: avant ? null : new Date().toISOString() }; it.prete_at = f.prete_at; const ed = propEdit[id] = { v: f.prete_at, fin: Infinity }; pcRender();   // le V répond tout de suite
         try { if (!await patchSi(id, 'statut=eq.a_attribuer', f)) { delete propEdit[id]; refresh().catch(() => {}); } ed.fin = Date.now(); } catch (x) { delete propEdit[id]; const r = rows.find(y => y.id === id); if (r) r.prete_at = avant; pcRender(); throw x; } pcRender(); } break;
       case 'propNon': propNon = b.dataset.v; pcRender(); break;
+      case 'propOk': propOk.has(id) ? propOk.delete(id) : propOk.add(id); localStorage.setItem(PROP_OK, JSON.stringify([...propOk].slice(-40))); propVer++; pcRender(); break;
       case 'propRevoir': propNon = ''; pcRender(); break;
       case 'propVoir': group.ids = b.dataset.ids.split(',').filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer' && r.lot == null)); saveGroup(); render(); break;
       case 'propGo': { if (Date.now() - propVuAt < 700) break;   // la proposition vient de changer sous le doigt
