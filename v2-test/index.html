@@ -952,21 +952,26 @@
   .tpc .tdots { flex-wrap: wrap; } .tpc .tcChev { flex: none; width: 18px; display: grid; } .tpc .tcChev.open { transform: rotate(180deg); } .tpc .tel { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; margin: -8px 0; border-radius: 50%; cursor: pointer; } .tpc .tel:hover { background: var(--soft); }
   .tpcD { padding: 2px 0 14px; } .tpcD .tcProg .progDesk { padding-right: 12px; }
   body.pc .tabbar { display: none; } .lotTop small em { font-style: normal; font-weight: 700; color: var(--ut); }
-  .pcRow { width: 100%; display: grid; grid-template-columns: 66px minmax(0, 1fr) auto; gap: 10px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: transparent; padding: 10px 12px 16px 10px; position: relative; }
-  .pcRow:hover, .pcRow.hov { background: var(--soft); } .pcRow.on { background: var(--blue-l); }
+  .pcRow { width: 100%; display: grid; grid-template-columns: 66px minmax(0, 1fr) auto; gap: 8px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: var(--rg); padding: 0 12px 0 0; margin-bottom: 8px; min-height: 54px; position: relative; }
+  /* fond des lignes : le dégradé gris de GeoLoc ; vert clair quand la commande est choisie */
+  .pcList { --rg: linear-gradient(#aaa, #c1c1c1 2px, #dadada 12px, #ececec 27px, #fff); --rh: linear-gradient(#aaa, #b4bdaa 2px, #cbd6bf 12px, #dbe6d0 27px, #eaf2e2); --ro: linear-gradient(#8fae77, #abc894 2px, #bdd7a8 12px, #cde2bb 27px, #dcebce); }
+  :root[data-theme="dark"] .pcList { --rg: linear-gradient(#414943, #2e352f 2px, #1d221e); --rh: linear-gradient(#4b554d, #39423b 2px, #29302a); --ro: linear-gradient(#6d8763, #48603f 2px, #30422b); }
+  .pcRow:hover, .pcRow.hov { background: var(--rh); } .pcRow.on { background: var(--ro); }
   .pcRow:focus-visible, .pcPin:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
   /* liste façon GeoLoc : même genre de police, case pleine (comme les étiquettes de la carte), barre du temps restant sous chaque commande */
   .pcList { --sans: Arial, Helvetica, sans-serif; --mono: Arial, Helvetica, sans-serif; font-family: var(--sans); } .pcList button { font-family: var(--sans); }
-  .pcT { border-radius: 4px; color: #fff; text-align: center; padding: 5px 0; line-height: 1.12; background: var(--u); font-variant-numeric: tabular-nums; } .u-x > .pcT { color: #1b1f1a; }
-  .pcT b { display: block; font-size: 20px; } .pcT span { font-size: 14px; font-weight: 700; }
-  .pcTps { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(125, 130, 120, .24); } .pcTps i { display: block; height: 100%; background: var(--u); }
+  .pcT { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff; font-variant-numeric: tabular-nums; line-height: 1;
+    background: linear-gradient(rgba(255,255,255,.45), rgba(255,255,255,.14) 25%, rgba(0,0,0,.06) 50%, rgba(0,0,0,.26)), var(--u); }
+  .pcT span { font-size: 17px; font-weight: 700; } .u-x .pcT span { color: #1b1f1a; } .pcT b { text-align: center; min-width: 32px; box-sizing: border-box; padding: 3px 8px; border-radius: 99px; background: #fff; color: #1b1f1a; font-size: 15px; font-weight: 700; }
+  .pcTps { position: absolute; left: 0; right: 0; bottom: -5px; height: 4px; box-sizing: content-box; background: #efefef; border-bottom: 1px solid #ddd; z-index: 1; pointer-events: none; } :root[data-theme="dark"] .pcTps { background: #2a302b; border-color: #2a302b; }
+  .pcTps i { display: block; height: 100%; background: var(--u); } .pcTps em { position: absolute; top: -5px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 5px solid var(--u); background: #fff; }
+  .pcList .pcA { padding: 5px 0; font-size: 14px; } .pcList .pcA small { font-size: 12.5px; color: #4b5147; } .pcList .pcA .bad { color: var(--warn); } :root[data-theme="dark"] .pcList .pcA small:not(.bad) { color: var(--mute); }
   .pcA { min-width: 0; font-size: 15px; line-height: 1.25; } .pcA span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pcA small { color: var(--mute); font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pcA small em { font-style: normal; color: var(--ut); font-weight: 700; } .pcA .bad { color: var(--warn); }
   .pcN { width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: var(--on-blue); font: 700 14px/26px var(--sans); text-align: center; }
   /* --u : cadres et points, couleurs vives ; --ut : la même en texte, plus foncée pour rester lisible */
   .u-r { --u: #cf3a45; --ut: #cf3434; } .u-o { --u: #d5820f; --ut: #a35c05; } .u-g { --u: #28a745; --ut: #3f7d50; } .u-b { --u: #337ab7; --ut: #3f70b3; } .u-x { --u: #9aa093; --ut: #6d7367; }
   :root[data-theme="dark"] :is(.u-r) { --u: #dc4f5a; --ut: #ef6b6b; } :root[data-theme="dark"] :is(.u-o) { --u: #d98e27; --ut: #e09a3e; } :root[data-theme="dark"] :is(.u-g) { --u: #2fae4e; --ut: #74b886; } :root[data-theme="dark"] :is(.u-b) { --u: #4a8cc4; --ut: #7ea9e6; } :root[data-theme="dark"] :is(.u-x) { --ut: #9aa093; }
-  :root[data-theme="dark"] :is(.u-g, .u-b) > .pcT { color: #121512; }
   .pcMid { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   #pcMap { flex: 1; min-height: 0; background: var(--soft); }
   .pcNo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--mute); gap: 6px; } .pcNo b { color: var(--txt); font-size: 19px; }
@@ -5026,7 +5031,7 @@ async function kaTicket(id) {   // fiche d'un plein : photo, et retrait (admin s
 // À gauche les commandes en attente (comme GeoLoc), au milieu la carte avec les bouchons, à droite l'app du téléphone.
 // Même sélection partout : toucher une commande (liste, carte ou N°) la met dans la tournée, dans l'ordre 1, 2, 3.
 // Trajet : tout de suite avec OpenStreetMap (gratuit), puis Google avec trafic quand la sélection ne bouge plus.
-const PC_BARRE = 60;   // minutes : barre du temps restant pleine
+const PC_BARRE = 30;   // minutes : barre du temps restant pleine. Déduit d'une capture de GeoLoc (29 min avant l'heure prévue : barre à 97 %)
 const PC_KEY = 'v2_pc', PC_G_KEY = 'v2_pc_google', PC_MIN = 900;   // à partir de cette largeur : trois colonnes ; en dessous : la carte au-dessus de la liste
 const PC_G_JOUR = 40;        // calculs Google avec trafic par jour pour cet écran (le reste du quota gratuit sert aux heures de retour)
 const pcWide = matchMedia('(min-width: ' + PC_MIN + 'px)');
@@ -5217,11 +5222,11 @@ function pcRender() {
   const row = r => {
     const d = urgency(r), k = sel.findIndex(x => x.id === r.id);
     return `<button class="pcRow u-${pcUrg(r)} ${k >= 0 ? 'on' : ''}" data-a="pcPick" data-id="${r.id}" aria-pressed="${k >= 0}">
-      <span class="pcT"><b>${esc(numOf(r))}</b><span>${esc(r.heure_prevue || '--:--')}</span></span>
+      <span class="pcT"><span>${esc(r.heure_prevue || '--:--')}</span><b>${esc(numOf(r))}</b></span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
       <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span>
-      <span class="pcTps" aria-hidden="true"><i style="width:${barre(d)}%"></i></span></button>`; };
+      <span class="pcTps" aria-hidden="true">${d === null ? '' : `<i style="width:${barre(d)}%"></i><em style="left:calc((100% - 14px) * ${barre(d) / 100})"></em>`}</span></button>`; };
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
   const rou = free.filter(r => pcUrg(r) === 'r' && !filVoit(r)).length;   // une urgence cachée par la couleur se voit toujours
   put('pcFil', filBar(free) + (rou ? `<button class="filU" data-a="fil" data-v="">${plural(rou, 'commande')} à moins de 10 min cachée${rou > 1 ? 's' : ''} · <b>Tout voir</b></button>` : ''));
