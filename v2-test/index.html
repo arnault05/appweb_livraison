@@ -2816,9 +2816,10 @@ const filDur = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? 
 const FIL = { h1: ['', r => urgency(r) <= filMin()], midi: ['Midi', r => todayMins(r.heure_prevue) < RESET_MIDI * 60], soir: ['Soir', r => todayMins(r.heure_prevue) >= RESET_MIDI * 60] };
 // Écran PC : Midi / Soir et les couleurs sont au-dessus de la carte ; le filtre « dans moins de » n'existe que sur téléphone
 function filNow() { try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 'null'); return f && FIL[f.v] && f.s === shiftStart() && !(f.v === 'h1' && pcOn()) ? f.v : ''; } catch (e) { return ''; } }
-// Couleurs au-dessus de la carte (grand écran) : on en coche une ou plusieurs ; rien de coché = tout. Le rouge montre aussi les noires (en retard), pas l'inverse. Pas retenu : une page rouverte ou un nouveau service montre tout.
+// Couleurs au-dessus de la carte (grand écran) : rien de coché = tout. Une couleur prend toujours toutes les plus urgentes (jaune = jaune + rouge + noir), jamais l'inverse.
+// « Différée » (b) est à part : seul un clic dessus l'ajoute ou l'enlève. pcCols.v = [la couleur la moins urgente choisie, 'b'], l'un, l'autre, les deux ou rien. Pas retenu : une page rouverte ou un nouveau service montre tout.
 let pcCols = { v: [], s: null };
-const colNow = () => pcOn() && pcCols.s === shiftStart() ? pcCols.v.includes('r') ? ['n', ...pcCols.v] : pcCols.v : [];
+const colNow = () => pcOn() && pcCols.s === shiftStart() ? pcCols.v.flatMap(v => v === 'b' ? ['b'] : [...'nrog'.slice(0, 'nrog'.indexOf(v) + 1)]) : [];
 const colVoit = r => { const c = colNow(), u = pcUrg(r); return !c.length || c.includes(u) || !'nrogb'.includes(u) || group.ids.includes(r.id); };
 const pcMontre = r => r.lot == null ? filVoit(r) : colVoit(r) || pcSel().some(x => x.id === r.id);   // sur la carte : les tournées enregistrées suivent aussi la couleur
 const filHeure = (r, f = filNow()) => !f || group.ids.includes(r.id) || urgency(r) === null || urgency(r) <= FIL_URG || FIL[f][1](r);
@@ -6178,9 +6179,9 @@ document.addEventListener('click', async e => {
       case 'filM': localStorage.setItem(FIL_M, b.dataset.v); render(); if (pcVue() && pcMap && !group.ids.length) pcFit(); break;
       case 'fil': if (b.dataset.v && pcOn() && filNow() === b.dataset.v) localStorage.removeItem(FIL_KEY);   // recliquer l'enlève
         else if (b.dataset.v) localStorage.setItem(FIL_KEY, JSON.stringify({ v: b.dataset.v, s: shiftStart() })); else { localStorage.removeItem(FIL_KEY); pcCols.v = []; } render(); if (pcVue() && pcMap && !group.ids.length) pcFit(); break;
-      case 'pcCol': { const v = b.dataset.v, c = pcCols.s === shiftStart() ? pcCols.v : [], sans = c.filter(x => x !== v), rg = c.includes('r');
-        // rouge coché = noires comprises ; cliquer sur le noir quand le rouge est coché : seulement les noires
-        pcCols = { v: v === 'r' ? (rg ? sans : [...c.filter(x => x !== 'n'), 'r']) : v === 'n' && rg ? [...c.filter(x => x !== 'r'), 'n'] : c.includes(v) ? sans : [...c, v], s: shiftStart() }; render(); if (pcMap && !group.ids.length) pcFit(); break; }
+      case 'pcCol': { const v = b.dataset.v, c = pcCols.s === shiftStart() ? pcCols.v : [], niv = c.find(x => x !== 'b'), dif = c.includes('b');
+        const n = v === 'b' ? niv : v === niv ? null : v, d = v === 'b' ? !dif : dif;   // recliquer sur la couleur choisie l'enlève ; une autre la remplace
+        pcCols = { v: [...(n ? [n] : []), ...(d ? ['b'] : [])], s: shiftStart() }; render(); if (pcMap && !group.ids.length) pcFit(); break; }
       case 'gTarget': group.target = b.dataset.v ? +b.dataset.v : null; saveGroup(); render(); break;
       case 'gMove': {
         const i = +b.dataset.i, j = i + +b.dataset.d;
