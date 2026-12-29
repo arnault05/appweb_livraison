@@ -28,12 +28,12 @@
       watchPosition: function (ok) { setTimeout(function () { ok(pos()); }, 50); return 1; }, clearWatch: function () {} } }); })();
   // Version TEST : pas d'écran « Code d'équipe » (la base de test n'a aucune vraie commande et accepte tout code). Retiré de la vraie app à la publication.
   if (!localStorage.getItem('v2_code')) localStorage.setItem('v2_code', 'test');   // la base de test n'exige pas de code d'équipe
-  // Version TEST, adresse ?couleurs : seulement 10 commandes inventées, 2 par couleur, qui gardent toujours la leur (l'heure prévue suit l'horloge).
+  // Version TEST, adresse ?couleurs : seulement 10 commandes inventées, 2 par couleur (1 et 2 voisines, 4 et 6 à la même adresse), qui gardent toujours la leur (l'heure prévue suit l'horloge).
   // Rien n'est lu ni écrit dans la base pour elles : on peut les cocher et les envoyer, tout revient en rechargeant la page.
   if (/[?&]couleurs\b/.test(location.search)) (function () {
     var vrai = window.fetch, iso = function (m) { return new Date(Date.now() + m * 6e4).toISOString(); };
-    var L = [[-7, '1', 'Place Bosch', 'WAVRE', '1300', 50.7172, 4.6120], [-2, '12', 'Rue de Namur', 'WAVRE', '1300', 50.7125, 4.6145], [4, '30', 'Rue de la Station', 'GENVAL', '1332', 50.7235, 4.5150], [8, '1', 'Grand Place', 'LOUVAIN-LA-NEUVE', '1348', 50.6691, 4.6118],
-      [12, '8', 'Avenue des Mésanges', 'LIMAL', '1300', 50.6925, 4.5760], [18, '26', 'Rue du Labrador', 'LOUVAIN-LA-NEUVE', '1348', 50.6712, 4.6260], [25, '1', 'Place Ernest Dubois', 'GREZ-DOICEAU', '1390', 50.7390, 4.6980], [40, '2', 'Rue Colleau', 'CHAUMONT-GISTOUX', '1325', 50.6780, 4.7200],
+    var L = [[-7, '1', 'Place Bosch', 'WAVRE', '1300', 50.7172, 4.6120], [-2, '5', 'Rue du Pont du Christ', 'WAVRE', '1300', 50.7163, 4.6105], [4, '30', 'Rue de la Station', 'GENVAL', '1332', 50.7235, 4.5150], [8, '1', 'Grand Place', 'LOUVAIN-LA-NEUVE', '1348', 50.6691, 4.6118],
+      [12, '8', 'Avenue des Mésanges', 'LIMAL', '1300', 50.6925, 4.5760], [18, '1', 'Grand Place', 'LOUVAIN-LA-NEUVE', '1348', 50.6691, 4.6118], [25, '1', 'Place Ernest Dubois', 'GREZ-DOICEAU', '1390', 50.7390, 4.6980], [40, '2', 'Rue Colleau', 'CHAUMONT-GISTOUX', '1325', 50.6780, 4.7200],
       [70, '75', 'Avenue de Merode', 'RIXENSART', '1330', 50.7120, 4.5320], [110, '70', 'Brusselsesteenweg', 'OVERIJSE', '3090', 50.7720, 4.5350]];
     var T = L.map(function (x, i) { return { id: '00000000-0000-4000-8000-0000000000' + (10 + i), commande: String(i + 1), nom: 'TEST ' + (i + 1), numero: x[1], rue: x[2], ville: x[3], code_postal: x[4], lat: x[5], lon: x[6], _m: x[0], statut: 'a_attribuer', source: 'geoloc', canal: 'direct', confiance: 'haute', paiement: 'paye', montant: 40, cree_par: 'Test', livreur: null, lot: null, sac: null, tournee: null, updated_at: iso(0) }; });
     var rends = function (l) { l.forEach(function (r) { var h = new Date(Date.now() + r._m * 6e4); r.created_at = iso(-20); r.heure_prevue = String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0'); });
@@ -969,7 +969,7 @@
   .tpc .tdots { flex-wrap: wrap; } .tpc .tcChev { flex: none; width: 18px; display: grid; } .tpc .tcChev.open { transform: rotate(180deg); } .tpc .tel { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; margin: -8px 0; border-radius: 50%; cursor: pointer; } .tpc .tel:hover { background: var(--soft); }
   .tpcD { padding: 2px 0 14px; } .tpcD .tcProg .progDesk { padding-right: 12px; }
   body.pc .tabbar { display: none; } .lotTop small em { font-style: normal; font-weight: 700; color: var(--ut); }
-  .pcRow { width: 100%; display: grid; grid-template-columns: 66px minmax(0, 1fr) auto; gap: 8px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: var(--rg); padding: 0 12px 0 0; margin-bottom: 8px; min-height: 54px; position: relative; }
+  .pcRow { width: 100%; display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 7px; align-items: center; justify-content: stretch; text-align: left; border-radius: 0; background: var(--rg); padding: 0 12px 0 0; margin-bottom: 8px; min-height: 52px; position: relative; }
   /* fond des lignes : le dégradé gris de GeoLoc ; vert clair quand la commande est choisie */
   .pcList { --rg: linear-gradient(#aaa, #c1c1c1 2px, #dadada 12px, #ececec 27px, #fff); --rh: linear-gradient(#999, #aeaeae 2px, #c6c6c6 12px, #d8d8d8 27px, #ebebeb); --ro: linear-gradient(#7d9a86, #93ad9b 2px, #a9c0b0 12px, #bccfc2 27px, #d0dfd5); }
   :root[data-theme="dark"] .pcList { --rg: linear-gradient(#414943, #2e352f 2px, #1d221e); --rh: linear-gradient(#4b554d, #39423b 2px, #29302a); --ro: linear-gradient(#6d8763, #48603f 2px, #30422b); }
@@ -981,11 +981,11 @@
   .pcList { --sans: Arial, Helvetica, sans-serif; --mono: Arial, Helvetica, sans-serif; font-family: var(--sans); } .pcList button { font-family: var(--sans); }
   .pcT { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff; font-variant-numeric: tabular-nums; line-height: 1;
     background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.3) 18%, rgba(255,255,255,.12) 50%, rgba(255,255,255,0)), var(--c); }
-  .pcT span { font-size: 17px; font-weight: 700; } :is(.u-r, .u-o) .pcT { background: linear-gradient(rgba(255,255,255,.34), rgba(255,255,255,.18) 18%, rgba(255,255,255,.06) 50%, rgba(255,255,255,0)), var(--c); }   /* moins de reflet : il rosissait le rouge */
-  :is(.u-o, .u-x) .pcT span { color: #1b1f1a; } .pcT b { text-align: center; min-width: 32px; box-sizing: border-box; padding: 3px 8px; border-radius: 99px; background: #fff; color: #1b1f1a; font-size: 15px; font-weight: 700; }
+  .pcT span { font-size: 15px; font-weight: 700; } :is(.u-r, .u-o) .pcT { background: linear-gradient(rgba(255,255,255,.34), rgba(255,255,255,.18) 18%, rgba(255,255,255,.06) 50%, rgba(255,255,255,0)), var(--c); }   /* moins de reflet : il rosissait le rouge */
+  :is(.u-o, .u-x) .pcT span { color: #1b1f1a; } .pcT b { text-align: center; min-width: 26px; box-sizing: border-box; padding: 3px 7px; border-radius: 99px; background: #fff; color: #1b1f1a; font-size: 13px; font-weight: 700; }
   .pcTps { position: absolute; left: 0; right: 0; bottom: -5px; height: 4px; box-sizing: content-box; background: #efefef; border-bottom: 1px solid #ddd; z-index: 1; pointer-events: none; } :root[data-theme="dark"] .pcTps { background: #2a302b; border-color: #2a302b; }
   .pcTps i { display: block; height: 100%; background: var(--u); } .pcTps em { position: absolute; top: -5px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 5px solid var(--u); background: #fff; }
-  .pcList .pcA { padding: 5px 0; font-size: 14px; } .pcList .pcA small { font-size: 12.5px; color: #4b5147; } .pcList .pcA .bad { color: var(--warn); } :root[data-theme="dark"] .pcList .pcA small:not(.bad) { color: var(--mute); }
+  .pcList .pcA { padding: 4px 0; font-size: 13px; } .pcList .pcA small { font-size: 12px; color: #4b5147; } .pcList .pcA .bad { color: var(--warn); } :root[data-theme="dark"] .pcList .pcA small:not(.bad) { color: var(--mute); }
   .pcA { min-width: 0; font-size: 15px; line-height: 1.25; } .pcA span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pcA small { color: var(--mute); font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pcA small em { font-style: normal; color: var(--ut); font-weight: 700; } .pcA .bad { color: var(--warn); }
   .pcN { width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: var(--on-blue); font: 700 14px/26px var(--sans); text-align: center; }
@@ -1031,12 +1031,12 @@
   .pcRtL { position: absolute; left: 0; top: 0; pointer-events: none; } .pcRtL svg { position: absolute; overflow: visible; } .pcRtL path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .pcRtL .a { stroke: #fff; stroke-width: 11.5; } .pcRtL .b { stroke: #2b302a; stroke-width: 8; } .pcRtL .c { stroke: #fff; stroke-width: 1.9; transition: opacity .2s; } .pcRtL.mv .c { opacity: 0; transition: none; }
   .pcOv { position: absolute; left: 0; top: 0; width: 0; height: 0; } .pcOv svg { position: absolute; overflow: visible; left: 0; top: 0; pointer-events: none; }
-  .pcPin { position: absolute; left: 0; top: 0; width: 50px; height: 38px; box-sizing: border-box; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--c); color: #fff; font: 700 16px/1 var(--sans); border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.3); cursor: pointer; padding: 0; } .pcPin.u-o { color: #1b1f1a; }
-  .pcOv line { stroke: var(--c); } .pcG { transform-origin: 0 0; } .pcG path, .pcG circle { pointer-events: all; cursor: pointer; } .pcG .h { fill: none; stroke: #fff; stroke-width: 6; stroke-opacity: .85; } .pcG .e { fill: #fff; stroke: #1b1f1a; stroke-width: 2.6; } .pcG circle { fill: #fff; stroke: #1b1f1a; stroke-width: 2.6; }
+  .pcPin { position: absolute; left: 0; top: 0; width: 38px; height: 27px; min-height: 0; box-sizing: border-box; border-radius: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--c); color: #fff; font: 700 11.5px/1 Arial, Helvetica, sans-serif; border: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.8); cursor: pointer; padding: 0; } .pcPin.u-o { color: #1b1f1a; }
+  .pcGr { position: absolute; left: 0; top: 0; } .pcGr.on { z-index: 2; } .pcGr:hover, .pcGr:has(.hov) { z-index: 3; }
+  .pcG { transform-origin: 0 0; } .pcG path, .pcG circle { pointer-events: all; cursor: pointer; } .pcG .h { fill: none; stroke: #fff; stroke-width: 5.5; stroke-opacity: .7; } .pcG .e { fill: rgba(255,255,255,.35); stroke: #1b1f1a; stroke-width: 2.6; } .pcG circle { fill: #fff; stroke: #1b1f1a; stroke-width: 2.6; }
   .pcG.on { z-index: 2; } .pcG.on .e { fill: var(--c); stroke: var(--c); } .pcG text { fill: #fff; font: 700 16px/1 var(--sans); } .pcG.u-o text { fill: #1b1f1a; } .pcG.dim { opacity: .55; } .pcG.hov { transform: scale(1.14); z-index: 4; }
-  .pcPin small { font-size: 12px; font-weight: 700; margin-top: 2px; color: inherit; } .pcPin.on { z-index: 3; } .pcPin.hov { transform: scale(1.14); z-index: 4; }
+  .pcPin small { font-size: 10.5px; font-weight: 700; margin-top: 1px; color: inherit; } .pcPin.on { z-index: 1; outline: 2px solid #1b1f1a; outline-offset: 0; } .pcPin.hov { transform: scale(1.14); transform-origin: 0 0; z-index: 2; }
   .pcPin.dim { opacity: .55; }
-  :root.pcM .pcPin { width: 42px; height: 32px; font-size: 14px; } :root.pcM .pcPin small { font-size: 10.5px; margin-top: 1px; }   /* petite carte : étiquettes plus petites, sinon elles se couvrent */
   /* heure prévue atteinte ou dépassée, toujours pas partie : sur la carte seulement, le cadre rouge s'éclaircit doucement */
   /* PC du shop : Windows 7, bloqué sur Chrome 109. Rien de plus récent dans l'app (color-mix, toSorted, light-dark…) */
   @keyframes pcLate { 0%, 100% { box-shadow: 0 0 0 0 rgba(17, 17, 17, .45); } 50% { box-shadow: 0 0 0 5px rgba(17, 17, 17, .28); } }
@@ -1045,7 +1045,7 @@
   /* version douce (PC du shop) : aucun mouvement, moins d'ombres à dessiner */
   :root.doux .pcBand, :root.doux .pcBand > .pcRoute { transition: none; } :root.doux .pcBand > .pcRoute { transform: none; opacity: 1; }
   :root.doux body.pc .pcBand { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; } :root.doux body.pc .pcMid:has(.pcBand.open) :is(.gm-style-cc, div:has(> a[href*="maps.google.com"])) { transform: translateY(-160px); }   /* les mentions de Google remontent au-dessus du bandeau */
-  :root.doux .pcPin { box-shadow: none; } :root.doux .pcPin.hov, :root.doux .pcG.hov { transform: none; } :root.doux .pcPin.late:not(.on), :root.doux #list .enter, :root.doux .lotPick, :root.doux .lotPick * { animation: none; } :root.doux .pcRtL .c { transition: none; }
+  :root.doux .pcPin.hov, :root.doux .pcG.hov { transform: none; } :root.doux .pcPin.late:not(.on), :root.doux #list .enter, :root.doux .lotPick, :root.doux .lotPick * { animation: none; } :root.doux .pcRtL .c { transition: none; }
   .pcOv .pcShop svg { position: static; } .pcShop { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #1b1f1a; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
   .pcOffer { display: flex; align-items: center; gap: 12px; } .pcOffer div { flex: 1; } .pcOffer button { width: auto; min-height: 42px; padding: 0 16px; font-size: 15px; }
   @media (min-width: 700px) and (min-height: 500px) { .meBtn:not(.on), .tshop b:not(.soon) { background: var(--card); } .pcBar { background: var(--bg); } .pcLeg i { background: var(--card); } .pcAdd:not(:hover) { background: var(--blue-l); } }
@@ -5063,7 +5063,7 @@ const pcMini = () => pcVeut() && !pcWide.matches && tab === 'work';     // tél�
 const pcVue = () => pcOn() || pcMini();
 const pcFixe = () => pcDoux() && pcOn(), PC_BANDE = 160;    // version douce : le bandeau passe par-dessus la carte (elle ne change jamais de taille) ; place gardée en bas pour lui
 const PC_EP = 'M0 0C-3.5-8.5-13-15.5-13-26a13 13 0 1 1 26 0C13-15.5 3.5-8.5 0 0z';   // épingle, pointe en 0,0
-const pcPad = () => pcMini() ? [44, 36, 34, 36] : pcFixe() ? [64, 60, 48 + PC_BANDE, 60] : [64, 60, 52, 60];    // marges autour des commandes : haut, droite, bas, gauche
+const pcPad = () => pcMini() ? [44, 48, 48, 24] : pcFixe() ? [56, 60, 76 + PC_BANDE, 60] : [56, 60, 76, 60];    // marges autour des commandes : haut, droite, bas, gauche
 // PC du shop (Windows 7, lent) : version douce. Rien ne s'anime, la carte ne bouge pas quand on clique ; « Recentrer » cadre le trajet choisi, d'un coup.
 const pcDoux = () => !!me && nomKey(me.nom) === 'pc shop' || /Windows NT 6\.1/.test(navigator.userAgent);
 let pcMode = '', pcBig = false;   // pcBig : carte agrandie (petit écran)
@@ -5363,48 +5363,24 @@ function pcMapInit() {
   $('pcMap').addEventListener('wheel', () => { stop(); pcZoomed = false; clearTimeout(pcZT); }, { passive: true, capture: true });
   $('pcMap').addEventListener('pointerdown', stop, { passive: true, capture: true });   // la desk reprend la main tout de suite
   pcLine = { _p: [] };   // le trajet, dessiné par Pins.route()
-  const pcEpWH = () => pcMini() ? [17, 24] : [28, 40];   // taille de l'épingle ; sa pointe est sur l'adresse
-  const pcPinWH = () => pcMini() ? [42, 32] : [50, 38];   // taille d'une étiquette, comme dans le CSS (.pcPin)
-  class Pins extends G.OverlayView {   // toutes les étiquettes ensemble : elles s'écartent quand deux clients sont voisins
+  // mêmes tailles que dans GeoLoc (mesurées sur photo, par rapport à une ligne de la liste de 60 px) ; étiquette : comme dans le CSS (.pcPin)
+  const ew = 24, eh = 34, pw = 38, ph = 27;
+  class Pins extends G.OverlayView {   // toutes les étiquettes ensemble. Comme GeoLoc : la pointe de l'épingle est sur l'adresse exacte, et touche toujours le coin en haut à gauche de la case
     onAdd() { this.el = document.createElement('div'); this.el.className = 'pcOv'; this.getPanes().overlayMouseTarget.appendChild(this.el);
       this.rt = document.createElement('div'); this.rt.className = 'pcRtL'; this.rt.innerHTML = '<svg width="1" height="1"><path class="a"/><path class="b"/><path class="c"/></svg>'; this.getPanes().overlayLayer.appendChild(this.rt); G.OverlayView.preventMapHitsFrom(this.el); }
-    // place de chaque étiquette autour de son adresse, sans se chevaucher ; keep : garder la place d'avant tant qu'elle est libre (rien ne saute)
-    // box : partie visible de la carte ; une étiquette qui serait coupée au bord passe de l'autre côté de son adresse
-    layout(px, keep, box) {
-      const [w, h] = pcPinWH(), [ew, eh] = pcEpWH(), used = [], out = new Map(), hit = (x, y, id) => used.some(u => u[4] !== id && x < u[0] + u[2] + 3 && u[0] < x + w + 3 && y < u[1] + u[3] + 3 && u[1] < y + h + 3);
-      const cut = (q, x, y) => q.x > box[0] && q.x < box[2] && q.y > box[1] && q.y < box[3] && (x < box[0] + 3 || x + w > box[2] - 3 || y < box[1] + 9 || y + h > box[3] - 16);   // en bas : la ligne de mentions de Google
-      const D = [[1, 1], [-w - 1, 1], [ew / 2 + 3, -eh], [-w - ew / 2 - 3, -eh], [-w / 2, -eh - h - 3], [ew / 2 + 1, -eh - h * .7], [-w - ew / 2 - 1, -eh - h * .7]];   // comme GeoLoc : en bas à droite de la pointe ; sinon à gauche, à côté, au-dessus
-      const s = px(pcShop); used.push([s.x - 17, s.y - 17, 34, 34]);
-      const P = (this.pins || []).map(p => ({ id: p.r.id, q: px(p.r) })); P.forEach(({ id, q }) => used.push([q.x - ew / 2, q.y - eh, ew, eh, id]));
-      P.forEach(({ id, q }) => {
-        let b = keep && this.off && this.off.get(id) || null; if (b && (hit(q.x + b[0], q.y + b[1], id) || cut(q, q.x + b[0], q.y + b[1]))) b = null;
-        const libre = (x, y, i = id) => !hit(q.x + x, q.y + y, i) && !cut(q, q.x + x, q.y + y); if (!b) b = D.find(d => libre(d[0], d[1])) || null;
-        for (let r = 6; r < 170 && !b; r += 8) for (let k = 0; k < 20; k++) { const t = k * Math.PI / 10 + .8, x = Math.cos(t) * (r + w / 2) - w / 2, y = Math.sin(t) * (r + h / 2) - h / 2; if (libre(x, y, 0)) { b = [x, y]; break; } }   // serré : la place libre la plus proche
-        b = b || [1, 1]; used.push([q.x + b[0], q.y + b[1], w, h]); out.set(id, b);
-      });
-      return out;
-    }
     draw() {
       const pr = this.getProjection(); if (!pr || !this.el) return;
-      const px = o => pr.fromLatLngToDivPixel(new G.LatLng(+o.lat, +o.lon)), pins = this.pins || [], [ew, eh] = pcEpWH();
+      const px = o => pr.fromLatLngToDivPixel(new G.LatLng(+o.lat, +o.lon)), grp = this.grp || [];
       // le contenu n'est réécrit que s'il change ; pendant un mouvement, on ne fait que déplacer
-      const all = `<svg width="1" height="1">${pins.map(p => `<line class="u-${p.u}" stroke-width="3"/>`).join('')}</svg><div class="pcShop" title="Shop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/></svg></div>`
-        + pins.map(p => `<svg class="pcG u-${p.u} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" data-id="${p.r.id}" width="1" height="1"><g transform="scale(${eh / 40})"><path class="h" d="${PC_EP}"/><path class="e" d="${PC_EP}"/>${p.k >= 0 ? `<text y="-20.6" text-anchor="middle">${p.k + 1}</text>` : '<circle cy="-26" r="5"/>'}</g></svg>`).join('')
-        + pins.map(p => `<button class="pcPin u-${p.u} ${p.late ? 'late' : ''} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small></button>`).join('');
-      if (this._h !== all) { this.el.innerHTML = all; this._h = all; const sv = this.el.firstChild.children, ep = this.el.querySelectorAll('.pcG'); this.ui = [...this.el.querySelectorAll('.pcPin')].map((b, i) => { for (const x of [b, ep[i]]) x.classList.toggle('hov', !!pcHov && b.dataset.id === pcHov); return { b, l: sv[i], g: ep[i] }; }); this.shop = this.el.querySelector('.pcShop'); }
-      const A = pcAnim, m = $('pcMap'), s = px(pcShop), cs = pr.fromLatLngToContainerPixel(new G.LatLng(pcShop.lat, pcShop.lon)), ox = s.x - cs.x, oy = s.y - cs.y, now = A && A.to ? null : this.layout(px, true, [ox, oy, ox + m.clientWidth, oy + m.clientHeight]); if (now) this.off = now;
+      const all = `<div class="pcShop" title="Shop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/></svg></div>`
+        + grp.map(g => { const on = g.filter(p => p.k >= 0).sort((a, b) => a.k - b.k), n = on.map(p => p.k + 1).join('·'), t = on[0] || g[0];   // plusieurs commandes à la même adresse : une seule épingle, les cases l'une sous l'autre
+          return `<div class="pcGr ${on.length ? 'on' : ''}">` + g.map((p, i) => `<button class="pcPin u-${p.u} ${p.late ? 'late' : ''} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" style="top:${i * ph}px" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small></button>`).join('')
+            + `<svg class="pcG u-${t.u} ${on.length ? 'on' : ''} ${g.every(p => p.dim) ? 'dim' : ''}" data-id="${(g.find(p => p.k < 0) || g[0]).r.id}" width="1" height="1"><g transform="scale(${eh / 40})"><path class="h" d="${PC_EP}"/><path class="e" d="${PC_EP}"/>${on.length ? `<text y="-20.6" text-anchor="middle"${n.length > 2 ? ' style="font-size:12px"' : ''}>${n}</text>` : '<circle cy="-26" r="5"/>'}</g></svg></div>`; }).join('');
+      if (this._h !== all) { this.el.innerHTML = all; this._h = all; this.el.querySelectorAll('.pcPin, .pcG').forEach(x => x.classList.toggle('hov', !!pcHov && x.dataset.id === pcHov)); this.ui = [...this.el.querySelectorAll('.pcGr')]; this.shop = this.el.querySelector('.pcShop'); }
+      const s = px(pcShop), wk = pr.getWorldWidth() / 256, w0 = pcW2({ lat: pcShop.lat, lng: pcShop.lon }), box = [[s.x - 17, s.y - 17, 34, 34]];
       this.shop.style.translate = s.x + 'px ' + s.y + 'px';
-      const [pw, ph] = pcPinWH(), wk = pr.getWorldWidth() / 256, w0 = pcW2({ lat: pcShop.lat, lng: pcShop.lon }), box = [[s.x - 17, s.y - 17, 34, 34]];
-      pins.forEach((p, i) => {
-        const q = px(p.r), u = this.ui[i]; let b = now && now.get(p.r.id);
-        if (!b) { const t = A.to.get(p.r.id) || [1, 1], f = A.from.get(p.r.id) || t; b = [f[0] + (t[0] - f[0]) * A.e, f[1] + (t[1] - f[1]) * A.e]; this.off.set(p.r.id, b); }
-        const x = q.x + b[0], y = q.y + b[1]; u.b.style.translate = x + 'px ' + y + 'px';
-        u.g.style.translate = q.x + 'px ' + q.y + 'px';
-        const loin = Math.hypot(Math.max(b[0], -b[0] - pw, 0), Math.max(b[1], -b[1] - ph, 0)) > ew;   // étiquette écartée : un trait la relie à son épingle
-        for (const [k, v] of [['x1', q.x], ['y1', q.y], ['x2', loin ? x + pw / 2 : q.x], ['y2', loin ? y + ph / 2 : q.y]]) u.l.setAttribute(k, v);
-        box.push([x, y, pw, ph], [q.x - ew / 2, q.y - eh, ew, eh + 4]);
-      });
-      this.route({ x: s.x - w0.x * wk, y: s.y - w0.y * wk }, wk, now && box);
+      grp.forEach((g, i) => { const q = px(g[0].r); this.ui[i].style.translate = q.x + 'px ' + q.y + 'px'; box.push([q.x, q.y, pw, ph * g.length], [q.x - ew / 2, q.y - eh, ew, eh + 4]); });
+      this.route({ x: s.x - w0.x * wk, y: s.y - w0.y * wk }, wk, !pcAnim && box);
     }
     // Le trajet : un trait net, avec de petits chevrons à l'intérieur pour le sens. Un chevron seulement là où la route est droite,
     // loin des étiquettes et des autres chevrons (aller et retour par la même rue) ; ils s'effacent pendant un mouvement de la carte.
@@ -5432,15 +5408,22 @@ function pcMapInit() {
     onRemove() { this.el.remove(); this.rt.remove(); this.el = null; }
   }
   // un clic sur une étiquette ne remonte pas jusqu'à la page (Google l'arrête) : on l'écoute ici
-  $('pcMap').addEventListener('click', e => { const b = e.target.closest('.pcPin[data-id], .pcG[data-id]'); if (b) { e.stopPropagation(); pcMapClick = Date.now(); pcPick(b.dataset.id); } }, true);
+  // Les cases sont petites : un clic (ou un doigt) posé juste à côté prend la plus proche, à moins de 9 px
+  let down = [0, 0]; $('pcMap').addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; }, { passive: true, capture: true });
+  const pres = e => { if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || e.target.closest('a, button')) return null; let m = 9, b = null;
+    document.querySelectorAll('#pcMap .pcPin').forEach(x => { const c = x.getBoundingClientRect(), d = Math.hypot(Math.max(c.left - e.clientX, e.clientX - c.right, 0), Math.max(c.top - e.clientY, e.clientY - c.bottom, 0)); if (d < m) { m = d; b = x; } }); return b; };
+  $('pcMap').addEventListener('click', e => { const b = e.target.closest('.pcPin[data-id], .pcG[data-id]') || pres(e); if (b) { e.stopPropagation(); pcMapClick = Date.now(); pcPick(b.dataset.id); } }, true);
   pcOv = new Pins(); pcOv.setMap(pcMap);
   pcState = 'ok'; pcMsg(''); pcFitSig = ''; pcRender();
 }
+const PC_VOISIN = 20;   // mètres : même adresse, ou 1 à 2 maisons d'écart -> une seule épingle
+const pcMetres = (a, b) => Math.hypot((a.lat - b.lat) * 111200, (a.lon - b.lon) * 111320 * Math.cos(a.lat * Math.PI / 180));
 function pcDraw(pool, sel) {
   if (!pcMap || !pcOv) return;
   // seulement les commandes à attribuer : une commande partie en livraison quitte la carte
   pcOv.pins = pool.filter(hasPos).map(r => { const k = sel.findIndex(x => x.id === r.id); return { r, k, u: pcUrg(r), late: urgency(r) !== null && urgency(r) <= 0, dim: r.lot != null && k < 0, t: shortAddress(r) }; })
-    .sort((a, b) => (b.k >= 0) - (a.k >= 0));
+    .sort((a, b) => b.r.lat - a.r.lat);   // du nord au sud : la case du dessous passe devant, comme sur une vraie carte
+  pcOv.grp = []; pcOv.pins.forEach(p => { const g = pcOv.grp.find(g => pcMetres(g[0].r, p.r) < PC_VOISIN); if (g) g.push(p); else pcOv.grp.push([p]); });
   const rt = sel.length ? pcRouteOf(sel) : null, path = rt && rt.path || [], neuf = pcLine._p !== path;
   pcLine._p = path; pcOv.draw(); if (neuf) pcSeeRoute();
   pcZoomRoute(sel);
@@ -5479,7 +5462,7 @@ function pcTout() {   // version douce : la vue actuelle montre déjà toutes le
   const v = pcMap._go && pcMap.getBounds(), L = pcPool().filter(r => hasPos(r) && pcMontre(r)); if (!v || !L.length) return false;
   const P = L.map(r => ({ lat: +r.lat, lng: +r.lon })).concat({ lat: pcShop.lat, lng: pcShop.lon }), e = v.toJSON(), h = e.north - e.south, w = e.east - e.west;
   const la = P.map(p => p.lat), lo = P.map(p => p.lng), max = Math.max(...la), min = Math.min(...la), x0 = Math.min(...lo), x1 = Math.max(...lo);
-  return max < e.north - h * .08 && min > e.south + h * (pcFixe() ? PC_BANDE / pcMapH() + .02 : .04) && x0 > e.west + w * .04 && x1 < e.east - w * .04 && (h < .2 || (max - min) / h > .35 || (x1 - x0) / w > .35); }
+  return max < e.north - h * .08 && min > e.south + h * (pcFixe() ? (PC_BANDE + 50) / pcMapH() : .04) && x0 > e.west + w * .04 && x1 < e.east - w * .04 && (h < .2 || (max - min) / h > .35 || (x1 - x0) / w > .35); }
 const pcMapH = () => $('pcMap').closest('.pcMid').clientHeight - $('pcBar').offsetHeight - (pcFixe() ? 0 : pcBandH);   // hauteur de la carte une fois le bandeau en place
 function pcZoomBy(d) { if (!pcMap) return; clearTimeout(pcZT); pcMoved = true; pcZoomed = false; const a = pcAnim; pcGlide(a ? a.c : pcW2(pcMap.getCenter().toJSON()), Math.max(7, Math.min(18, (a ? a.z : pcMap.getZoom()) + d))); }   // clics rapprochés : ils s'additionnent
 function pcGlide(c1, z1) {
@@ -5488,13 +5471,13 @@ function pcGlide(c1, z1) {
   if (first || !cc || pcDoux() || matchMedia('(prefers-reduced-motion: reduce)').matches) { pcAnim = null; pcMap.moveCamera({ center: pcL2(c1), zoom: z1 }); return; }
   const c0 = pcW2(cc.toJSON()), far = Math.hypot(c1.x - c0.x, c1.y - c0.y) * Math.pow(2, Math.min(z0, z1)); if (Math.abs(z1 - z0) < .01 && far < 2) return;
   const T = Math.max(600, Math.min(1050, 520 + 300 * Math.abs(z1 - z0) + far * .4)), i0 = Math.pow(2, -z0), i1 = Math.pow(2, -z1);
-  const a = pcAnim = { e: 0, c: c1, z: z1, from: new Map(pcOv.off || []), to: pcOv.layout(o => { const p = pcW2({ lat: +o.lat, lng: +o.lon }); return { x: p.x * k, y: p.y * k }; }, false, [c1.x * k - W / 2, c1.y * k - H / 2, c1.x * k + W / 2, c1.y * k + H / 2]) };
+  const a = pcAnim = { e: 0, c: c1, z: z1 };
   let last = 0, done = 0;
   const step = now => {
     if (pcAnim !== a) return;
     done += last ? Math.min(26, now - last) : 16; last = now;   // PC lent : le mouvement dure un peu plus, mais il ne saute pas
     const t = Math.min(1, done / T), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, z = z0 + (z1 - z0) * e, u = Math.abs(z1 - z0) < .01 ? e : (i0 - Math.pow(2, -z)) / (i0 - i1);
-    a.e = e; if (t >= 1) { pcOv.off = new Map([...a.to]); pcAnim = null; }
+    a.e = e; if (t >= 1) pcAnim = null;
     pcMap.moveCamera({ center: pcL2({ x: c0.x + (c1.x - c0.x) * u, y: c0.y + (c1.y - c0.y) * u }), zoom: z });
     if (t < 1) requestAnimationFrame(step); else { pcOv.draw(); setTimeout(pcSeeRoute, 60); }
   };
