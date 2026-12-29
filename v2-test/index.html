@@ -36,7 +36,7 @@
       [12, '8', 'Avenue des Mésanges', 'LIMAL', '1300', 50.6925, 4.5760], [18, '1', 'Grand Place', 'LOUVAIN-LA-NEUVE', '1348', 50.6691, 4.6118], [25, '1', 'Place Ernest Dubois', 'GREZ-DOICEAU', '1390', 50.7390, 4.6980], [40, '2', 'Rue Colleau', 'CHAUMONT-GISTOUX', '1325', 50.6780, 4.7200],
       [70, '75', 'Avenue de Merode', 'RIXENSART', '1330', 50.7120, 4.5320], [110, '70', 'Brusselsesteenweg', 'OVERIJSE', '3090', 50.7720, 4.5350]];
     var T = L.map(function (x, i) { return { id: '00000000-0000-4000-8000-0000000000' + (10 + i), commande: String(i + 1), nom: 'TEST ' + (i + 1), numero: x[1], rue: x[2], ville: x[3], code_postal: x[4], lat: x[5], lon: x[6], _m: x[0], statut: 'a_attribuer', source: 'geoloc', canal: 'direct', confiance: 'haute', paiement: 'paye', montant: 40, cree_par: 'Test', livreur: null, lot: null, sac: null, tournee: null, updated_at: iso(0) }; });
-    var rends = function (l) { l.forEach(function (r) { var h = new Date(Date.now() + r._m * 6e4); r.created_at = iso(-20); r.heure_prevue = String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0'); });
+    var rends = function (l) { l.forEach(function (r) { var h = new Date(Date.now() + r._m * 6e4); r.created_at = iso(-20); r.heure_prevue = String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0'); if (r.commande === '10' && new Date().getHours() < 15) r.heure_prevue = '19:45'; });   // à midi, la 10 est pour le soir
       return Promise.resolve(new Response(JSON.stringify(l), { status: 200, headers: { 'Content-Type': 'application/json' } })); };
     window.fetch = function (u, o) {
       var m = /\/rest\/v1\/deliveries\b(.*)$/.exec(String(u && u.url || u)), k = o && o.method || 'GET'; if (!m) return vrai.apply(window, arguments);
@@ -1004,11 +1004,13 @@
   .pcTools button { background: var(--card); color: var(--txt); border: 1px solid var(--line); min-height: 34px; padding: 0 12px; font-size: 13.5px; font-weight: 600; } .pcTools .pcZ { width: 38px; padding: 0; display: grid; place-items: center; }
   .pcVues { display: flex; flex: none; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--card); } .pcVues button { width: auto; min-height: 34px; padding: 0 11px; border-radius: 0; background: none; color: var(--mute); font-size: 13.5px; font-weight: 500; } .pcVues button + button { border-left: 1px solid var(--line); } .pcVues button:hover { background: var(--soft); } .pcVues button.on { color: var(--txt); font-weight: 700; }   /* « Plan | Satellite » de GeoLoc */
   .pcTools button.on { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
-  .pcLeg { display: flex; flex: 1; min-width: 0; gap: 2px; flex-wrap: wrap; margin-left: -6px; }
-  @container (max-width: 720px) { .pcLeg button { padding: 0 4px !important; gap: 5px !important; font-size: 12.5px !important; } .pcLeg i { width: 18px !important; height: 18px !important; } .pcTools { gap: 4px !important; } .pcTools button { padding: 0 9px !important; font-size: 13px !important; } .pcTools .pcZ { padding: 0 !important; width: 36px !important; } .pcVues button { padding: 0 9px; font-size: 13px; } }
-  @container (max-width: 420px) { .pcLeg { gap: 0; } .pcLeg button { gap: 4px !important; padding: 0 3px !important; } .pcLeg .fin { display: none; } }
-  .pcLeg button { display: flex; align-items: center; gap: 6px; width: auto; min-height: 34px; padding: 0 7px 0 6px; border-radius: 9px; background: none; color: var(--mute); font-size: 13px; font-weight: 500; white-space: nowrap; } .pcLeg button:hover, .pcLeg button.on { background: var(--soft); color: var(--txt); } .pcLeg b { font-weight: 700; color: var(--txt); }
-  .pcLeg i { width: 20px; height: 20px; box-sizing: border-box; border-radius: 6px; border: 3px solid var(--c); display: grid; place-items: center; color: transparent; flex: none; } .pcLeg .on i { background: var(--c) !important; color: #fff; } .pcLeg .u-o.on i { color: #1b1f1a; }
+  /* filtres : « Tout | Midi | Soir », puis un bloc plein par couleur, comme les cases de la carte. Un filtre actif : les autres couleurs pâlissent */
+  .pcLeg { display: flex; flex: 1; min-width: 0; gap: 6px 8px; flex-wrap: wrap; }
+  .pcLeg button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; width: auto; min-width: 41px; height: 40px; min-height: 0; padding: 0 5px; border-radius: 4px; font-size: 11px; font-weight: 600; line-height: 1.15; white-space: nowrap; } .pcLeg b { font: 700 16px/1.1 Arial, Helvetica, sans-serif; color: inherit; }
+  .pcLegH { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--card); } .pcLegH button { height: 38px; border-radius: 0; background: none; color: var(--mute); } .pcLegH button + button { border-left: 1px solid var(--line); } .pcLegH button:hover { background: var(--soft); } .pcLegH button.on { background: #46544b; color: #fff; }
+  .pcLegC { display: flex; gap: 3px; } .pcLegC button { background: var(--c); color: #fff; } .pcLegC .u-o { color: #000; } .pcLegC.f button:not(.on) { opacity: .32; } .pcLegC.f button:not(.on):hover { opacity: .6; } .pcLegC button.on { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3.5px var(--txt); } .pcLegC.f { gap: 8px; }
+  @container (max-width: 720px) { .pcLeg .fin { display: none; } .pcTools { gap: 4px !important; } .pcTools button { padding: 0 9px !important; font-size: 13px !important; } .pcTools .pcZ { padding: 0 !important; width: 36px !important; } .pcVues button { padding: 0 9px; font-size: 13px; } }
+  @container (min-width: 721px) { .pcLeg button { min-width: 50px; padding: 0 8px; } }
   /* le bandeau du trajet monte d'en dessous et redescend, en un seul mouvement ; la carte suit sans secousse */
   .pcBand { height: 0; overflow: hidden; pointer-events: none; transition: height .48s cubic-bezier(.22, .8, .24, 1); } .pcBand.open { pointer-events: auto; }
   .pcBand > .pcRoute { min-height: 160px; box-sizing: border-box; transform: translateY(26px); opacity: 0; transition: transform .48s cubic-bezier(.22, .8, .24, 1), opacity .34s ease; } .pcBand.open > .pcRoute { transform: none; opacity: 1; }
@@ -1051,7 +1053,7 @@
   :root.doux .pcPin.hov, :root.doux .pcG.hov { transform: none; } :root.doux .pcPin.late:not(.on), :root.doux #list .enter, :root.doux .lotPick, :root.doux .lotPick * { animation: none; } :root.doux .pcRtL .c { transition: none; }
   .pcOv .pcShop svg { position: static; } .pcShop { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #1b1f1a; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
   .pcOffer { display: flex; align-items: center; gap: 12px; } .pcOffer div { flex: 1; } .pcOffer button { width: auto; min-height: 42px; padding: 0 16px; font-size: 15px; }
-  @media (min-width: 700px) and (min-height: 500px) { .meBtn:not(.on), .tshop b:not(.soon) { background: var(--card); } .pcBar { background: var(--bg); } .pcLeg i { background: var(--card); } .pcAdd:not(:hover) { background: var(--blue-l); } }
+  @media (min-width: 700px) and (min-height: 500px) { .meBtn:not(.on), .tshop b:not(.soon) { background: var(--card); } .pcBar { background: var(--bg); } .pcAdd:not(:hover) { background: var(--blue-l); } }
 </style>
 </head>
 <body>
@@ -2814,14 +2816,15 @@ const FIL_M = 'v2_filtre_min', FIL_MINS = [30, 45, 60, 90, 120, 180];
 const filMin = () => { const m = +localStorage.getItem(FIL_M); return FIL_MINS.includes(m) ? m : 60; };
 const filDur = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 : '');
 const FIL = { h1: ['', r => urgency(r) <= filMin()], midi: ['Midi', r => todayMins(r.heure_prevue) < RESET_MIDI * 60], soir: ['Soir', r => todayMins(r.heure_prevue) >= RESET_MIDI * 60] };
-// Écran PC : pas de filtre d'heure (bandeau de titre à la place, comme GeoLoc), même s'il en reste un d'enregistré ; les couleurs de la légende trient toujours
-function filNow() { if (pcOn()) return ''; try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 'null'); return f && FIL[f.v] && f.s === shiftStart() ? f.v : ''; } catch (e) { return ''; } }
-// Légende de la carte (grand écran) : on coche une ou plusieurs couleurs ; rien de coché = tout. Pas retenu : une page rouverte ou un nouveau service montre tout.
+// Écran PC : Midi / Soir et les couleurs sont au-dessus de la carte ; le filtre « dans moins de » n'existe que sur téléphone
+function filNow() { try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 'null'); return f && FIL[f.v] && f.s === shiftStart() && !(f.v === 'h1' && pcOn()) ? f.v : ''; } catch (e) { return ''; } }
+// Couleurs au-dessus de la carte (grand écran) : on en coche une ou plusieurs ; rien de coché = tout. Le rouge montre aussi les noires (en retard), pas l'inverse. Pas retenu : une page rouverte ou un nouveau service montre tout.
 let pcCols = { v: [], s: null };
-const colNow = () => pcOn() && pcCols.s === shiftStart() ? pcCols.v : [];
+const colNow = () => pcOn() && pcCols.s === shiftStart() ? pcCols.v.includes('r') ? ['n', ...pcCols.v] : pcCols.v : [];
 const colVoit = r => { const c = colNow(), u = pcUrg(r); return !c.length || c.includes(u) || !'nrogb'.includes(u) || group.ids.includes(r.id); };
 const pcMontre = r => r.lot == null ? filVoit(r) : colVoit(r) || pcSel().some(x => x.id === r.id);   // sur la carte : les tournées enregistrées suivent aussi la couleur
-const filVoit = (r, f = filNow()) => colVoit(r) && (!f || group.ids.includes(r.id) || urgency(r) === null || urgency(r) <= FIL_URG || FIL[f][1](r));
+const filHeure = (r, f = filNow()) => !f || group.ids.includes(r.id) || urgency(r) === null || urgency(r) <= FIL_URG || FIL[f][1](r);
+const filVoit = r => colVoit(r) && filHeure(r);
 function filBar(free) {   // rien à trier (tout est proche) : pas de boutons
   const f = filNow(), avecH = free.filter(r => todayMins(r.heure_prevue) !== null), n = k => avecH.filter(FIL[k][1]).length;
   const deux = n('midi') && n('soir'), K = ['h1', 'midi', 'soir'].filter(k => k === f || (k === 'h1' ? avecH.some(r => urgency(r) > Math.min(60, filMin())) : deux));
@@ -5256,11 +5259,13 @@ function pcRender() {
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
   const rou = free.filter(r => 'nr'.includes(pcUrg(r)) && !filVoit(r)).length;   // une urgence cachée par la couleur se voit toujours
   put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span><i>Commandes</i> en attente de livraison</span><b title="À attribuer">${free.length}</b></div>` + (rou ? `<button class="filU" data-a="fil" data-v="">${plural(rou, 'commande')} urgente${rou > 1 ? 's' : ''} cachée${rou > 1 ? 's' : ''} · <b>Tout voir</b></button>` : ''));
-  put('pcRows', free.length ? (vues.map(row).join('') || '<div class="muted" style="padding:16px 14px 6px">Aucune commande de cette couleur.</div>') + filReste(free, vues) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
+  put('pcRows', free.length ? (vues.map(row).join('') || '<div class="muted" style="padding:16px 14px 6px">Aucune commande avec ce filtre.</div>') + filReste(free, vues) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
   // le décor n'existe que quand il n'y a plus aucune commande ; sinon fond de base, rien qui bouge
   if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
   }
-  put('pcLeg', [['n', 'retard'], ['r', '- de 10 min'], ['o', '10 à 20'], ['g', '+ de 20'], ['b', 'différée']].map(([u, t]) => { const n = free.filter(r => pcUrg(r) === u).length, on = colNow().includes(u); return `<button class="u-${u} ${on ? 'on' : ''}" data-a="pcCol" data-v="${u}" role="checkbox" aria-checked="${on}" title="${on ? 'Ne plus filtrer' : 'Ne montrer que ces commandes'}"><i><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.4 4.8 9 10 3.2"/></svg></i><span>${t.replace(/ min$/, '<span class="fin"> min</span>')}</span><b>${n}</b></button>`; }).join(''));
+  { const f = filNow(), c = colNow(), n = k => k ? free.filter(r => todayMins(r.heure_prevue) !== null && FIL[k][1](r)).length : free.length, vu = free.filter(r => filHeure(r));   // le nombre d'une couleur tient compte de Midi / Soir
+  put('pcLeg', `<div class="pcLegH" role="group" aria-label="Service">${[['', 'Tout'], ['midi', 'Midi'], ['soir', 'Soir']].map(([k, t]) => { const on = k ? f === k : !f && !c.length; return `<button data-a="fil" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><b>${n(k)}</b>${t}</button>`; }).join('')}</div>`
+    + `<div class="pcLegC ${c.length ? 'f' : ''}" role="group" aria-label="Temps restant">${[['n', 'retard'], ['r', '&lt; 10', 1], ['o', '10-20', 1], ['g', '&gt; 20', 1], ['b', 'différée']].map(([u, t, m]) => { const on = c.includes(u); return `<button class="u-${u} ${on ? 'on' : ''}" data-a="pcCol" data-v="${u}" aria-pressed="${on}"><b>${vu.filter(r => pcUrg(r) === u).length}</b><span>${t}${m ? '<span class="fin"> min</span>' : ''}</span></button>`; }).join('')}</div>`); }
   const sat = pcMap && pcMap.getMapTypeId() === 'hybrid';
   put('pcVues', pcMap ? [['', 'Plan'], ['1', 'Satellite']].map(([v, t]) => `<button data-a="pcSat" data-v="${v}" class="${!!v === sat ? 'on' : ''}" aria-pressed="${!!v === sat}">${t}</button>`).join('') : '');
   // zoom : molette, pincement ou double-clic (pas de boutons − et +)
@@ -6166,8 +6171,11 @@ document.addEventListener('click', async e => {
         openPicker(b, namesFor('livreur'), group.livreur, v => { group.livreur = v; group.target = null; saveGroup(); render(); });
         break;
       case 'filM': localStorage.setItem(FIL_M, b.dataset.v); render(); if (pcVue()) { $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); } break;
-      case 'fil': if (b.dataset.v) localStorage.setItem(FIL_KEY, JSON.stringify({ v: b.dataset.v, s: shiftStart() })); else { localStorage.removeItem(FIL_KEY); pcCols.v = []; } render(); if (pcVue()) { $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); } break;
-      case 'pcCol': { const v = b.dataset.v, c = colNow(); pcCols = { v: c.includes(v) ? c.filter(x => x !== v) : [...c, v], s: shiftStart() }; render(); $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); break; }
+      case 'fil': if (b.dataset.v && pcOn() && filNow() === b.dataset.v) localStorage.removeItem(FIL_KEY);   // recliquer l'enlève
+        else if (b.dataset.v) localStorage.setItem(FIL_KEY, JSON.stringify({ v: b.dataset.v, s: shiftStart() })); else { localStorage.removeItem(FIL_KEY); pcCols.v = []; } render(); if (pcVue()) { $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); } break;
+      case 'pcCol': { const v = b.dataset.v, c = pcCols.s === shiftStart() ? pcCols.v : [], sans = c.filter(x => x !== v), rg = c.includes('r');
+        // rouge coché = noires comprises ; cliquer sur le noir quand le rouge est coché : seulement les noires
+        pcCols = { v: v === 'r' ? (rg ? sans : [...c.filter(x => x !== 'n'), 'r']) : v === 'n' && rg ? [...c.filter(x => x !== 'r'), 'n'] : c.includes(v) ? sans : [...c, v], s: shiftStart() }; render(); $('pcRows').scrollTop = 0; if (pcMap && !group.ids.length) pcFit(); break; }
       case 'gTarget': group.target = b.dataset.v ? +b.dataset.v : null; saveGroup(); render(); break;
       case 'gMove': {
         const i = +b.dataset.i, j = i + +b.dataset.d;
