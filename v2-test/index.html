@@ -970,7 +970,7 @@
   .pcList { --rg: linear-gradient(#aaa, #c1c1c1 2px, #dadada 12px, #ececec 27px, #fff); --rh: linear-gradient(#999, #aeaeae 2px, #c6c6c6 12px, #d8d8d8 27px, #ebebeb); --ro: linear-gradient(#7d9a86, #93ad9b 2px, #a9c0b0 12px, #bccfc2 27px, #d0dfd5); }
   :root[data-theme="dark"] .pcList { --rg: linear-gradient(#414943, #2e352f 2px, #1d221e); --rh: linear-gradient(#4b554d, #39423b 2px, #29302a); --ro: linear-gradient(#6d8763, #48603f 2px, #30422b); }
   #pcFil { container-type: inline-size; }
-  .pcTit { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 6px 10px 6px 12px; margin-bottom: 8px; box-sizing: border-box; background: #46544b; color: #fff; font: 600 15px/1.25 Inter, system-ui, "Segoe UI", sans-serif; letter-spacing: -.015em; } .pcTit i { font-style: normal; } .pcTit b { flex: none; min-width: 26px; height: 24px; padding: 0 7px; box-sizing: border-box; border-radius: 99px; background: rgba(255,255,255,.18); color: #fff; font-size: 13.5px; font-weight: 700; line-height: 24px; letter-spacing: 0; text-align: center; font-variant-numeric: tabular-nums; }   /* bandeau de GeoLoc, à plat */
+  .pcTit { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--pcBarH, 57px); padding: 6px 10px 6px 12px; box-sizing: border-box; background: #46544b; color: #fff; font: 600 15px/1.25 Inter, system-ui, "Segoe UI", sans-serif; letter-spacing: -.015em; } .pcTit i { font-style: normal; } .pcTit b { flex: none; min-width: 26px; height: 24px; padding: 0 7px; box-sizing: border-box; border-radius: 99px; background: rgba(255,255,255,.18); color: #fff; font-size: 13.5px; font-weight: 700; line-height: 24px; letter-spacing: 0; text-align: center; font-variant-numeric: tabular-nums; }   /* bandeau de GeoLoc, à plat */
   @container (max-width: 329px) { .pcTit { line-height: 1.2; } .pcTit i { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0; opacity: .8; } }   /* colonne étroite : « Commandes » en petit au-dessus */
   :root[data-theme="dark"] .pcTit { background: #2a302c; }
   .pcList .pcAdd, .pcList .pcAdd:not(:hover) { background: linear-gradient(#fafafa, #e2e2e2); border-top-color: #ccc; color: #222; } .pcList .pcAdd:hover { background: #dcdcdc; }
@@ -997,7 +997,7 @@
   #pcMap { flex: 1; min-height: 0; background: var(--soft); }
   .pcNo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--mute); gap: 6px; } .pcNo b { color: var(--txt); font-size: 19px; }
   /* légende et boutons dans une barre au-dessus de la carte : rien ne passe devant les commandes */
-  .pcBar { container-type: inline-size; display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .pcBar { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
   .pcTools { display: flex; flex: none; gap: 6px; margin-left: auto; } .pcTools:empty, .pcVues:empty { display: none; }
   .pcTools button { background: var(--card); color: var(--txt); border: 1px solid var(--line); min-height: 34px; padding: 0 12px; font-size: 13.5px; font-weight: 600; } .pcTools .pcZ { width: 38px; padding: 0; display: grid; place-items: center; }
   .pcVues { display: flex; flex: none; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--card); } .pcVues button { width: auto; min-height: 34px; padding: 0 11px; border-radius: 0; background: none; color: var(--mute); font-size: 13.5px; font-weight: 500; } .pcVues button + button { border-left: 1px solid var(--line); } .pcVues button:hover { background: var(--soft); } .pcVues button.on { color: var(--txt); font-weight: 700; }   /* « Plan | Satellite » de GeoLoc */
@@ -1008,6 +1008,7 @@
   .pcLegH { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--card); } .pcLegH button { height: 38px; border-radius: 0; background: none; color: var(--mute); } .pcLegH button + button { border-left: 1px solid var(--line); } .pcLegH button:hover { background: var(--soft); } .pcLegH button.on { background: #46544b; color: #fff; }
   .pcLegC { display: flex; gap: 3px; } .pcLegC button { background: var(--c); color: #fff; } .pcLegC .u-o { color: #000; } .pcLegC.f button:not(.on) { opacity: .32; } .pcLegC.f button:not(.on):hover { opacity: .6; } .pcLegC button.on { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3.5px var(--txt); } .pcLegC.f { gap: 8px; }
   @container (max-width: 720px) { .pcLeg .fin { display: none; } .pcTools { gap: 4px !important; } .pcTools button { padding: 0 9px !important; font-size: 13px !important; } .pcTools .pcZ { padding: 0 !important; width: 36px !important; } .pcVues button { padding: 0 9px; font-size: 13px; } }
+  @container (max-width: 440px) { .pcLeg { order: 3; flex-basis: 100%; } }   /* carte très étroite : les filtres passent dessous */
   @container (min-width: 721px) { .pcLeg button { min-width: 50px; padding: 0 8px; } }
   /* le bandeau du trajet monte d'en dessous et redescend, en un seul mouvement ; la carte suit sans secousse */
   .pcBand { height: 0; overflow: hidden; pointer-events: none; transition: height .48s cubic-bezier(.22, .8, .24, 1); } .pcBand.open { pointer-events: auto; }
@@ -5517,6 +5518,8 @@ document.addEventListener('mouseover', e => {
   pcHov = id; document.querySelectorAll('.pcRow, .pcPin, .pcG').forEach(x => x.classList.toggle('hov', !!id && x.dataset.id === id));
 });
 pcWide.addEventListener('change', () => { if (me) render(); });
+// le bandeau de la colonne a toujours la hauteur de la barre des filtres, sur une ou plusieurs lignes
+new ResizeObserver(() => { const h = $('pcBar').offsetHeight; if (h) $('pcFil').style.setProperty('--pcBarH', h + 'px'); }).observe($('pcBar'));
 // Écran PC : 3 min sans rien toucher et les filtres de la carte reviennent à « Tout » ; à 15 h (fin du midi) aussi, même si on vient de toucher l'écran. Les commandes déjà choisies le restent.
 const PC_FIL_MIN = 3; let pcFilAt = Date.now(), pcFilS = shiftStart();
 ['pointerdown', 'wheel', 'keydown'].forEach(t => document.addEventListener(t, () => { pcFilAt = Date.now(); }, { passive: true, capture: true }));
