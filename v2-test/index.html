@@ -2942,7 +2942,7 @@ function seulLibre() {   // le seul livreur de service sans tournée ; '' s'il n
   return L.length === 1 ? L[0].nom : '';
 }
 function envBtns(pc) {
-  const n = seulLibre(), x = `aria-expanded="${dirPick}"`;
+  const n = PROP && propVu && group.ids.join() === propVu ? '' : seulLibre(), x = `aria-expanded="${dirPick}"`;   // départ proposé : aucun livreur choisi d'avance
   const go = (n
     ? `<span class="sbDuo"><button class="sbGo" data-a="dirOne" data-v="${esc(n)}">Envoyer à ${esc(dn(n))}</button><button class="sbGo sbAlt" data-a="dirAsk" ${x} aria-label="Choisir un autre livreur" title="Un autre livreur">${ICON_DN}</button></span>`
     : `<button class="sbGo" data-a="dirAsk" ${x}>Envoyer</button>`), garde = `<button class="sbPrep" data-a="tourValidate" title="Ranger la tournée pour l'envoyer plus tard">Enregistrer</button>`;
@@ -5136,7 +5136,7 @@ function pcPopPos() {   // la fenêtre des livreurs, collée au-dessus de « Env
 }
 // un clic à côté ou Échap ferme la fenêtre ; ajouter une commande au trajet la laisse ouverte
 const pcPopOff = () => setTimeout(() => { if (dirPick && pcOn()) { dirPick = false; rmMode = false; render(); } }, 0);
-document.addEventListener('click', e => { if (dirPick && pcOn() && !e.target.closest('#pcPop, [data-a=dirAsk], .pcRow, .pcPin, .pcG, .modal, #envBar')) pcPopOff(); }, true);
+document.addEventListener('click', e => { if (dirPick && pcOn() && !e.target.closest('#pcPop, [data-a=dirAsk], [data-a=propGo], .pcRow, .pcPin, .pcG, .modal, #envBar')) pcPopOff(); }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && dirPick && pcOn()) pcPopOff(); });
 function pcBandSet(h) {   // vide : le contenu reste affiché le temps que le bandeau redescende
   if (h === pcBandHtml) return;
@@ -5331,19 +5331,19 @@ function propHtml(free) {
   if (!v) { propAvant = ''; return '<div class="pcPr vide">Coche le V d\'une commande quand elle est prête : le prochain départ s\'affiche ici.</div>'; }
   const notes = v.mal.length ? [`${v.mal.map(r => 'La ' + N(r)).join(', ')} : adresse à vérifier, pas proposée.`] : [];
   if (!v.items) return `<div class="pcPr vide">${v.personne ? 'Aucun livreur au shop, et aucune heure de retour connue.' : v.tard ? plural(v.tard, 'commande') + ' prête' + (v.tard > 1 ? 's' : '') + ', prévue' + (v.tard > 1 ? 's' : '') + ' dans plus d\'une heure : rien ne presse.' : ''} ${notes.join(' ')}</div>`;
-  const ids = v.items.map(r => r.id).join(), cle = ids + '|' + v.d.n; if (propVu !== cle) { propVu = cle; propVuAt = Date.now(); }
+  const ids = v.items.map(r => r.id).join(), cle = ids; if (propVu !== cle) { propVu = cle; propVuAt = Date.now(); }
   if (propNon === cle) return '<div class="pcPr vide">Proposition ignorée. <button data-a="propRevoir">Revoir</button></div>';
-  const qui = esc(dn(v.d.n)), choisi = group.ids.join() === ids;
+  const choisi = group.ids.join() === ids;
   let retards = v.retards, avant = v.avant, fin = v.fin; const rt = choisi && v.d.la ? pcRouteOf(v.items) : null;   // sur la carte : mêmes minutes que le bandeau (vrai trajet, bouchons compris)
   if (rt && rt.legs && rt.legs.length === v.items.length + 1) { let t = 0; retards = []; avant = 9e3; v.items.forEach((r, i) => { t += rt.legs[i]; const d = urgency(r), m = d === null ? null : Math.round(t - d); if (m > 0) retards.push({ r, m }); avant = Math.min(avant, propDue(r) - t); t += etaStop(); }); fin = t + rt.legs[v.items.length] + etaMarge(); }
   const statut = retards.length ? 'En retard : ' + retards.map(x => `<b class="ko">${N(x.r)} de ${x.m} min</b>`).join(', ') : avant < 3 ? '<b>Tout juste à l\'heure</b>' : avant > 25 ? 'À l\'heure, sans urgence' : `À l'heure si ça part avant <b>${h(v.dep + avant)}</b>`;
-  const ens = v.reste.slice(0, 2).map(o => `<b>${N(o.r)}</b> ${o.meme ? 'ensuite, au retour de ' + qui + ' vers ' + h(o.dep) : o.d.la && o.dep < 1 ? 'avec ' + esc(dn(o.d.n)) + ', aussi au shop' : 'ensuite, avec ' + esc(dn(o.d.n)) + ' vers ' + h(o.dep)} : ${o.max ? PROP_MAX + ' commandes maximum par départ.' : o.plus >= 1 ? `l'ajouter ici ferait ${Math.round(o.plus)} min de retard en plus.` : `l'ajouter ici rallongerait de ${Math.max(1, Math.round(o.detour))} min.`}`);
+  const ens = v.reste.slice(0, 2).map(o => `<b>${N(o.r)}</b> ${o.meme ? 'ensuite, au retour du livreur vers ' + h(o.dep) : o.d.la && o.dep < 1 ? 'avec un autre livreur du shop' : 'ensuite, avec le livreur suivant vers ' + h(o.dep)} : ${o.max ? PROP_MAX + ' commandes maximum par départ.' : o.plus >= 1 ? `l'ajouter ici ferait ${Math.round(o.plus)} min de retard en plus.` : `l'ajouter ici rallongerait de ${Math.max(1, Math.round(o.detour))} min.`}`);
   if (v.reste.length > 2 || v.plus) ens.push(plural(v.reste.length - 2 + v.plus, 'autre') + ' ensuite.');
   if (v.bientot) ens.unshift(`<b>${N(v.bientot.r)}</b> est dans le même coin, mais pas encore prête.`);
-  return `<div class="pcPr" data-key="prop"><div class="pcPrT"><span>Prochain départ</span><small>${v.d.la ? qui + ' au shop' : qui + ' vers ' + h(v.d.t)}</small><button data-a="propNon" data-v="${esc(cle)}" aria-label="Ignorer cette proposition"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+  return `<div class="pcPr" data-key="prop"><div class="pcPrT"><span>Prochain départ</span><small>${v.d.la ? '' : 'prochain livreur vers ' + h(v.d.t)}</small><button data-a="propNon" data-v="${esc(cle)}" aria-label="Ignorer cette proposition"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="pcPrN">${v.items.map(r => `<b class="u-${pcUrg(r)}">${N(r)}</b>`).join('<i>→</i>')}<small>retour ${h(fin)}</small></div>
     <div class="pcPrS">${statut}</div>${ens.concat(notes).map(t => `<div class="pcPrE">${t}</div>`).join('')}
-    <div class="pcPrB"><button data-a="propVoir" data-ids="${ids}" class="${choisi ? 'on' : ''}">${choisi ? 'Sur la carte' : 'Voir'}</button>${v.d.la ? `<button class="go" data-a="propGo" data-ids="${ids}" data-v="${esc(v.d.n)}">Envoyer à ${qui}</button>` : ''}</div></div>`;
+    <div class="pcPrB"><button data-a="propVoir" data-ids="${ids}" class="${choisi ? 'on' : ''}">Voir</button><button class="go" data-a="propGo" data-ids="${ids}">Choisir le livreur</button></div></div>`;
 }
 function pcRender() {
   if (me && me.role === 'desk') loadAppSettings();
@@ -5887,7 +5887,8 @@ document.addEventListener('click', async e => {
       case 'propRevoir': propNon = ''; pcRender(); break;
       case 'propVoir': group.ids = b.dataset.ids.split(',').filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer' && r.lot == null)); saveGroup(); render(); break;
       case 'propGo': { if (Date.now() - propVuAt < 700) break;   // la proposition vient de changer sous le doigt
-        const L = b.dataset.ids.split(',').map(x => rows.find(r => r.id === x && r.statut === 'a_attribuer' && r.lot == null)); if (L.every(Boolean)) await envoyer(b.dataset.v, L, [], null); break; }
+        const L = b.dataset.ids.split(','); if (!L.every(x => rows.some(r => r.id === x && r.statut === 'a_attribuer' && r.lot == null))) break;
+        group.ids = L; saveGroup(); pickAt = Date.now(); dirPick = true; lotPick = false; deskAllDrivers = false; render(); break; }   // au shop ne veut pas dire libre : c'est la desk qui choisit le livreur
       case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
       case 'pcSat': if (pcMap && !!b.dataset.v !== (pcMap.getMapTypeId() === 'hybrid')) { const sat = !!b.dataset.v; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); (pcDoux() && pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
