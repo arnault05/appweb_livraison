@@ -972,8 +972,10 @@
   /* fond des lignes : le dégradé gris de GeoLoc ; vert clair quand la commande est choisie */
   .pcList { --rg: linear-gradient(#aaa, #c1c1c1 2px, #dadada 12px, #ececec 27px, #fff); --rh: linear-gradient(#999, #aeaeae 2px, #c6c6c6 12px, #d8d8d8 27px, #ebebeb); --ro: linear-gradient(#7d9a86, #93ad9b 2px, #a9c0b0 12px, #bccfc2 27px, #d0dfd5); }
   :root[data-theme="dark"] .pcList { --rg: linear-gradient(#414943, #2e352f 2px, #1d221e); --rh: linear-gradient(#4b554d, #39423b 2px, #29302a); --ro: linear-gradient(#6d8763, #48603f 2px, #30422b); }
-  .pcTit { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px; margin-bottom: 8px; box-sizing: border-box; background: linear-gradient(#828282, #6e6e6e); color: #fff; font: 700 15px/1.2 var(--sans); } .pcTit b { flex: none; min-width: 26px; padding: 3px 7px; box-sizing: border-box; border-radius: 99px; background: #fff; color: #000; font-size: 14px; line-height: 1.15; text-align: center; }   /* bandeau de GeoLoc */
-  :root[data-theme="dark"] .pcTit { background: linear-gradient(#4a514c, #3a403c); }
+  #pcFil { container-type: inline-size; }
+  .pcTit { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 6px 10px 6px 12px; margin-bottom: 8px; box-sizing: border-box; background: #46544b; color: #fff; font: 600 15px/1.25 Inter, system-ui, "Segoe UI", sans-serif; letter-spacing: -.015em; } .pcTit i { font-style: normal; } .pcTit b { flex: none; min-width: 26px; height: 24px; padding: 0 7px; box-sizing: border-box; border-radius: 99px; background: rgba(255,255,255,.18); color: #fff; font-size: 13.5px; font-weight: 700; line-height: 24px; letter-spacing: 0; text-align: center; font-variant-numeric: tabular-nums; }   /* bandeau de GeoLoc, à plat */
+  @container (max-width: 329px) { .pcTit { line-height: 1.2; } .pcTit i { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0; opacity: .8; } }   /* colonne étroite : « Commandes » en petit au-dessus */
+  :root[data-theme="dark"] .pcTit { background: #2a302c; }
   .pcList .pcAdd, .pcList .pcAdd:not(:hover) { background: linear-gradient(#fafafa, #e2e2e2); border-top-color: #ccc; color: #222; } .pcList .pcAdd:hover { background: #dcdcdc; }
   :root[data-theme="dark"] .pcList .pcAdd, :root[data-theme="dark"] .pcList .pcAdd:not(:hover) { background: #242a25; border-top-color: #343b35; color: var(--txt); }
   .pcRow:hover, .pcRow.hov { background: var(--rh); } .pcRow.on { background: var(--ro); }
@@ -5253,7 +5255,7 @@ function pcRender() {
       <span class="pcTps" aria-hidden="true">${!barre(d) ? '' : `<i style="width:${barre(d)}%"></i><em style="left:calc((100% - 14px) * ${barre(d) / 100})"></em>`}</span></button>`; };
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
   const rou = free.filter(r => 'nr'.includes(pcUrg(r)) && !filVoit(r)).length;   // une urgence cachée par la couleur se voit toujours
-  put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span>Commandes en attente de livraison</span><b title="À attribuer">${free.length}</b></div>` + (rou ? `<button class="filU" data-a="fil" data-v="">${plural(rou, 'commande')} urgente${rou > 1 ? 's' : ''} cachée${rou > 1 ? 's' : ''} · <b>Tout voir</b></button>` : ''));
+  put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span><i>Commandes</i> en attente de livraison</span><b title="À attribuer">${free.length}</b></div>` + (rou ? `<button class="filU" data-a="fil" data-v="">${plural(rou, 'commande')} urgente${rou > 1 ? 's' : ''} cachée${rou > 1 ? 's' : ''} · <b>Tout voir</b></button>` : ''));
   put('pcRows', free.length ? (vues.map(row).join('') || '<div class="muted" style="padding:16px 14px 6px">Aucune commande de cette couleur.</div>') + filReste(free, vues) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
   // le décor n'existe que quand il n'y a plus aucune commande ; sinon fond de base, rien qui bouge
   if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
