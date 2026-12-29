@@ -927,17 +927,16 @@
   @container (max-width: 420px) { .pcPick .dtile { padding: 6px 3px; } .pcPick .dtile b { font-size: 15px; letter-spacing: -.01em; } .pcPick .dtile small { font-size: 11px; } }   /* carte étroite : toujours 3 par ligne */
   .pcPick .dmore { width: 100%; min-height: 38px; margin: 5px 0 3px; padding: 0 16px; font-size: 14px; } .pcPick .dmore::after { transform: translateY(2px) rotate(-135deg); } .pcPick .dmore.open::after { transform: translateY(-2px) rotate(45deg); }
   @media (max-width: 1500px) { body.pc { --pcR: 390px; } }
-  @media (max-width: 1099px) { body.pc { --pcR: 340px; --pcL: 225px; } .pcTools .pcZ { display: none; } }
+  @media (max-width: 1099px) { body.pc { --pcR: 340px; --pcL: 225px; } }
   /* petit écran : la carte reste en haut, l'app défile en dessous */
   :root.pcM { --mH: max(240px, 42vh); scroll-padding-top: calc(var(--mH) + 8px); } :root.pcB { --mH: 72vh; }
   :root.pcM body { padding-top: calc(var(--mH) + 14px); } :root.pcM .dbar { top: var(--mH); }
   :root.pcM #pc { display: block; position: fixed; left: 0; right: 0; top: 0; height: var(--mH); box-sizing: border-box; padding-top: env(safe-area-inset-top); z-index: 13; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 8px 16px -12px rgba(27,31,26,.35); }
   :root.pcM .pcList, :root.pcM .pcGrip, :root.pcM .pcLeg { display: none; } :root.pcM .pcMid { height: 100%; }
-  :root.pcM .pcBar { order: 2; flex-wrap: nowrap; padding: 4px 10px; border-bottom: 0; border-top: 1px solid var(--line); } :root.pcM .pcBand { order: 1; } :root.pcM .pcTools { margin: 0 auto; } :root.pcM .pcTools button { min-height: 34px; }
+  :root.pcM .pcBar { order: 2; flex-wrap: nowrap; padding: 4px 10px; border-bottom: 0; border-top: 1px solid var(--line); } :root.pcM .pcBand { order: 1; } :root.pcM .pcBar { justify-content: center; } :root.pcM .pcTools { margin: 0; }
   :root.pcM .pcNo { padding: 12px 18px; font-size: 14px; } :root.pcM .pcRoute { padding: 5px 14px 6px; } :root.pcM .pcBand > .pcRoute { min-height: 0; }
   :root.pcM .pcRt { flex-wrap: nowrap; } :root.pcM .pcRt b { font-size: 18px; white-space: nowrap; } :root.pcM .pcRt .muted { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pcCo { display: flex; gap: 6px 16px; margin-top: 1px; overflow-x: auto; white-space: nowrap; font-size: 14.5px; font-variant-numeric: tabular-nums; } .pcCo i { font-style: normal; color: var(--mute); } .pcCo .ko { color: #cf3434; font-weight: 700; } :root[data-theme="dark"] .pcCo .ko { color: #ff8a8a; }
-  @media (pointer: coarse) { :root.pcM .pcTools .pcZ { display: none; } }
   /* bords à glisser entre liste | carte | app (double clic : taille d'origine) */
   .pcGrip { position: absolute; top: 0; bottom: 0; width: 12px; z-index: 6; cursor: col-resize; touch-action: none; } #pcGripL { left: calc(var(--pcL) - 3px); } #pcGripR { right: -3px; }
   .pcGrip::before { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; background: var(--blue); opacity: 0; transition: opacity .12s; } #pcGripL::before { left: 1px; } #pcGripR::before { right: 1px; }
@@ -1000,12 +999,13 @@
   #pcMap { flex: 1; min-height: 0; background: var(--soft); }
   .pcNo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--mute); gap: 6px; } .pcNo b { color: var(--txt); font-size: 19px; }
   /* légende et boutons dans une barre au-dessus de la carte : rien ne passe devant les commandes */
-  .pcBar { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
-  .pcTools { display: flex; gap: 6px; margin-left: auto; } .pcTools:empty { display: none; }
-  .pcTools button { background: var(--card); color: var(--txt); border: 1px solid var(--line); min-height: 34px; padding: 0 12px; font-size: 13.5px; font-weight: 600; } .pcTools .pcZ { width: 34px; padding: 0; display: grid; place-items: center; }
+  .pcBar { container-type: inline-size; display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .pcTools { display: flex; flex: none; gap: 6px; margin-left: auto; } .pcTools:empty, .pcVues:empty { display: none; }
+  .pcTools button { background: var(--card); color: var(--txt); border: 1px solid var(--line); min-height: 34px; padding: 0 12px; font-size: 13.5px; font-weight: 600; } .pcTools .pcZ { width: 38px; padding: 0; display: grid; place-items: center; }
+  .pcVues { display: flex; flex: none; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--card); } .pcVues button { width: auto; min-height: 34px; padding: 0 11px; border-radius: 0; background: none; color: var(--mute); font-size: 13.5px; font-weight: 500; } .pcVues button + button { border-left: 1px solid var(--line); } .pcVues button:hover { background: var(--soft); } .pcVues button.on { color: var(--txt); font-weight: 700; }   /* « Plan | Satellite » de GeoLoc */
   .pcTools button.on { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
-  .pcLeg { display: flex; gap: 2px; flex-wrap: wrap; margin-left: -6px; }
-  @container (max-width: 720px) { .pcLeg button { padding: 0 4px !important; gap: 5px !important; font-size: 12.5px !important; } .pcLeg i { width: 18px !important; height: 18px !important; } .pcTools { gap: 4px !important; } .pcTools button { padding: 0 9px !important; font-size: 13px !important; } .pcTools .pcZ { padding: 0 !important; width: 32px !important; } }
+  .pcLeg { display: flex; flex: 1; min-width: 0; gap: 2px; flex-wrap: wrap; margin-left: -6px; }
+  @container (max-width: 720px) { .pcLeg button { padding: 0 4px !important; gap: 5px !important; font-size: 12.5px !important; } .pcLeg i { width: 18px !important; height: 18px !important; } .pcTools { gap: 4px !important; } .pcTools button { padding: 0 9px !important; font-size: 13px !important; } .pcTools .pcZ { padding: 0 !important; width: 36px !important; } .pcVues button { padding: 0 9px; font-size: 13px; } }
   @container (max-width: 420px) { .pcLeg { gap: 0; } .pcLeg button { gap: 4px !important; padding: 0 3px !important; } .pcLeg .fin { display: none; } }
   .pcLeg button { display: flex; align-items: center; gap: 6px; width: auto; min-height: 34px; padding: 0 7px 0 6px; border-radius: 9px; background: none; color: var(--mute); font-size: 13px; font-weight: 500; white-space: nowrap; } .pcLeg button:hover, .pcLeg button.on { background: var(--soft); color: var(--txt); } .pcLeg b { font-weight: 700; color: var(--txt); }
   .pcLeg i { width: 20px; height: 20px; box-sizing: border-box; border-radius: 6px; border: 3px solid var(--c); display: grid; place-items: center; color: transparent; flex: none; } .pcLeg .on i { background: var(--c) !important; color: #fff; } .pcLeg .u-o.on i { color: #1b1f1a; }
@@ -1127,7 +1127,7 @@
 <!-- ===== Écran PC de la desk (option) ===== -->
 <section id="pc" aria-label="Commandes en attente et carte">
   <aside class="pcList"><div id="pcFil"></div><div class="pcZone"><div id="pcDecor"></div><div class="pcRows" id="pcRows"></div></div><button class="pcAdd" data-a="addOrder">+ Ajouter une commande</button></aside>
-  <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcLeg" id="pcLeg" title="Limites des communes : © les contributeurs d'OpenStreetMap"></div><div class="pcTools" id="pcTools"></div></div>
+  <div class="pcMid"><div class="pcBar" id="pcBar"><div class="pcVues" id="pcVues" role="group" aria-label="Fond de carte"></div><div class="pcLeg" id="pcLeg" title="Limites des communes : © les contributeurs d'OpenStreetMap"></div><div class="pcTools" id="pcTools"></div></div>
     <div class="pcWrap"><div id="pcMap"></div><div class="pcNo hidden" id="pcNo"></div></div>
     <div class="pcBand" id="pcBand"><div class="pcRoute" id="pcRoute"></div></div><div class="pcPop" id="pcPop"></div></div>
   <div class="pcGrip" id="pcGripL" role="separator" aria-orientation="vertical" aria-label="Largeur de la liste" tabindex="0"></div>
@@ -5261,7 +5261,10 @@ function pcRender() {
   if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
   }
   put('pcLeg', [['n', 'retard'], ['r', '- de 10 min'], ['o', '10 à 20'], ['g', '+ de 20'], ['b', 'différée']].map(([u, t]) => { const n = free.filter(r => pcUrg(r) === u).length, on = colNow().includes(u); return `<button class="u-${u} ${on ? 'on' : ''}" data-a="pcCol" data-v="${u}" role="checkbox" aria-checked="${on}" title="${on ? 'Ne plus filtrer' : 'Ne montrer que ces commandes'}"><i><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.4 4.8 9 10 3.2"/></svg></i><span>${t.replace(/ min$/, '<span class="fin"> min</span>')}</span><b>${n}</b></button>`; }).join(''));
-  put('pcTools', pcMap ? `<button data-a="pcSat" class="${pcMap.getMapTypeId() === 'hybrid' ? 'on' : ''}">Satellite</button><button data-a="pcFit">Recentrer</button>${mini ? `<button data-a="pcBig" aria-pressed="${pcBig}">${pcBig ? 'Réduire' : 'Agrandir'}</button>` : ''}${[['pcOut', 'Dézoomer', 'M5 12h14'], ['pcIn', 'Zoomer', 'M5 12h14M12 5v14']].map(([a, t, d]) => `<button class="pcZ" data-a="${a}" title="${t}" aria-label="${t}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}` : '');
+  const sat = pcMap && pcMap.getMapTypeId() === 'hybrid';
+  put('pcVues', pcMap ? [['', 'Plan'], ['1', 'Satellite']].map(([v, t]) => `<button data-a="pcSat" data-v="${v}" class="${!!v === sat ? 'on' : ''}" aria-pressed="${!!v === sat}">${t}</button>`).join('') : '');
+  // zoom : molette, pincement ou double-clic (pas de boutons − et +)
+  put('pcTools', pcMap ? `${mini ? `<button data-a="pcBig" aria-pressed="${pcBig}">${pcBig ? 'Réduire' : 'Agrandir'}</button>` : ''}<button class="pcZ" data-a="pcFit" aria-label="Recentrer la carte"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg></button>` : '');
   pcBandSet(pcRouteHtml(sel));
   put('pcPop', !mini && sel.length && group.ids.length && dirPick ? `<div class="pcPick">${pickPanel('g')}</div>` : ''); pcPopPos();
   pcMapLoad(); pcDraw(pool.filter(pcMontre), sel);
@@ -5364,7 +5367,9 @@ function pcMapInit() {
   pcZone = new G.Polyline(Object.assign({ map: pcMap, path: pcZonePts(), clickable: false, zIndex: 1 }, pcZoneTrait(false)));
   pcMap.addListener('dragstart', () => { pcMoved = true; pcZoomed = false; });
   const stop = () => { pcAnim = null; };
-  $('pcMap').addEventListener('wheel', () => { stop(); pcZoomed = false; clearTimeout(pcZT); }, { passive: true, capture: true });
+  const main = () => { stop(); pcMoved = true; pcZoomed = false; clearTimeout(pcZT); };   // la desk zoome elle-même : une nouvelle commande ne recadre plus la carte, jusqu'à « Recentrer »
+  $('pcMap').addEventListener('wheel', main, { passive: true, capture: true }); $('pcMap').addEventListener('dblclick', main, { passive: true, capture: true });
+  $('pcMap').addEventListener('touchstart', e => { if (e.touches.length > 1) main(); }, { passive: true, capture: true });
   $('pcMap').addEventListener('pointerdown', stop, { passive: true, capture: true });   // la desk reprend la main tout de suite
   pcLine = { _p: [] };   // le trajet, dessiné par Pins.route()
   // épingle : taille de GeoLoc (mesurée sur photo) ; case : un peu plus grande que dans GeoLoc (38 × 27) pour bien lire le N° et l'heure. À garder comme dans le CSS (.pcPin)
@@ -5468,7 +5473,6 @@ function pcTout() {   // version douce : la vue actuelle montre déjà toutes le
   const la = P.map(p => p.lat), lo = P.map(p => p.lng), max = Math.max(...la), min = Math.min(...la), x0 = Math.min(...lo), x1 = Math.max(...lo);
   return max < e.north - h * .08 && min > e.south + h * (pcFixe() ? (PC_BANDE + 50) / pcMapH() : .04) && x0 > e.west + w * .04 && x1 < e.east - w * .04 && (h < .2 || (max - min) / h > .35 || (x1 - x0) / w > .35); }
 const pcMapH = () => $('pcMap').closest('.pcMid').clientHeight - $('pcBar').offsetHeight - (pcFixe() ? 0 : pcBandH);   // hauteur de la carte une fois le bandeau en place
-function pcZoomBy(d) { if (!pcMap) return; clearTimeout(pcZT); pcMoved = true; pcZoomed = false; const a = pcAnim; pcGlide(a ? a.c : pcW2(pcMap.getCenter().toJSON()), Math.max(7, Math.min(18, (a ? a.z : pcMap.getZoom()) + d))); }   // clics rapprochés : ils s'additionnent
 function pcGlide(c1, z1) {
   const k = Math.pow(2, z1), W = $('pcMap').clientWidth, H = pcMapH();
   const z0 = pcMap.getZoom(), cc = pcMap.getCenter(), first = !pcMap._go; pcMap._go = true;
@@ -5754,9 +5758,7 @@ document.addEventListener('click', async e => {
       case 'pcBig': pcBig = !pcBig; pcMoved = false; pcRender(); (pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
       case 'pcPick': if (longPressed) { longPressed = false; break; } pcPick(id); break;
       case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
-      case 'pcIn': pcZoomBy(1); break;
-      case 'pcOut': pcZoomBy(-1); break;
-      case 'pcSat': if (pcMap) { const sat = pcMap.getMapTypeId() !== 'hybrid'; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRender(); } break;
+      case 'pcSat': if (pcMap && !!b.dataset.v !== (pcMap.getMapTypeId() === 'hybrid')) { const sat = !!b.dataset.v; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); (pcDoux() && pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
       case 'pcKeySave': {
         const k = $('pcGKey').value.trim();
