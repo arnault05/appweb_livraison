@@ -429,10 +429,9 @@
   .filB button.on { background: var(--blue); color: var(--on-blue); } .filB i { font-style: normal; font-weight: 500; opacity: .65; margin-left: 5px; }
   .filD { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin: -4px 0 12px; padding: 3px; border-radius: 12px; background: var(--soft); }
   .filD button { min-height: 38px; padding: 0 2px; border-radius: 9px; font-size: 13.5px; font-weight: 500; background: transparent; color: var(--txt); width: auto; white-space: nowrap; } .filD button.on { background: var(--card); color: var(--blue); font-weight: 700; }
-  #pcFil .filD { margin: 0 0 8px; } #pcFil .filD button { min-height: 32px; font-size: 12px; letter-spacing: -.02em; }
   .filR { width: 100%; min-height: 42px; margin-top: 8px; background: transparent; color: var(--mute); font-size: 14px; font-weight: 500; } .filR b { color: var(--blue); margin-left: 4px; }
   .filU { display: block; width: 100%; min-height: 40px; margin: 0 0 8px; padding: 4px 8px; border-radius: 10px; background: var(--card); border: 2px solid #e30613; color: var(--txt); font-size: 13.5px; font-weight: 500; } .filU b { color: var(--red, #cf3434); margin-left: 2px; }
-  #pcFil:empty { display: none; } #pcFil { padding: 8px 8px 0; } #pcFil .filB { margin: 0 0 8px; gap: 4px; } #pcFil .filB button { min-height: 32px; padding: 0 8px; font-size: 13px; } #pcFil .filB i { margin-left: 3px; }
+  #pcFil .filU { width: calc(100% - 16px); margin: 8px; }
   .ngrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-top: 6px; }
   .ntile { position: relative; min-height: 56px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--line); color: var(--txt);
     flex-direction: column; gap: 2px; -webkit-touch-callout: none; user-select: none; }
@@ -973,8 +972,10 @@
   /* fond des lignes : le dégradé gris de GeoLoc ; vert clair quand la commande est choisie */
   .pcList { --rg: linear-gradient(#aaa, #c1c1c1 2px, #dadada 12px, #ececec 27px, #fff); --rh: linear-gradient(#999, #aeaeae 2px, #c6c6c6 12px, #d8d8d8 27px, #ebebeb); --ro: linear-gradient(#7d9a86, #93ad9b 2px, #a9c0b0 12px, #bccfc2 27px, #d0dfd5); }
   :root[data-theme="dark"] .pcList { --rg: linear-gradient(#414943, #2e352f 2px, #1d221e); --rh: linear-gradient(#4b554d, #39423b 2px, #29302a); --ro: linear-gradient(#6d8763, #48603f 2px, #30422b); }
-  .pcList .filB button:not(.on) { background: #e4e4e4; color: #222; } .pcList .filB button.on { background: #555; color: #fff; } .pcList .pcAdd, .pcList .pcAdd:not(:hover) { background: linear-gradient(#fafafa, #e2e2e2); border-top-color: #ccc; color: #222; } .pcList .pcAdd:hover { background: #dcdcdc; }
-  :root[data-theme="dark"] .pcList .filB button:not(.on) { background: #2a302b; color: var(--txt); } :root[data-theme="dark"] .pcList .pcAdd, :root[data-theme="dark"] .pcList .pcAdd:not(:hover) { background: #242a25; border-top-color: #343b35; color: var(--txt); }
+  .pcTit { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px; margin-bottom: 8px; box-sizing: border-box; background: linear-gradient(#828282, #6e6e6e); color: #fff; font: 700 15px/1.2 var(--sans); } .pcTit b { flex: none; min-width: 26px; padding: 3px 7px; box-sizing: border-box; border-radius: 99px; background: #fff; color: #000; font-size: 14px; line-height: 1.15; text-align: center; }   /* bandeau de GeoLoc */
+  :root[data-theme="dark"] .pcTit { background: linear-gradient(#4a514c, #3a403c); }
+  .pcList .pcAdd, .pcList .pcAdd:not(:hover) { background: linear-gradient(#fafafa, #e2e2e2); border-top-color: #ccc; color: #222; } .pcList .pcAdd:hover { background: #dcdcdc; }
+  :root[data-theme="dark"] .pcList .pcAdd, :root[data-theme="dark"] .pcList .pcAdd:not(:hover) { background: #242a25; border-top-color: #343b35; color: var(--txt); }
   .pcRow:hover, .pcRow.hov { background: var(--rh); } .pcRow.on { background: var(--ro); }
   .pcRow:focus-visible, .pcPin:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
   /* liste façon GeoLoc : même genre de police, case pleine (comme les étiquettes de la carte), barre du temps restant sous chaque commande */
@@ -1031,11 +1032,11 @@
   .pcRtL { position: absolute; left: 0; top: 0; pointer-events: none; } .pcRtL svg { position: absolute; overflow: visible; } .pcRtL path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .pcRtL .a { stroke: #fff; stroke-width: 11.5; } .pcRtL .b { stroke: #2b302a; stroke-width: 8; } .pcRtL .c { stroke: #fff; stroke-width: 1.9; transition: opacity .2s; } .pcRtL.mv .c { opacity: 0; transition: none; }
   .pcOv { position: absolute; left: 0; top: 0; width: 0; height: 0; } .pcOv svg { position: absolute; overflow: visible; left: 0; top: 0; pointer-events: none; }
-  .pcPin { position: absolute; left: 0; top: 0; width: 38px; height: 27px; min-height: 0; box-sizing: border-box; border-radius: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--c); color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; border: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.8); cursor: pointer; padding: 0; } .pcPin.u-o { color: #000; }
+  .pcPin { position: absolute; left: 0; top: 0; width: 44px; height: 33px; min-height: 0; box-sizing: border-box; border-radius: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--c); color: #fff; font: 700 16px/1 Arial, Helvetica, sans-serif; border: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.8); cursor: pointer; padding: 0; } .pcPin.u-o { color: #000; }
   .pcGr { position: absolute; left: 0; top: 0; } .pcGr.on { z-index: 2; } .pcGr:hover, .pcGr:has(.hov) { z-index: 3; }
   .pcG { transform-origin: 0 0; } .pcG path, .pcG circle { pointer-events: all; cursor: pointer; } .pcG .h { fill: none; stroke: #fff; stroke-width: 5.5; stroke-opacity: .7; } .pcG .e { fill: rgba(255,255,255,.35); stroke: #1b1f1a; stroke-width: 2.6; } .pcG circle { fill: #fff; stroke: #1b1f1a; stroke-width: 2.6; }
   .pcG.on { z-index: 2; } .pcG.on .e { fill: var(--c); stroke: var(--c); } .pcG text { fill: #fff; font: 700 16px/1 var(--sans); } .pcG.u-o text { fill: #1b1f1a; } .pcG.dim { opacity: .55; } .pcG.hov { transform: scale(1.14); z-index: 4; }
-  .pcPin small { font-size: 11.5px; font-weight: 700; margin-top: 0; color: inherit; } .pcPin.on { z-index: 1; outline: 2px solid #1b1f1a; outline-offset: 0; } .pcPin.hov { transform: scale(1.14); transform-origin: 0 0; z-index: 2; }
+  .pcPin small { font-size: 13.5px; font-weight: 700; margin-top: 0; color: inherit; } .pcPin.on { z-index: 1; outline: 2px solid #1b1f1a; outline-offset: 0; } .pcPin.hov { transform: scale(1.14); transform-origin: 0 0; z-index: 2; }
   .pcPin.dim { opacity: .55; }
   /* heure prévue atteinte ou dépassée, toujours pas partie : sur la carte seulement, le cadre rouge s'éclaircit doucement */
   /* PC du shop : Windows 7, bloqué sur Chrome 109. Rien de plus récent dans l'app (color-mix, toSorted, light-dark…) */
@@ -2811,7 +2812,8 @@ const FIL_M = 'v2_filtre_min', FIL_MINS = [30, 45, 60, 90, 120, 180];
 const filMin = () => { const m = +localStorage.getItem(FIL_M); return FIL_MINS.includes(m) ? m : 60; };
 const filDur = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 : '');
 const FIL = { h1: ['', r => urgency(r) <= filMin()], midi: ['Midi', r => todayMins(r.heure_prevue) < RESET_MIDI * 60], soir: ['Soir', r => todayMins(r.heure_prevue) >= RESET_MIDI * 60] };
-function filNow() { try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 'null'); return f && FIL[f.v] && f.s === shiftStart() ? f.v : ''; } catch (e) { return ''; } }
+// Écran PC : pas de filtre d'heure (bandeau de titre à la place, comme GeoLoc), même s'il en reste un d'enregistré ; les couleurs de la légende trient toujours
+function filNow() { if (pcOn()) return ''; try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 'null'); return f && FIL[f.v] && f.s === shiftStart() ? f.v : ''; } catch (e) { return ''; } }
 // Légende de la carte (grand écran) : on coche une ou plusieurs couleurs ; rien de coché = tout. Pas retenu : une page rouverte ou un nouveau service montre tout.
 let pcCols = { v: [], s: null };
 const colNow = () => pcOn() && pcCols.s === shiftStart() ? pcCols.v : [];
@@ -5063,7 +5065,7 @@ const pcMini = () => pcVeut() && !pcWide.matches && tab === 'work';     // tél�
 const pcVue = () => pcOn() || pcMini();
 const pcFixe = () => pcDoux() && pcOn(), PC_BANDE = 160;    // version douce : le bandeau passe par-dessus la carte (elle ne change jamais de taille) ; place gardée en bas pour lui
 const PC_EP = 'M0 0C-3.5-8.5-13-15.5-13-26a13 13 0 1 1 26 0C13-15.5 3.5-8.5 0 0z';   // épingle, pointe en 0,0
-const pcPad = () => pcMini() ? [44, 48, 48, 24] : pcFixe() ? [56, 60, 76 + PC_BANDE, 60] : [56, 60, 76, 60];    // marges autour des commandes : haut, droite, bas, gauche
+const pcPad = () => pcMini() ? [44, 54, 54, 24] : pcFixe() ? [56, 66, 82 + PC_BANDE, 60] : [56, 66, 82, 60];    // marges autour des commandes : haut, droite, bas, gauche
 // PC du shop (Windows 7, lent) : version douce. Rien ne s'anime, la carte ne bouge pas quand on clique ; « Recentrer » cadre le trajet choisi, d'un coup.
 const pcDoux = () => !!me && nomKey(me.nom) === 'pc shop' || /Windows NT 6\.1/.test(navigator.userAgent);
 let pcMode = '', pcBig = false;   // pcBig : carte agrandie (petit écran)
@@ -5251,7 +5253,7 @@ function pcRender() {
       <span class="pcTps" aria-hidden="true">${!barre(d) ? '' : `<i style="width:${barre(d)}%"></i><em style="left:calc((100% - 14px) * ${barre(d) / 100})"></em>`}</span></button>`; };
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
   const rou = free.filter(r => 'nr'.includes(pcUrg(r)) && !filVoit(r)).length;   // une urgence cachée par la couleur se voit toujours
-  put('pcFil', filBar(free) + (rou ? `<button class="filU" data-a="fil" data-v="">${plural(rou, 'commande')} urgente${rou > 1 ? 's' : ''} cachée${rou > 1 ? 's' : ''} · <b>Tout voir</b></button>` : ''));
+  put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span>Commandes en attente de livraison</span><b title="À attribuer">${free.length}</b></div>` + (rou ? `<button class="filU" data-a="fil" data-v="">${plural(rou, 'commande')} urgente${rou > 1 ? 's' : ''} cachée${rou > 1 ? 's' : ''} · <b>Tout voir</b></button>` : ''));
   put('pcRows', free.length ? (vues.map(row).join('') || '<div class="muted" style="padding:16px 14px 6px">Aucune commande de cette couleur.</div>') + filReste(free, vues) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
   // le décor n'existe que quand il n'y a plus aucune commande ; sinon fond de base, rien qui bouge
   if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
@@ -5363,8 +5365,8 @@ function pcMapInit() {
   $('pcMap').addEventListener('wheel', () => { stop(); pcZoomed = false; clearTimeout(pcZT); }, { passive: true, capture: true });
   $('pcMap').addEventListener('pointerdown', stop, { passive: true, capture: true });   // la desk reprend la main tout de suite
   pcLine = { _p: [] };   // le trajet, dessiné par Pins.route()
-  // mêmes tailles que dans GeoLoc (mesurées sur photo, par rapport à une ligne de la liste de 60 px) ; étiquette : comme dans le CSS (.pcPin)
-  const ew = 24, eh = 34, pw = 38, ph = 27;
+  // épingle : taille de GeoLoc (mesurée sur photo) ; case : un peu plus grande que dans GeoLoc (38 × 27) pour bien lire le N° et l'heure. À garder comme dans le CSS (.pcPin)
+  const ew = 24, eh = 34, pw = 44, ph = 33;
   class Pins extends G.OverlayView {   // toutes les étiquettes ensemble. Comme GeoLoc : la pointe de l'épingle est sur l'adresse exacte, et touche toujours le coin en haut à gauche de la case
     onAdd() { this.el = document.createElement('div'); this.el.className = 'pcOv'; this.getPanes().overlayMouseTarget.appendChild(this.el);
       this.rt = document.createElement('div'); this.rt.className = 'pcRtL'; this.rt.innerHTML = '<svg width="1" height="1"><path class="a"/><path class="b"/><path class="c"/></svg>'; this.getPanes().overlayLayer.appendChild(this.rt); G.OverlayView.preventMapHitsFrom(this.el); }
