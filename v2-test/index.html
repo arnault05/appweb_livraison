@@ -1746,6 +1746,7 @@ function lotSet(changes) {   // changes : [[id, {champs}], …]
 function requestRender() {
   if (me && me.role === 'admin' && (adminEdit || ($('anFirst') && ($('anFirst').value || $('anLast').value)))) { dirty = true; return; }
   const a = document.activeElement;
+  openEdits.forEach(id => { if (!document.getElementById('edit-' + id)) openEdits.delete(id); });   // fiche plus à l'écran : elle ne doit plus bloquer l'affichage
   if (openEdits.size || (a && a.matches && a.matches('#list input, #list select, #list textarea'))) { dirty = true; return; }
   render();
 }
@@ -4014,6 +4015,7 @@ function setTab(t) {
   if (t !== 'profile' && t !== 'horaire') lastTab = t;
   if (t === 'horaire') { hDay = localDay(); loadPlanAll(true); }
   profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null; etaDraft = null; aDetail = null; aBackTo = ''; kaP.cur = null; kaTelV = 's'; kpCalc = false;
+  openEdits.clear();   // on quitte la page : une fiche en modification est refermée
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'stats' && me) loadAdminStats(true);
   if (t === 'alerts' && me) { loadAdminAlerts(true); geoStatusAt = 0; loadGeoStatus(); loadSrc(true); }
