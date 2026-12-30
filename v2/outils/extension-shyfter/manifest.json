@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Sushi Drive · Shyfter",
+  "version": "1.3",
+  "description": "Envoie l'horaire des livreurs et des desks de Shyfter vers Sushi Drive (lecture seule, rien n'est modifié dans Shyfter).",
+  "minimum_chrome_version": "111",
+  "content_scripts": [
+    {
+      "matches": ["https://v3-app.shyfter.co/*"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}
