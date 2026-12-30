@@ -675,7 +675,8 @@
   .kpLink + .hInfo { margin-top: 16px; } .kpTot b { font-weight: 700 !important; } .kpTot span { color: var(--txt) !important; }
   .kpGo, .kpGo2 { width: 100%; min-height: 56px; margin-top: 12px; } .kpGo2 { min-height: 52px; margin-top: 10px; }
   .kpT { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; } .kpT > div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; } .kpT small { display: block; font-size: 13px; color: var(--mute); } .kpT b { display: block; font: 500 24px var(--mono); letter-spacing: -.03em; margin-top: 4px; }
-  .kpL { padding-top: 2px; padding-bottom: 2px; } .kpR { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; min-height: 56px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--txt); text-align: left; font-size: 16px; font-weight: 400; } .kpR:first-child { border-top: 0; }
+  .kpPli { width: 100%; min-height: 56px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--txt); display: flex; align-items: center; justify-content: space-between; font-size: 17px; } .kpPli b { font-weight: 600; } .kpPli svg { color: var(--mute); transition: transform .18s; } .kpPli[aria-expanded="true"] svg { transform: rotate(90deg); } .kpFl { color: var(--mute); font-weight: 400; } @media (max-width: 359px) { .kpV { white-space: normal; } }
+  .kpL { padding-top: 2px; padding-bottom: 2px; margin-top: 12px; } .kpR { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; min-height: 56px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--txt); text-align: left; font-size: 16px; font-weight: 400; } .kpR:first-child { border-top: 0; }
   .kpR > span:first-child { flex: 1; min-width: 0; } .kpR b { font-weight: 500; } .kpR small { display: block; font-size: 13px; color: var(--mute); margin-top: 2px; line-height: 1.35; } .kpR .ko, .kpHint .ko { color: var(--warn); }
   .kpV { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .kpV i { display: block; font-style: normal; font-size: 13px; color: var(--mute); margin-top: 2px; } .kpV i.ok { color: var(--blue); } .kpV i.ko { color: var(--warn); } .kpR .go, .kpEntry .go { color: var(--mute); flex: none; }
   .kpHint { font-size: 14px; color: var(--mute); min-height: 20px; margin-top: 8px; } .kpHint b { color: var(--txt); } .kpHint .ko { font-weight: 500; } input.kpIn { font-size: 24px; font-variant-numeric: tabular-nums; }
@@ -4770,7 +4771,7 @@ function kpListeSet(l) {
   if (tab === 'km' && !kpOn()) { kpF = null; tab = 'work'; }
 }
 const KP_CACHE = 'v2_kp_cache', KP_CAR = { perso: 'Ma voiture', shop: 'Voiture du shop' };
-let kpD = null, kpAt = 0, kpErr = false, kpF = null, kpCalc = false, kpAll = { shifts: false, pleins: false };
+let kpD = null, kpAt = 0, kpErr = false, kpF = null, kpCalc = false, kpAll = { shifts: false, pleins: false }, kpOuv = { shifts: false, pleins: false };
 const nKm = n => Math.round(n || 0).toLocaleString('fr-BE'), nL = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const kpDay = t => dayLabel(ymd(new Date(t))), kpOpenS = () => kpD && kpD.shifts.find(s => s.statut === 'ouvert'), kpKm = s => s.km_fin != null && s.km_debut != null ? s.km_fin - s.km_debut : null;
 const kpPutD = d => { if (!d || !d.droit || !d.shifts) throw new Error('réponse vide'); kpD = d; kpD._nom = me.nom; kpAt = Date.now(); kpErr = false; try { localStorage.setItem(KP_CACHE, JSON.stringify(d)); } catch (e) {} };
@@ -4800,11 +4801,16 @@ function kpRender() {
       <button class="primary" style="margin-top:14px" data-a="kpGo" data-v="fin">Clôturer le shift</button></div>`
     : '<button class="primary kpGo" data-a="kpGo" data-v="debut">Démarrer le shift</button>';
   h += '<button class="ghost kpGo2" data-a="kpGo" data-v="plein">Plein d\'essence</button>';
-  h += `<h2>30 derniers jours</h2><div class="kpT">${[['Km', nKm(m.km)], ['Litres gagnés', nL(m.gagnes)], ['Litres pris', nL(m.pris)], ['Shifts voiture shop', m.shop]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
-  const past = kpD.shifts.filter(x => x.statut !== 'ouvert'), cut = (L, k) => kpAll[k] ? L : L.slice(0, 5), more = (L, k) => L.length > 5 ? `<button class="undoLink" data-a="kpMore" data-v="${k}">${kpAll[k] ? 'Montrer moins' : 'Tout voir (' + L.length + ')'}</button>` : '';
-  h += `<h2>Mes shifts</h2><div class="card kpL" data-key="kp-shifts">${cut(past, 'shifts').map(x => { const km = kpKm(x);
-    return `<div class="kpR"><span><b>${kpDay(x.debut_at)}</b><small>${hhmm(x.debut_at)} – ${hhmm(x.fin_at)}${x.voiture === 'shop' ? ' · voiture du shop' : ''}${x.statut === 'valide' && x.km_ok != null && x.km_ok !== km ? ' · ' + nKm(x.km_ok) + ' km comptés' : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></span><span class="kpV"><b>${km != null ? nKm(km) + ' km' : '–'}</b></span></div>`; }).join('') || '<div class="muted" style="padding:12px 0">Tes shifts apparaîtront ici.</div>'}${more(past, 'shifts')}</div>${past.some(x => x.statut === 'valide' && x.km_ok != null && x.km_ok < kpKm(x)) ? '<div class="muted" style="margin-top:8px;font-size:13px">Km comptés : au plus ceux de tes livraisons, plus 10 %. Une erreur ? Parles-en à un admin.</div>' : ''}`;
-  h += `<h2>Mes pleins</h2><div class="card kpL" data-key="kp-pleins">${cut(kpD.pleins, 'pleins').map(x => `<div class="kpR"><span><b>${kpDay(x.fait_at)}</b><small>${hhmm(x.fait_at)} · ${KP_CAR[x.voiture].toLowerCase()}</small></span><span class="kpV"><b>${nL(x.litres)} L</b></span></div>`).join('') || '<div class="muted" style="padding:12px 0">Aucun plein noté.</div>'}${more(kpD.pleins, 'pleins')}</div>`;
+  // historique : 30 jours, comme l'ancienne app ; les deux listes se déplient, puis « Voir plus ancien »
+  const lt = x => { const k = x.km_ok ?? kpKm(x); return x.voiture === 'perso' && k != null && x.conso ? k * x.conso / 100 : null; }, j30 = Date.now() - 30 * 86400e3;
+  const pli = (k, titre, L, at, ligne, vide) => { const R = L.filter(x => Date.parse(x[at]) > j30), V = kpAll[k] ? L : R, o = kpOuv[k];
+    return `<div class="card kpL" data-key="kp-${k}"><button class="kpPli" data-a="kpPli" data-v="${k}" aria-expanded="${o}"><b>${titre} (${V.length})</b><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>${!o ? '' : (V.map(ligne).join('') || `<div class="muted" style="padding:12px 0">${vide}</div>`) + (L.length > R.length ? `<button class="undoLink" data-a="kpMore" data-v="${k}">${kpAll[k] ? '30 derniers jours seulement' : 'Voir plus ancien (' + (L.length - R.length) + ')'}</button>` : '')}</div>`; };
+  const past = kpD.shifts.filter(x => x.statut !== 'ouvert');
+  h += `<h2>Mon historique</h2><div class="muted" style="margin-top:2px;font-size:14px">30 derniers jours</div><div class="kpT">${[['Km (ma voiture)', nKm(m.km) + ' km'], ['Litres gagnés', nL(m.gagnes) + ' L'], ['Litres pris avec la carte', nL(m.pris) + ' L'], ['Shifts voiture shop', m.shop]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
+  h += pli('shifts', 'Mes shifts', past, 'debut_at', x => { const km = kpKm(x), l = lt(x);
+    return `<div class="kpR"><span><b>${kpDay(x.debut_at)}</b><small>${hhmm(x.debut_at)} – ${hhmm(x.fin_at)}${x.voiture === 'shop' ? ' · voiture du shop' : ''}${x.statut === 'valide' && x.km_ok != null && x.km_ok !== km ? ' · ' + nKm(x.km_ok) + ' km comptés' : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></span><span class="kpV"><b>${km != null ? nKm(km) + ' km' : '–'}${l != null ? ` <span class="kpFl">→</span> +${nL(l)} L` : ''}</b></span></div>`; }, 'Tes shifts apparaîtront ici.');
+  if (kpOuv.shifts && past.some(x => x.statut === 'valide' && x.km_ok != null && x.km_ok < kpKm(x))) h += '<div class="muted" style="margin-top:8px;font-size:13px">Km comptés : au plus ceux de tes livraisons, plus 10 %. Une erreur ? Parles-en à un admin.</div>';
+  h += pli('pleins', 'Mes pleins', kpD.pleins, 'fait_at', x => `<div class="kpR"><span><b>${kpDay(x.fait_at)}</b><small>${hhmm(x.fait_at)} · ${KP_CAR[x.voiture].toLowerCase()}${x.solde != null ? '<br>Solde après plein : ' + nL(x.solde) + ' L' : ''}</small></span><span class="kpV"><b>${nL(x.litres)} L</b></span></div>`, 'Aucun plein noté.');
   if (kpErr) h += '<div class="muted" style="text-align:center;margin-top:12px">Pas de réseau : ce sont tes derniers chiffres connus.</div>';
   $('list').innerHTML = h;
 }
@@ -6010,6 +6016,7 @@ document.addEventListener('click', async e => {
       case 'profBack': profileView = 'main'; resetAnimations(); render(); window.scrollTo(0, 0); break;
       case 'kpReload': kpErr = false; render(); await kpLoad(true); break;
       case 'kpCalc': kpCalc = !kpCalc; render(); break;
+      case 'kpPli': kpOuv[b.dataset.v] = !kpOuv[b.dataset.v]; render(); break;
       case 'kpMore': kpAll[b.dataset.v] = !kpAll[b.dataset.v]; render(); break;
       case 'kpGo': kpOpen(b.dataset.v); break;
       case 'kpClose': kpClose(); break;
