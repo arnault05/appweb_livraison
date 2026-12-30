@@ -607,6 +607,8 @@
   .hbar .ht { height: 12px; }
   .hbar .ht i { display: block; height: 100%; background: var(--blue); border-radius: 0 4px 4px 0; }
   .hbar b { font: 500 14px var(--mono); font-variant-numeric: tabular-nums; }
+  .srcH { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .srcH .undoLink { width: auto; margin: 0; padding: 0; min-height: 44px; flex: none; text-transform: none; letter-spacing: 0; }
+  .srcT { font-size: 17px; font-weight: 600; } .srcB + .srcB { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 14px; } .srcR { display: flex; align-items: center; gap: 12px; padding: 10px 0; } .srcR .tx { flex: 1; min-width: 0; } .srcR b { font-weight: 500; } .srcR small { display: block; color: var(--mute); font-size: 13px; line-height: 1.35; margin-top: 2px; font-weight: 400; } .srcR .dot2 { margin: 0 4px; } .srcN { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
   .stRow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
   .stRow:first-child { border-top: 0; }
   .stRow .tx { flex: 1; min-width: 0; } .stRow .tx small { display: block; color: var(--mute); font-size: 13px; margin-top: 2px; }
@@ -1635,6 +1637,24 @@ async function loadTkStatus() {
   if (!me || me.role !== 'admin' || Date.now() - tkStatusAt < 30000) return;
   tkStatusAt = Date.now();
   try { const r = await api('takeaway_status?select=*&id=eq.1'); tkStatus = r && r[0] || null; requestRender(); } catch (e) {}
+}
+// ---- D'où viennent les commandes : quel ordinateur envoie GeoLoc, Takeaway et Shyfter (admin → Alertes) ----
+let srcD = null, srcAt = 0, srcAll = false;
+async function loadSrc(force) {
+  if (!me || me.role !== 'admin' || (!force && Date.now() - srcAt < 15000)) return;
+  srcAt = Date.now();
+  try { const r = await rpc('admin_sources', {}); if (r && r.postes) srcD = r; requestRender(); } catch (e) {}   // base sans le suivi : rien d'affiché
+}
+const SRC = { geoloc: ['GeoLoc', 7], takeaway: ['Takeaway', 7], shyfter: ['Shyfter (horaire)', 25] };   // nom, minutes sans envoi avant « silencieux »
+function srcHtml() {
+  if (!srcD) return '';
+  const quand = t => { const m = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 60000)), jour = new Date(t).toDateString() === new Date().toDateString(); return (jour ? '' : new Date(t).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' à ') + hhmm(t) + (jour ? ' · ' + (m < 1 ? "à l'instant" : 'il y a ' + fmtDur(m)) : ''); };
+  const bloc = k => { const L = srcD.postes.filter(x => x.source === k);
+    return `<div class="srcB"><div class="srcT">${SRC[k][0]}</div>${L.map(x => { const on = Date.now() - Date.parse(x.last_at) < SRC[k][1] * 60000;
+      return `<div class="srcR"><span class="dot2 ${on ? 'on' : ''}"></span><span class="tx"><b>${esc(x.poste)}</b><small>${on ? 'Connecté' : 'Silencieux'} · dernier envoi ${quand(x.last_at)}${x.version ? ' · extension ' + esc(x.version) : ''}</small></span>${k === 'shyfter' ? '' : `<span class="srcN"><b>${+x.jour || 0}</b><small>reçue${x.jour > 1 ? 's' : ''} auj.</small></span>`}</div>`; }).join('') || '<div class="muted" style="font-size:14px;padding:6px 0">Aucun envoi reçu pour l\'instant.</div>'}</div>`; };
+  const R = srcD.recues || [], V = srcAll ? R : R.slice(0, 5);
+  return `<h2 class="srcH">D'où viennent les commandes<button class="undoLink" data-a="srcRe">Actualiser</button></h2><div class="card" data-key="al-src">${Object.keys(SRC).map(bloc).join('')}</div>
+    <div class="card" data-key="al-srcL" style="margin-top:12px"><div class="srcT">Dernières commandes reçues</div>${V.map(r => `<div class="srcR"><span class="tx"><b>${r.commande ? 'N° ' + esc(r.commande) : 'Sans numéro'} · ${(SRC[r.source] || [esc(r.source)])[0]}</b><small>${esc(r.poste)}</small></span><span class="srcN"><small>${quand(r.recu_at).replace(' · ', '<br>')}</small></span></div>`).join('') || '<div class="muted" style="font-size:14px;padding:6px 0">Aucune depuis la mise en place du suivi.</div>'}${R.length > 5 ? `<button class="undoLink" data-a="srcMore">${srcAll ? 'Montrer moins' : 'Voir les ' + R.length + ' dernières'}</button>` : ''}</div>`;
 }
 async function loadGeoStatus() {
   if (!me || me.role === 'livreur' || Date.now() - geoStatusAt < 30000) return;
@@ -3622,7 +3642,7 @@ async function enableAdminPush() {
 }
 const stRow = (ok, title, sub) => `<div class="stRow"><span class="stIco ${ok === true ? 'ok' : ok === false ? 'ko' : ''}">${ok === true ? '✓' : ok === false ? '!' : '·'}</span><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="stLbl">${ok === true ? 'OK' : ok === false ? 'À vérifier' : 'Info'}</span></div>`;
 function renderAdminAlerts() {
-  loadGeoStatus(); loadTkStatus(); loadAdminAlerts(); loadAppSettings();
+  loadGeoStatus(); loadTkStatus(); loadAdminAlerts(); loadAppSettings(); loadSrc();
   $('hello').textContent = 'Alertes'; $('count').textContent = 'GeoLoc, Takeaway, Shyfter et soirée en cours';
   const m = geoSilentMin(), win = inAlertWindow(), down = geoDown();
   const s = appSettings || { midi_debut: '11:30', midi_fin: '14:30', soir_debut: '17:30', soir_fin: '22:30', alertes_on: true };
@@ -3655,6 +3675,7 @@ function renderAdminAlerts() {
     <div class="muted">${shAt ? 'Dernier horaire reçu : ' + shWhen + ' (il y a ' + fmtDur(shMin) + ')' : 'Aucun horaire reçu du script Shyfter'}</div></div></div>
     ${shDown ? `<div style="margin-top:10px">L'horaire des livreurs ne se met plus à jour. Vérifie le Mac : allumé, pas en veille, onglet Shyfter ouvert sur Wavre.</div>` : ''}
     <div class="muted" style="margin-top:10px;font-size:13px">Surveillance ${s.alertes_on ? 'active' : 'coupée'} · alerte après ${shH} h sans horaire, pendant les services.</div></div>`;
+  h += srcHtml();
   // notifications
   const on = localStorage.getItem(ADMIN_PUSH_KEY) === '1';
   if (!window.SD_TEST) h += `<h2>Notifications</h2><div class="card" data-key="al-push">` + (!pushSupported()
@@ -3984,7 +4005,7 @@ function setTab(t) {
   profileView = 'main'; deskStep = 'pick'; deskLot = null; detailId = null; etaDraft = null; aDetail = null; aBackTo = ''; kaP.cur = null; kaTelV = 's'; kpCalc = false;
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'stats' && me) loadAdminStats(true);
-  if (t === 'alerts' && me) { loadAdminAlerts(true); geoStatusAt = 0; loadGeoStatus(); }
+  if (t === 'alerts' && me) { loadAdminAlerts(true); geoStatusAt = 0; loadGeoStatus(); loadSrc(true); }
   if (t === 'home' && me) loadStats().then(() => { if (tab === 'home') render(); }).catch(() => {});
   render(); window.scrollTo(0, 0);
 }
@@ -6100,6 +6121,8 @@ document.addEventListener('click', async e => {
         try { await enableAdminPush(); render(); toast('Alertes activées : une notification de test arrive'); }
         catch (err) { render(); toast(err.message === 'refus' ? 'Autorise les notifications dans Réglages → Notifications → Sushi Drive' : 'Activation impossible, réessaie'); }
         break;
+      case 'srcRe': await loadSrc(true); toast('Actualisé'); break;
+      case 'srcMore': srcAll = !srcAll; render(); break;
       case 'aPushTest': try { adminPushN = await rpc('admin_push_test', {}); render(); toast(adminPushN ? 'Test envoyé à ' + plural(adminPushN, 'téléphone') : 'Aucun téléphone admin inscrit : touche « Réactiver »'); } catch (err) { toast('Envoi impossible, réessaie'); } break;
       case 'setAlertOn': try { appSettings = await rpc('admin_settings_set', { p: { alertes_on: !appSettings.alertes_on } }); render(); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'teamLink': openTeamLink(false); break;
