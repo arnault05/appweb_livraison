@@ -844,6 +844,7 @@
   .mChoice button.other { flex: 1 1 100%; min-height: 40px; border: 1px solid var(--line); font-weight: 500; font-size: 14px; color: var(--mute); }
   .fGo { background: var(--blue) !important; color: var(--on-blue) !important; }
   .step .stepBtn { margin-top: 14px; min-height: 64px; font-size: 20px; }
+  .adrOk { margin-top: 8px; color: var(--mute); font-size: 14px; line-height: 1.4; } .adrOk b { font-weight: 500; }
   .villeWarn { margin-top: 10px; padding: 11px 13px; border-radius: 12px; background: var(--warn-bg); color: var(--warn); font-size: 15px; line-height: 1.4; }
   .tcEta { display: block; margin-top: 3px; font-size: 14px; color: var(--mute); } .tcEta b { color: var(--blue); }
   .hLine { width: 100%; text-align: left; background: none; border-radius: 0; color: inherit; font: inherit; flex-wrap: nowrap; border: 0; border-top: 1px solid var(--line); } .hLine .who { flex: 1; min-width: 0; } .hLine .go { color: var(--mute); }
@@ -1345,6 +1346,77 @@ const cpVille = (cp, v) => { const c = CP_POS[String(cp || '').trim()]; return c
 // « Albert 1er », « Albert 1 er », « Albert premier », « Albert I »… et « Avenue Albert » tout court -> toujours « Albert Ier »
 const fixRoyal = rue => String(rue || '').replace(/\b(albert|l[ée]opold|baudouin)\s*(?:1\s?(?:er|ier|ère|e|°)?|premier|i\s?er|i)(?![\wÀ-ÿ])\.?/gi, '$1 Ier')
   .replace(/^(\s*(?:avenue|av\.?|rue|boulevard|bd\.?|place)\s+albert)\s*$/i, '$1 Ier');
+// ================= Adresses officielles (registre public BeSt, dossier /adresses) =================
+// Chaque n° de maison de la zone avec sa position exacte. Le GPS reçoit ce point quand le nom de rue existe aussi dans une autre ville :
+// il ne peut plus choisir la mauvaise (avenue Albert Ier : Limelette et Genval). Fichiers refaits avec outils/adresses.py.
+const ADR_V = '20261230', ADR_CP = '1300 1301 1310 1325 1330 1331 1332 1340 1341 1342 1348 1390 1435 1457 1490 3040 3090'.split(' ');
+const ADR_COM = [['1300', '1301'], ['1330', '1331', '1332'], ['1340', '1341', '1342', '1348']];   // codes postaux d'une même commune : les clients les confondent
+const ADR_T = { av: 'avenue', ave: 'avenue', bd: 'boulevard', bld: 'boulevard', boul: 'boulevard', ch: 'chaussee', chau: 'chaussee', chee: 'chaussee', chss: 'chaussee', r: 'rue', pl: 'place', all: 'allee', sq: 'square', chem: 'chemin', st: 'saint', ste: 'sainte', '1er': 'ier', premier: 'ier', dr: 'docteur',
+  deux: '2', trois: '3', quatre: '4', cinq: '5', six: '6', sept: '7', huit: '8', neuf: '9', dix: '10', douze: '12', quatorze: '14', quinze: '15' };
+const ADR_S = new Set('de du des la le les l d et a au aux en'.split(' ')), ADR_TY = new Set('avenue rue boulevard chaussee place allee square chemin clos dreve impasse ruelle sentier venelle voie route parc cour quai residence champ passage tienne'.split(' '));
+const adrCle = s => (String(s || '').replace(/\([^)]*\)/g, '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) || []).map(x => Object.hasOwn(ADR_T, x) ? ADR_T[x] : x).filter(x => !ADR_S.has(x)).join(' ');
+const adrF = {}, adrBusy = {}, adrMem = {}, adrP = {}; let adrI = null;   // adrF : fichiers chargés par code postal ; adrI : dans quels codes postaux existe chaque rue
+async function adrFile(n) { const r = await fetch('../adresses/' + n + '.json?v=' + ADR_V); if (!r.ok) throw new Error('adresses ' + r.status); return r.json(); }
+function adrGet(n) {   // un fichier à la fois par nom ; en cas d'échec : nouvel essai 30 s plus tard, en attendant l'app fait comme avant
+  if ((n === 'index' ? adrI : adrF[n]) || adrBusy[n] > Date.now()) return;
+  adrBusy[n] = Date.now() + 30000;
+  adrP[n] = adrFile(n).then(j => { if (n === 'index') adrI = j; else adrF[n] = j; for (const k in adrMem) delete adrMem[k]; rows.forEach(adrPlace); requestRender(); }).catch(() => {});
+}
+const adrCp = r => String(r.code_postal || '').trim(), adrCom = cp => (ADR_COM.find(g => g.includes(cp)) || [cp]);
+function adrLoad() {   // les codes postaux des commandes en cours (et ceux de la même commune)
+  if (!me) return; const L = new Set(rows.filter(r => r.statut !== 'livree').map(adrCp).filter(c => ADR_CP.includes(c)).flatMap(adrCom));
+  if (L.size) adrGet('index'); L.forEach(adrGet);
+}
+const adrLev = (a, b) => { if (Math.abs(a.length - b.length) > 2) return 9; let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[b.length]; };
+function adrRue(k, F) {   // nom de rue du registre qui correspond ; sinon le seul nom presque pareil (faute de frappe, « rue » oublié, prénom en plus)
+  if (Object.hasOwn(F.r, k)) return k;
+  let w = k.split(' '); const i = w.findIndex(z => ADR_TY.has(z)); if (i > 0) { w = w.slice(i); if (Object.hasOwn(F.r, w.join(' '))) return w.join(' '); }   // « boîte Rue des Sports »
+  const K = Object.keys(F.r), ty = ADR_TY.has(w[0]) ? w[0] : '', c = ty ? w.slice(1) : w, seul = L => L.length === 1 ? L[0] : null;
+  if (!c.length || c.join('').length < 4) return null;
+  const P = K.map(x => { const v = x.split(' '), t = ADR_TY.has(v[0]) ? v[0] : ''; return { x, t, c: t ? v.slice(1) : v }; }).filter(o => o.c.length && (!ty || o.t === ty)), dans = (a, b) => a.every(z => b.includes(z));
+  const net = c.filter(z => !/^\d+$/.test(z) && !['numero', 'boite', 'bte', 'cvs'].includes(z)).join(' ');
+  return seul(P.filter(o => o.c.join(' ') === c.join(' ')).map(o => o.x)) || (net.length > 3 && net !== c.join(' ') ? seul(P.filter(o => o.c.join(' ') === net).map(o => o.x)) : null)
+    || seul(P.filter(o => o.c.length > 1 && dans(o.c, c)).map(o => o.x)) || (Math.max(...c.map(z => z.length)) > 4 ? seul(P.filter(o => dans(c, o.c)).map(o => o.x)) : null)
+    || seul(P.filter(o => adrLev(o.c.join(' '), c.join(' ')) <= (c.join('').length > 9 ? 2 : 1)).map(o => o.x));
+}
+const adrNums = (e, F) => { if (!e.m) { e.m = {}; e[3].split(',').forEach(s => { const [n, y, x] = s.split(' '); e.m[n] = y ? { lat: (F.y + +y) / 1e5, lon: (F.x + +x) / 1e5 } : null; }); } return e.m; };
+const adrDist = (a, b) => Math.hypot((a.lat - b.lat) * 111200, (a.lon - b.lon) * 70400);
+function adrChez(cp, k, r) {   // la rue k dans ce code postal : { nom, ville, cp, dbl, n, pos, voisin } ou { choix } ; null = pas cette rue ici
+  const F = adrF[cp]; if (!F) return null; const key = adrRue(k, F); if (!key) return null;
+  const v = adrCle(cpVille(cp, r.ville)), E = F.r[key], num = String(r.numero || '').toUpperCase().replace(/\s/g, ''), base = (num.match(/^\d+/) || [''])[0], ici = r.lat != null && r.lon != null ? { lat: +r.lat, lon: +r.lon } : null;
+  const o = (e, n, pos, voisin) => ({ nom: e[0], ville: e[1], cp, dbl: !!e[2], n, pos, voisin, sur: key === k });
+  if (!base) return o(E[0], '', null);
+  const cherche = z => E.filter(e => adrNums(e, F)[z]).map(e => o(e, z, e.m[z])), Hn = cherche(num), H = Hn.length ? Hn : cherche(base);   // « 10A », sinon « 10 »
+  if (H.length > 1 && adrDist(H[0].pos, H[H.length - 1].pos) > 300) { const x = H.find(h => adrCle(h.ville) === v) || (ici && H.slice().sort((a, b) => adrDist(a.pos, ici) - adrDist(b.pos, ici))[0]); return x || { choix: H.map(h => h.cp + ' ' + h.ville), nom: H[0].nom, cp }; }
+  if (H.length) return H[0];
+  // n° inconnu du registre (ou sans position) : le n° le plus proche dans la même rue, du même côté si possible
+  const V = E.flatMap(e => Object.entries(adrNums(e, F)).filter(z => z[1]).map(([n, p]) => { const d = Math.abs(parseInt(n, 10) - +base); return { e, n, p, d, s: d + (d % 2 ? 3 : 0) + (E.length > 1 && adrCle(e[1]) !== v ? 1 : 0) }; })).sort((a, b) => a.s - b.s)[0];
+  return V && V.d <= 20 ? o(V.e, V.n, V.p, true) : o(E[0], '', null);
+}
+function adr(r) {   // null = on ne sait pas (fichier pas encore chargé, rue inconnue du registre) : l'app fait comme avant
+  const cp = adrCp(r); if (!r.rue || r._merged || !adrCom(cp).every(c => adrF[c])) return null;
+  const s = [cp, r.rue, r.numero, r.ville, r.lat, r.lon].join('|'); if (s in adrMem) return adrMem[s];
+  const k = adrCle(fixRue(r.rue)); let a = k ? adrChez(cp, k, r) : null;
+  if (k && !a) {   // pas dans ce code postal : même commune (Limelette / Ottignies…), sinon ailleurs dans la zone
+    const L = adrCom(cp).filter(c => c !== cp).map(c => adrChez(c, k, r)).filter(x => x && !x.choix && x.pos && x.sur);
+    const X = L.filter(x => !x.voisin), u = X.length === 1 ? X[0] : L.length === 1 ? L[0] : null;   // un seul endroit a ce n° : c'est là
+    if (u) a = { ...u, autreCp: true };
+    else if (L.length) a = { choix: L.map(x => x.cp + ' ' + x.ville), nom: L[0].nom, cp };
+    else if (adrI && Object.hasOwn(adrI, k)) a = { ailleurs: adrI[k], cp };
+  }
+  return adrMem[s] = a;
+}
+const adrGps = r => { const a = adr(r); return a && a.pos && (a.dbl || a.autreCp || !a.sur || villePiege(r)) ? a : null; };   // point à envoyer au GPS ; nom de rue unique et bien écrit : l'adresse en texte marche bien, on n'y touche pas
+const adrAttend = r => { const L = ADR_CP.includes(adrCp(r)) ? adrCom(adrCp(r)) : []; L.forEach(adrGet); return Promise.race([Promise.all(L.map(c => adrP[c])), new Promise(z => setTimeout(z, 6000))]); };   // le temps que les fichiers arrivent
+const adrExact = r => { const a = adr(r); return a && a.pos && !a.voisin ? a : null; };
+function adrPlace(r) {   // position de GeoLoc absente ou à plus de 300 m de l'adresse officielle : on prend l'officielle (carte et heures de retour)
+  const a = r && r.statut !== 'livree' && adrExact(r); if (!a || !a.sur) return r;
+  if (r.lat == null || r.lon == null || adrDist({ lat: +r.lat, lon: +r.lon }, a.pos) > 300) { r.lat = a.pos.lat; r.lon = a.pos.lon; }
+  return r;
+}
+const adrDoute = r => { if (r.num_statut === 'main') return ''; const a = adr(r); if (!a || !(a.ailleurs || a.choix)) return '';   // phrase pour la desk et le livreur
+  const L = [...new Set(a.ailleurs || a.choix)], ou = L.slice(0, 3).map(x => esc(x)).join(', ') + (L.length > 3 ? '…' : '');
+  return a.choix ? `Cette adresse existe à plusieurs endroits : ${ou}. Demande au client laquelle est la bonne.` : `Cette rue n'existe pas à ${esc([adrCp(r), cpVille(adrCp(r), r.ville)].filter(Boolean).join(' '))}. Elle existe à : ${ou}. Demande au client la bonne ville.`; };
 const badPos = {};   // commandes que GeoLoc avait placées dans la mauvaise ville
 const villePiege = r => /\balbert ier\b/i.test(r.rue || '') || !!badPos[r.id];   // rue qui existe dans plusieurs villes : on prévient le livreur
 // « 28401 boîte Boulevard Martin » : le mot « boîte » (vide) reste collé au nom de rue et la carte ne trouve rien -> retiré
@@ -1442,6 +1514,7 @@ async function resolveMerged() {
 // localité car GeoLoc met souvent la section « LIMAL » au lieu de Wavre, puis juste la rue). Trouvée -> plus d'alerte.
 // Toutes les façons d'écrire l'adresse, de la plus précise à la plus large ; geocode() n'accepte qu'un résultat dans la zone du code postal
 async function findPos(r) {
+  await adrAttend(r); const off = adr(r); if (off && off.pos) return { lat: off.pos.lat, lon: off.pos.lon, ok: !off.voisin };   // registre officiel d'abord : exact, et l'adresse ne part pas sur internet
   const cp = String(r.code_postal || '').trim(), rue = fixRue(r.rue), num = r.numero || '';
   const rues = /\bIer\b/.test(rue) ? [rue, rue.replace(/\bIer\b/, '1er'), rue.replace(/\bIer\b/, 'Premier')] : [rue];
   const qs = [fullAddress(r), ...(num ? rues.map(x => [x + ' ' + num, cp, 'Belgique']) : []), ...rues.map(x => [x, cp, 'Belgique'])].map(q => Array.isArray(q) ? q.filter(Boolean).join(', ') : q);
@@ -1703,7 +1776,7 @@ async function refresh() {
     }
     loadPhotos();
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d.map(fixMerged); if (PROP) propGarde(t0); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeMoveEnd(); maybeTelAsk();
+    staff = s; rows = d.map(fixMerged); adrLoad(); rows.forEach(adrPlace); if (PROP) propGarde(t0); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeMoveEnd(); maybeTelAsk();
     offline = false; banner(''); saveCache();
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -1726,7 +1799,7 @@ async function patch(id, fields) {
   fields.updated_at = new Date().toISOString();
   const r = await api('deliveries?id=eq.' + id, { method: 'PATCH', body: fields });
   const i = rows.findIndex(x => x.id === id);
-  if (i >= 0 && r && r[0]) rows[i] = fixMerged(r[0]);
+  if (i >= 0 && r && r[0]) { rows[i] = adrPlace(fixMerged(r[0])); adrLoad(); }
   else if (i >= 0 && r === null) { Object.assign(rows[i], fields); saveCache(); }   // hors ligne : appliqué ici, envoyé plus tard
 }
 
@@ -2311,14 +2384,20 @@ const exactPos = r => { if (!villePiege(r)) return null; const n = String(r.nume
   for (const a of [fullAddress(r), ...[rue, rue.replace(/\bIer\b/, '1er'), rue.replace(/\bIer\b/, 'Premier')].map(x => [x + ' ' + n, cp, 'Belgique'].filter(Boolean).join(', '))]) if (geoCache[a] && geoCache[a].ok) return geoCache[a];
   return null; };
 const piegeTried = {};
-function prepPiege(r) { if (villePiege(r) && r.numero && !exactPos(r) && !piegeTried[r.id]) { piegeTried[r.id] = true; findPos(r).then(() => requestRender()).catch(() => { piegeTried[r.id] = false; }); } }   // avant l'appui sur GPS
-const villeWarn = r => villePiege(r) && (r.ville || r.code_postal) ? `<div class="villeWarn">Cette rue existe dans plusieurs villes. Va bien à <b>${esc(r.ville || '')}${r.code_postal ? ' (' + esc(r.code_postal) + ')' : ''}</b> et vérifie la ville dans ton GPS.</div>` : '';
+function prepPiege(r) { if (!adrExact(r) && villePiege(r) && r.numero && !exactPos(r) && !piegeTried[r.id]) { piegeTried[r.id] = true; findPos(r).then(() => requestRender()).catch(() => { piegeTried[r.id] = false; }); } }   // avant l'appui sur GPS
+const villeWarn0 = r => villePiege(r) && (r.ville || r.code_postal) ? `<div class="villeWarn">Cette rue existe dans plusieurs villes. Va bien à <b>${esc(r.ville || '')}${r.code_postal ? ' (' + esc(r.code_postal) + ')' : ''}</b> et vérifie la ville dans ton GPS.</div>` : '';
+const villeWarn = r => { const d = adrDoute(r), b = adr(r), a = adrGps(r); if (d) return `<div class="villeWarn">${d}</div>`;
+  if (!b || !b.pos) return villeWarn0(r);
+  if (!a) return '';
+  if (a.voisin) return `<div class="villeWarn">Le n° ${esc(r.numero)} n'est pas placé dans le registre des adresses. Le GPS va au n° ${esc(a.n)}, juste à côté, à <b>${esc(a.ville)}</b>.</div>`;
+  return `<div class="adrOk">GPS vérifié : ${esc(a.nom)} ${esc(a.n)}, <b>${esc(a.ville)}</b></div>`; };
 const navLL = {};
 function navAddr(r) {   // adresse texte de la commande ; retient ses coordonnées pour gpsUrl (si GPS_COORDS)
   const a = fullAddress(r);
   if (GPS_COORDS && r.lat != null && r.lon != null && isFinite(+r.lat) && isFinite(+r.lon) && +r.lat > 49.4 && +r.lat < 51.6 && +r.lon > 2.5 && +r.lon < 6.5) navLL[a] = { lat: +r.lat, lon: +r.lon };
   else delete navLL[a];
-  const x = exactPos(r); if (x) navLL[a] = { lat: x.lat, lon: x.lon };
+  const off = adr(r), x = off && off.pos ? (adrGps(r) || {}).pos : exactPos(r);
+  if (x) navLL[a] = { lat: x.lat, lon: x.lon };
   return a;
 }
 function gpsUrl(app, address) {
@@ -2814,9 +2893,10 @@ function addrWhy(r) {
   if (!rue) return 'Nom de rue manquant sur le ticket.';
   if (!/[a-zà-ÿ]{3,}/i.test(rue)) return `Nom de rue manquant : le ticket indique seulement « ${esc(rue)} ».`;
   if (r.confiance === 'basse') return 'Adresse mal lue sur le ticket.';
+  if (adrDoute(r)) return adrDoute(r).replace(/ Demande au client.*$/, '');
   return 'Adresse introuvable sur la carte.';
 }
-const addrIssue = r => !r.rue || !!r._merged || r.confiance === 'basse' || (r.source === 'geoloc' && r.lat == null);
+const addrIssue = r => !r.rue || !!adrDoute(r) || !!r._merged || r.confiance === 'basse' || (r.source === 'geoloc' && r.lat == null);
 // Dans une tournée en attente : sac = n° de passage ; sac vide = commande « sans numéro » (repart en attente à l'envoi).
 const offPos = {};   // place d'affichage d'une commande dont on vient d'enlever le numéro (pour qu'elle ne saute pas)
 function lotView(list) {
@@ -6604,7 +6684,7 @@ async function saveManual() {
   try {
     const body = Object.assign({ canal: 'direct', confiance: 'haute' }, v, ownerFields(manSlot && manSlot.tour != null ? manSlot : undefined));
     const r = await api('deliveries', { method: 'POST', body });
-    rows.push(fixMerged(r[0])); closeMan(); render(); toast('Commande ajoutée');
+    rows.push(adrPlace(fixMerged(r[0]))); adrLoad(); closeMan(); render(); toast('Commande ajoutée');
     ensureCoords(rows.find(x => x.id === r[0].id) || r[0]).catch(() => {});
   } catch (e) { $('manErr').textContent = 'Erreur réseau, réessaie.'; btn.disabled = false; }
 }
