@@ -1816,11 +1816,23 @@ function lotSet(changes) {   // changes : [[id, {champs}], …]
 }
 
 // ne pas redessiner pendant qu'on tape
+// Une fiche en modification ne doit jamais figer l'écran : les temps de retour continuent, et si rien n'a été tapé
+// et que personne ne touche l'écran pendant 1 min, elle se referme. Ce qui est tapé n'est jamais effacé.
+let editAt = Date.now();
+['pointerdown', 'keydown', 'input'].forEach(t => document.addEventListener(t, () => { editAt = Date.now(); }, { passive: true, capture: true }));
+const editTape = () => [...document.querySelectorAll('.edit.on [data-f]')].some(i => i.options ? i.selectedIndex !== Math.max(0, [...i.options].findIndex(o => o.defaultSelected)) : i.value !== i.defaultValue);
+function equipeMaj() {   // seulement les livreurs et leurs temps de retour, sans toucher au reste de la page
+  const L = [...$('list').children].filter(x => /^team-/.test(x.dataset.key || ''));
+  if (!L.length || L.some(x => x.querySelector('.edit.on') || x.contains(document.activeElement))) return;
+  const t = document.createElement('template'), q = teamSummary(); t.innerHTML = q.h;
+  L[0].before(t.content); L.forEach(x => x.remove()); if (pcOn()) $('count').textContent = teamCount(q.list, q.atShop);
+}
 function requestRender() {
   if (me && me.role === 'admin' && (adminEdit || ($('anFirst') && ($('anFirst').value || $('anLast').value)))) { dirty = true; return; }
   const a = document.activeElement;
   openEdits.forEach(id => { if (!document.getElementById('edit-' + id)) openEdits.delete(id); });   // fiche plus à l'écran : elle ne doit plus bloquer l'affichage
-  if (openEdits.size || (a && a.matches && a.matches('#list input, #list select, #list textarea'))) { dirty = true; return; }
+  if (openEdits.size && Date.now() - editAt > 60000 && !editTape()) { openEdits.clear(); if (a && a.closest && a.closest('.edit')) return a.blur(), render(); }
+  if (openEdits.size || (a && a.matches && a.matches('#list input, #list select, #list textarea'))) { dirty = true; equipeMaj(); return; }
   render();
 }
 
