@@ -1172,9 +1172,9 @@
   .fzH { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); padding-left: 4px; font-size: 13px; line-height: 18px; color: var(--mute); white-space: nowrap; }
   .fzNow { position: absolute; top: 18px; bottom: 0; width: 2px; margin-left: -1px; background: var(--txt); } .fzNowT { position: absolute; top: 0; z-index: 1; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--txt); color: var(--bg); font-size: 13px; line-height: 20px; font-weight: 700; }
   .fz h4 { position: relative; width: max-content; margin: 8px 0 4px; padding-right: 8px; background: var(--bg); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mute); }
-  .fzB { position: relative; height: 46px; margin-bottom: 5px; padding: 5px 9px; border-radius: 8px; white-space: nowrap; background: var(--blue-l); background-image: linear-gradient(90deg, var(--blue-14) var(--f), transparent var(--f)); }
+  .fzB { position: relative; height: 46px; margin-bottom: 5px; padding: 5px 9px; border-radius: 8px; white-space: nowrap; background: linear-gradient(90deg, var(--blue-14) var(--f), transparent var(--f)), linear-gradient(var(--blue-l), var(--blue-l)) var(--bg); }
   .fzB b { display: block; font-size: 16px; line-height: 19px; overflow: hidden; text-overflow: ellipsis; } .fzB small { display: block; font-size: 13px; line-height: 17px; }
-  .fzB.d { background-color: var(--card); box-shadow: inset 0 0 0 1.5px var(--field-line); } .fzB.m { background: var(--blue); color: var(--on-blue); } .fzB.fini { background: var(--soft); box-shadow: none; color: var(--mute); }
+  .fzB.d { background: linear-gradient(90deg, var(--blue-14) var(--f), transparent var(--f)) var(--card); box-shadow: inset 0 0 0 1.5px var(--field-line); } .fzB.m { background: var(--blue); color: var(--on-blue); } .fzB.fini { background: linear-gradient(var(--soft), var(--soft)) var(--bg); box-shadow: none; color: var(--mute); }
   .fzB.ct > div { position: absolute; left: calc(100% + 7px); top: 5px; padding-right: 4px; background: var(--bg); color: var(--txt); } .fzB.ct.g > div { left: auto; right: calc(100% + 7px); padding: 0 0 0 4px; text-align: right; }
   @media (prefers-reduced-motion: reduce) { .fzS > summary svg { transition: none; } }
 </style>

@@ -221,17 +221,6 @@
   .hDay i.none { background: transparent; }
   .hDay.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
   .hDay.on small { color: var(--on-blue); opacity: .85; } .hDay.on i:not(.none) { background: var(--on-blue); }
-  .hMine { background: var(--blue-l); border-color: var(--blue); }
-  .hMineT { font-size: 24px; font-weight: 700; margin: 4px 0 4px; letter-spacing: -.01em; }
-  .hList { padding-top: 4px; padding-bottom: 4px; }
-  .hRow { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .hRow:last-child { border-bottom: 0; }
-  .hGrp { padding-top: 14px; } .hGrp + .hGrp { border-top: 1px solid var(--line); } .hGrp .hRole { display: inline-block; }
-  .hName { flex: 1; min-width: 0; font-weight: 600; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .hRow.me .hName { color: var(--blue); }
-  .hRole { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--mute); }
-  .hRole.desk { background: #f3e9d2; color: #7a5a1c; }
-  .hTime { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; min-width: 104px; text-align: right; }
   .tabbar.solo { display: none; }
   .modal.sheetBottom { align-items: flex-end; padding: 0; }
   .modal.sheetBottom .sheet { max-width: none; border-radius: 26px 26px 0 0; padding: 22px 18px calc(env(safe-area-inset-bottom) + 18px);
@@ -1024,6 +1013,25 @@
   .pcOv .pcShop svg { position: static; } .pcShop { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #1b1f1a; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
   .pcOffer { display: flex; align-items: center; gap: 12px; } .pcOffer div { flex: 1; } .pcOffer button { width: auto; min-height: 42px; padding: 0 16px; font-size: 15px; }
   @media (min-width: 700px) and (min-height: 500px) { .meBtn:not(.on), .tshop b:not(.soon) { background: var(--card); } .pcBar { background: var(--bg); } .pcAdd:not(:hover) { background: var(--blue-l); } }
+  /* ===== Horaire : la frise (une barre par personne, posée sur les heures). Pas de color-mix : le PC Windows 7 est en Chrome 109. ===== */
+  .fzT { display: flex; align-items: center; justify-content: space-between; margin-top: -6px; } .fzT b { font-size: 17px; } .fzT div { display: flex; margin-right: -10px; }
+  .fzT button, .fzJ button { background: none; } .fzT button { width: 44px; height: 44px; color: var(--blue); } .fzT button:disabled { color: var(--field-line); cursor: default; }
+  .fzJ { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .fzJ button { position: relative; flex-direction: column; gap: 4px; min-height: 76px; line-height: 1.1; } .fzJ small { font-size: 13px; font-weight: 500; color: var(--mute); } .fzJ b { font-size: 19px; }
+  .fzJ button[aria-pressed="true"], .fzJ button[aria-pressed="true"] small { color: var(--on-blue); } .fzPas { position: absolute; top: 0; width: calc((100% - 12px) / 7); height: 76px; border-radius: 10px; background: var(--blue); }
+  .fzJ span { display: flex; gap: 3px; } .fzJ span i { width: 13px; height: 5px; border-radius: 2px; background: var(--line); } .fzJ span i.y { background: var(--blue); } .fzJ [aria-pressed="true"] span i { background: var(--on-blue); opacity: .3; } .fzJ [aria-pressed="true"] span i.y { opacity: 1; }
+  .fzS { margin-top: 20px; } .fzS > header, .fzS > summary { display: flex; align-items: baseline; justify-content: flex-start; gap: 10px; margin: 0; } .fzS h3 { margin: 0; font-size: 20px; letter-spacing: -.01em; } .fzS > header span, .fzS > summary span { font-size: 15px; color: var(--mute); }
+  details.fzS { margin-top: 6px; border-bottom: 1px solid var(--line); } details.fzS[open] { padding-bottom: 14px; } .fzS > summary { align-items: center; padding: 10px 0; cursor: pointer; list-style: none; } .fzS > summary::-webkit-details-marker { display: none; }
+  .fzS > summary svg { margin-left: auto; color: var(--mute); transition: transform .2s; } .fzS[open] > summary svg { transform: rotate(180deg); }
+  .fz { position: relative; margin-top: 8px; padding-top: 26px; font-variant-numeric: tabular-nums; }
+  .fzH { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); padding-left: 4px; font-size: 13px; line-height: 18px; color: var(--mute); white-space: nowrap; }
+  .fzNow { position: absolute; top: 18px; bottom: 0; width: 2px; margin-left: -1px; background: var(--txt); } .fzNowT { position: absolute; top: 0; z-index: 1; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--txt); color: var(--bg); font-size: 13px; line-height: 20px; font-weight: 700; }
+  .fz h4 { position: relative; width: max-content; margin: 8px 0 4px; padding-right: 8px; background: var(--bg); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mute); }
+  .fzB { position: relative; height: 46px; margin-bottom: 5px; padding: 5px 9px; border-radius: 8px; white-space: nowrap; background: linear-gradient(90deg, var(--blue-14) var(--f), transparent var(--f)), linear-gradient(var(--blue-l), var(--blue-l)) var(--bg); }
+  .fzB b { display: block; font-size: 16px; line-height: 19px; overflow: hidden; text-overflow: ellipsis; } .fzB small { display: block; font-size: 13px; line-height: 17px; }
+  .fzB.d { background: linear-gradient(90deg, var(--blue-14) var(--f), transparent var(--f)) var(--card); box-shadow: inset 0 0 0 1.5px var(--field-line); } .fzB.m { background: var(--blue); color: var(--on-blue); } .fzB.fini { background: linear-gradient(var(--soft), var(--soft)) var(--bg); box-shadow: none; color: var(--mute); }
+  .fzB.ct > div { position: absolute; left: calc(100% + 7px); top: 5px; padding-right: 4px; background: var(--bg); color: var(--txt); } .fzB.ct.g > div { left: auto; right: calc(100% + 7px); padding: 0 0 0 4px; text-align: right; }
+  @media (prefers-reduced-motion: reduce) { .fzS > summary svg { transition: none; } }
 </style>
 </head>
 <body>
@@ -4588,41 +4596,53 @@ async function loadPlanAll(force) {
 }
 const hm5 = t => String(t || '').slice(0, 5);
 const span = p => { const d = hm2min(p.debut); let f = hm2min(p.fin); if (f <= d) f += 1440; return [d, f]; };
-const overlap = (a, b) => { const [a1, a2] = span(a), [b1, b2] = span(b); return a1 < b2 && b1 < a2; };
 function planLabel(p) {   // prénom (+ initiale si 2 personnes ont le même prénom), comme ailleurs dans l'app
   const st = staff.find(x => planIs(p, x.nom));
   if (st) return dn(st.nom);
   const w = String(p.nom).replace(/(\.\.\.|…)$/, '').trim().split(/\s+/);
   return w[0] + (w[1] ? ' ' + w[1][0].toUpperCase() + '.' : '');
 }
+let hzVu = '', hzOuv = {};   // jour affiché au dernier dessin (animation seulement quand il change) ; service fini que la personne a rouvert
+document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.hz; if (k) hzOuv[k] = e.target.open; }, true);
+function frise(L) {   // L : les shifts d'un service ; les desks d'abord, puis les livreurs
+  const auj = hDay === localDay(), now = nowMin(), A = Math.floor(Math.min(...L.map(p => span(p)[0])) / 60), B = Math.ceil(Math.max(...L.map(p => span(p)[1])) / 60), pc = m => ((m / 60 - A) / (B - A) * 100).toFixed(2), on = auj && now > A * 60 && now < B * 60;
+  const px = ($('list').clientWidth || 360) / (B - A) / 60, loin = m => !on || Math.abs(m - now) * px > 28 && !(m < now && (now - m) * px < 58);   // l'heure pleine s'efface si « 18:45 » passe dessus
+  let h = ''; for (let i = A; i <= B; i++) h += `<span class="fzH" style="left:${i === B ? 'calc(100% - 1px);padding:0' : pc(i * 60) + '%'}">${i < B && loin(i * 60) ? i % 24 + ' h' : ''}</span>`;
+  if (on) h += `<i class="fzNow" style="left:${pc(now)}%"></i><span class="fzNowT" style="left:${pc(now)}%">${String(Math.floor(now / 60)).padStart(2, '0')}:${String(now % 60).padStart(2, '0')}</span>`;
+  const barre = p => { const [d, f] = span(p), moi = me.role !== 'admin' && planIs(p, me.nom), fait = auj ? Math.max(0, Math.min(1, (now - d) / (f - d))) : 0, court = (f - d) * px < 98;   // trop court pour le texte : il passe à côté
+    return `<div class="fzB ${moi ? 'm' : p.role === 'desk' ? 'd' : ''} ${fait === 1 ? 'fini' : ''} ${court ? 'ct' + (d / 60 - A > (B - A) / 2 ? ' g' : '') : ''}" data-b="${esc(p.nom + (d < 900 ? '|m' : '|s'))}" style="margin-left:${pc(d)}%;width:${((f - d) / 60 / (B - A) * 100).toFixed(2)}%;--f:${(fait * 100).toFixed(1)}%"><div><b>${moi ? 'Toi' : esc(planLabel(p))}</b><small>${hm5(p.debut)} – ${hm5(p.fin)}</small></div></div>`; };
+  const moiDabord = G => [...G.filter(p => me.role !== 'admin' && planIs(p, me.nom)), ...G.filter(p => me.role === 'admin' || !planIs(p, me.nom))];   // sa propre barre se voit sans faire défiler
+  const groupe = (t, G) => G.length ? `<h4>${t}</h4>${moiDabord(G).map(barre).join('')}` : '';
+  return `<div class="fz">${h}${groupe('Desk', L.filter(p => p.role === 'desk'))}${groupe('Livreurs', L.filter(p => p.role !== 'desk'))}</div>`;
+}
+function friseAnime(av) {   // la pastille et les barres glissent d'un jour à l'autre
+  if (!av || matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate) return;
+  const go = (e, a, b) => e.animate([a, b], { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)' }), p = document.querySelector('.fzPas'); if (p && av.pas !== p.style.left) go(p, { left: av.pas }, { left: p.style.left });
+  document.querySelectorAll('.fzB').forEach(e => { const a = av.b[e.dataset.b], { marginLeft, width } = e.style; if (!a) go(e, { opacity: 0 }, { opacity: 1 }); else if (a.marginLeft !== marginLeft || a.width !== width) go(e, a, { marginLeft, width }); });
+}
 function renderHoraire() {
   loadPlanAll(); loadAppSettings();
-  $('hello').textContent = 'Horaire'; $('count').textContent = 'Qui travaille, livreurs et desk';
-  if (planAll === null) { $('list').innerHTML = '<div class="card" data-key="h-load"><div class="loading"><div class="spin"></div><div>Chargement…</div></div></div>'; return; }
   const t0 = localDay(); if (!hDay || hDay < t0) hDay = t0;
+  const jl = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', o), maj = s => s[0].toUpperCase() + s.slice(1);
+  $('hello').textContent = 'Horaire'; $('count').textContent = maj(jl(hDay, { weekday: 'long', day: 'numeric', month: 'long' }));
+  if (planAll === null) { $('list').innerHTML = '<div class="card" data-key="h-load"><div class="loading"><div class="spin"></div><div>Chargement…</div></div></div>'; return; }
   const days = []; for (let i = 0; i < 14; i++) { const d = new Date(); d.setDate(d.getDate() + i); days.push(localDay(d)); }
-  const has = new Set(planAll.map(p => p.jour));
-  const work = new Set(me.role === 'admin' ? has : planAll.filter(p => planIs(p, me.nom)).map(p => p.jour));   // point vert sous la date = tu travailles ce jour-là (admin : il y a un horaire)
-  const lbl = (d, i) => i === 0 ? 'Auj.' : i === 1 ? 'Dem.' : new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short' }).replace('.', '');
-  let h = `<div class="hDays pscroll" data-key="h-days">${days.map((d, i) => `<button class="hDay ${d === hDay ? 'on' : ''}" data-a="hDay" data-v="${d}"><small>${lbl(d, i)}</small><b>${+d.slice(8)}</b><i class="${work.has(d) ? '' : 'none'}"></i></button>`).join('')}</div>`;
-  const list = planAll.filter(p => p.jour === hDay);
-  const mine = me.role === 'admin' ? [] : list.filter(p => planIs(p, me.nom));
-  const withMe = p => mine.some(m => m !== p && overlap(m, p)) && !planIs(p, me.nom);
-  if (mine.length) h += `<div class="card hMine" data-key="h-mine"><span class="eyebrow">Ton shift</span>
-      <div class="hMineT">${mine.map(m => hm5(m.debut) + ' – ' + hm5(m.fin)).join(' · ')}</div></div>`;
-  if (!list.length) h += `<div class="card" data-key="h-empty"><div class="muted">${has.size ? 'Pas d\'horaire pour ce jour (fermé, ou pas encore dans Shyfter).' : 'Pas encore d\'horaire reçu de Shyfter.'}</div></div>`;
-  // midi puis soir ; dans chaque carte, les desks d'abord, puis les livreurs
-  const ligne = p => { const me_ = me.role !== 'admin' && planIs(p, me.nom);
-    return `<div class="hRow ${me_ ? 'me' : withMe(p) ? 'mate' : ''}"><span class="hName">${me_ ? 'Toi' : esc(planLabel(p))}</span><span class="hTime">${hm5(p.debut)} – ${hm5(p.fin)}</span></div>`; };
-  const groupe = (desk, L) => { const G = L.filter(p => (p.role === 'desk') === desk); return G.length ? `<div class="hGrp"><span class="hRole ${desk ? 'desk' : ''}">${desk ? 'Desk' : 'Livreurs'}</span>${G.map(ligne).join('')}</div>` : ''; };
-  const part = (title, L) => L.length ? `<h2>${title}</h2><div class="card hList" data-key="h-${title}">${groupe(true, L)}${groupe(false, L)}</div>` : '';
-  const ord = (a, b) => String(a.debut).localeCompare(String(b.debut)) || String(a.fin).localeCompare(String(b.fin));
-  h += part('Midi', list.filter(p => hm2min(p.debut) < 15 * 60).sort(ord)) + part('Soir', list.filter(p => hm2min(p.debut) >= 15 * 60).sort(ord));
+  const s2 = days.indexOf(hDay) > 6, sem = days.slice(s2 ? 7 : 0, s2 ? 14 : 7), soir = p => hm2min(p.debut) >= 15 * 60, moi = p => me.role !== 'admin' && planIs(p, me.nom);
+  // traits sous la date, midi puis soir : tu travailles (admin, ou desk du shop sans horaire à elle : il y a du monde)
+  const tous = me.role !== 'livreur' && !planAll.some(moi), tr = (d, x) => `<i class="${planAll.some(p => p.jour === d && soir(p) === x && (tous || moi(p))) ? 'y' : ''}"></i>`;
+  const memeMois = sem[0].slice(0, 7) === sem[6].slice(0, 7), fl = (v, t, d, off) => `<button data-a="hDay" data-v="${v}" aria-label="${t}" ${off ? 'disabled' : ''}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg></button>`;
+  let h = `<div class="fzT"><b>${+sem[0].slice(8)}${memeMois ? '' : ' ' + jl(sem[0], { month: 'long' })} au ${+sem[6].slice(8)} ${jl(sem[6], { month: 'long' })}</b><div>${fl(days[0], 'Semaine d\'avant', 'm15 6-6 6 6 6', !s2)}${fl(days[7], 'Semaine d\'après', 'm9 6 6 6-6 6', s2)}</div></div>
+    <div class="fzJ"><i class="fzPas" style="left:calc((100% + 2px) / 7 * ${sem.indexOf(hDay)})"></i>${sem.map(d => `<button data-a="hDay" data-v="${d}" aria-pressed="${d === hDay}" aria-label="${jl(d, { weekday: 'long', day: 'numeric', month: 'long' })}"><small>${d === t0 ? 'auj.' : jl(d, { weekday: 'short' }).replace('.', '')}</small><b>${+d.slice(8)}</b><span>${tr(d, false)}${tr(d, true)}</span></button>`).join('')}</div>`;
+  const list = planAll.filter(p => p.jour === hDay), pl = (n, m) => n + ' ' + m + (n > 1 ? 's' : ''), ord = (a, b) => String(a.debut).localeCompare(String(b.debut)) || String(a.fin).localeCompare(String(b.fin));
+  if (!list.length) h += `<div class="card" data-key="h-empty"><div class="muted">${planAll.length ? 'Pas d\'horaire pour ce jour (fermé, ou pas encore dans Shyfter).' : 'Pas encore d\'horaire reçu de Shyfter.'}</div></div>`;
+  const part = (k, t, L) => { if (!L.length) return ''; const nb = new Set(L.map(p => p.nom)).size, dk = L.filter(p => p.role === 'desk').length, lv = L.length - dk;
+    return k === 'm' && hDay === t0 && list.some(soir) && L.every(p => span(p)[1] <= nowMin()) ? `<details class="fzS" data-hz="${k}" ${hzOuv[k] ? 'open' : ''}><summary><h3>${t}</h3><span>terminé, ${pl(nb, 'personne')}</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>${frise(L)}</details>`
+      : `<section class="fzS"><header><h3>${t}</h3><span>${[lv && pl(lv, 'livreur'), dk && pl(dk, 'desk')].filter(Boolean).join(', ')}</span></header>${frise(L)}</section>`; };
+  h += part('m', 'Midi', list.filter(p => !soir(p)).sort(ord)) + part('s', 'Soir', list.filter(soir).sort(ord));
   const at = appSettings && appSettings.shyfter_at;
   h += `<div class="muted" style="text-align:center;margin-top:16px;font-size:13px">Horaire de Shyfter${at ? ' · mis à jour ' + (new Date(at).toDateString() === new Date().toDateString() ? 'à ' + hhmm(at) : 'le ' + new Date(at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' }) + ' à ' + hhmm(at)) : ''}</div>`;
-  const old = document.querySelector('.hDays'), sl = old ? old.scrollLeft : 0;   // garder la position des jours quand la page se rafraîchit
-  $('list').innerHTML = h;
-  const row = document.querySelector('.hDays'); if (row) row.scrollLeft = sl;
+  const pas = document.querySelector('.fzPas'), av = pas && hzVu !== hDay ? { pas: pas.style.left, b: {} } : null; if (av) document.querySelectorAll('.fzB').forEach(e => { av.b[e.dataset.b] = { marginLeft: e.style.marginLeft, width: e.style.width }; });
+  $('list').innerHTML = h; hzVu = hDay; friseAnime(av);
 }
 // ---- Profil → Mes infos : photo, prénom et nom, numéro, code pointage ----
 const I_MOI = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
