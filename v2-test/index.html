@@ -1953,6 +1953,7 @@ function equipeMaj() {   // seulement les livreurs et leurs temps de retour, san
 }
 function requestRender() {
   if (me && me.role === 'admin' && (adminEdit || ($('anFirst') && ($('anFirst').value || $('anLast').value)))) { dirty = true; return; }
+  if (tab === 'settings' && [...document.querySelectorAll('#list input')].some(i => i.value !== i.defaultValue)) { dirty = true; return; }   // réglage tapé, pas encore enregistré
   const a = document.activeElement;
   openEdits.forEach(id => { if (!document.getElementById('edit-' + id)) openEdits.delete(id); });   // fiche plus à l'écran : elle ne doit plus bloquer l'affichage
   if (openEdits.size && Date.now() - editAt > 60000 && !editTape()) { openEdits.clear(); if (a && a.closest && a.closest('.edit')) return a.blur(), render(); }
@@ -3373,7 +3374,7 @@ function inAlertWindow(d = new Date()) {   // même règle que le serveur (priva
 const geoDown = () => !!geoStatus && inAlertWindow() && (geoSilentMin() === null || geoSilentMin() >= GEO_SILENT_MIN);
 const fmtDur = m => m == null || !isFinite(m) ? '–' : m < 60 ? Math.round(m) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0');
 const pct = (a, b) => b ? Math.round(a / b * 100) + ' %' : '–';
-const ADMIN_TABS = ['stats', 'staff', 'alerts', 'settings'].concat(window.SD_TEST ? ['kma'] : []);   // Km : version test seulement, pour l'instant
+const ADMIN_TABS = ['stats', 'staff', 'alerts', 'settings', 'kma'];
 
 // ---- Stats ----
 let aDetail = null, aBackTo = '', aCaisseDay = null;
@@ -3974,6 +3975,10 @@ function renderAdminSettings() {
       <label>GeoLoc : alerte après combien de minutes sans envoi du Mac</label><input id="sSilence" type="number" inputmode="numeric" min="3" max="60" value="${s.geoloc_silence_min}">
       <label>Shyfter : alerte après combien d'heures sans horaire reçu</label><input id="sShyH" type="number" inputmode="numeric" min="1" max="336" value="${+s.shyfter_silence_h || 48}">
       <div class="muted" style="margin-top:6px;font-size:13px">Surveillance dès 30 min avant le premier service, sans pause l'après-midi. Le reste du temps, aucune alerte.</div></div>
+    ${'km_seuil' in s ? `<h2>Km et essence</h2><div class="card" data-key="set-km" style="padding-top:4px">
+      <label for="sKmS">Anomalie au-dessus de combien de km par shift</label><input id="sKmS" type="number" inputmode="numeric" min="50" max="500" value="${s.km_seuil}">
+      <label for="sKmC">Consommation par défaut, en litres aux 100 km</label><input id="sKmC" inputmode="decimal" maxlength="4" autocomplete="off" value="${String(+s.km_conso_defaut).replace('.', ',')}">
+      <div class="muted" style="margin-top:6px;font-size:13px">Pour les prochains shifts. La consommation par défaut sert aux livreurs qui n'ont pas la leur dans l'onglet Km.</div></div>` : ''}
     <button class="primary" style="margin-top:14px;min-height:52px" data-a="setSave">Enregistrer les réglages</button>
     <h2>Livreurs</h2><div class="card" data-key="set-drv" style="padding-top:4px;padding-bottom:4px">
       <button class="prow" data-a="setDrvTake" role="switch" aria-checked="${!!s.drv_prendre}">${pIco('<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>')}
@@ -4267,7 +4272,7 @@ function updateTabbar() {
   const desk = me.role === 'desk';
   document.querySelector('[data-tab=team]').classList.toggle('hidden', !desk);
   document.querySelector('[data-tab=home]').classList.toggle('hidden', !hasHome());
-  const ka = me.role === 'admin' && kpOn(); $('tabbar').classList.toggle('four', me.role === 'admin' && !ka); $('tabbar').classList.toggle('five', ka);
+  const ka = me.role === 'admin'; $('tabbar').classList.toggle('four', me.role === 'admin' && !ka); $('tabbar').classList.toggle('five', ka);
   document.querySelector('[data-tab=kma]').classList.toggle('hidden', !ka);
   $('tabbar').classList.toggle('admin', me.role === 'admin');
   { const ab = $('alertBadge'); if (ab) ab.classList.toggle('hidden', !(me.role === 'admin' && (geoDown() || (adminAlerts || []).some(x => !x.ended_at)))); }
@@ -5119,7 +5124,7 @@ function kpHint() {   // la petite phrase sous le champ, mise à jour pendant qu
   if (f.t === 'plein') { const l = kpDec(f.a); if (f.car === 'shop' || !l) return ''; const r = d.dispo - l; return kpTrop() ? `<span class="ko">Tu as droit à ${nL(Math.max(0, d.dispo))} L, pas plus. Une erreur ? Parles-en à un admin.</span>` : `Il te restera ${nL(r)} L`; }
   const a = f.s.km_debut, b = kpInt(f.b);
   if (b == null || a == null) return a != null ? `Départ : ${nKm(a)} km` : ''; if (String(b).length < String(a).length) return `Départ : ${nKm(a)} km`;
-  return b < a ? `<span class="ko">Plus bas que le départ (${nKm(a)} km)</span>` : b - a > 1000 ? '<span class="ko">Plus de 1 000 km : vérifie les chiffres</span>' : `<b>${nKm(b - a)} km</b>${f.car === 'perso' ? ' · ' + nL((b - a) * d.conso / 100) + ' L' + (b - a > 250 ? ' <span class="ko">C\'est beaucoup, vérifie</span>' : '') : ''}`;
+  return b < a ? `<span class="ko">Plus bas que le départ (${nKm(a)} km)</span>` : b - a > 1000 ? '<span class="ko">Plus de 1 000 km : vérifie les chiffres</span>' : `<b>${nKm(b - a)} km</b>${f.car === 'perso' ? ' · ' + nL((b - a) * d.conso / 100) + ' L' + (b - a > (appSettings && +appSettings.km_seuil || 250) ? ' <span class="ko">C\'est beaucoup, vérifie</span>' : '') : ''}`;
 }
 function kpSheet() {
   if (kpF.t === 'plein') return render();
@@ -5156,7 +5161,7 @@ let kaD = null, kaAt = 0, kaS = null, kaKey = '', kaBusy = false, kaTelV = null;
 const kaWide = matchMedia('(min-width: 900px) and (pointer: fine)'), kaPc = () => kaWide.matches;   // souris et grande fenêtre = ordinateur ; doigt ou petite fenêtre = téléphone
 kaWide.addEventListener('change', () => { if (me && me.role === 'admin' && tab === 'kma') { kpClose(); resetAnimations(); render(); } });
 async function kaLoad(force) {
-  if (!kpOn() || !me || me.role !== 'admin') return;
+  if (!me || me.role !== 'admin') return;
   const per = tab === 'kma' && kaPc() ? kaPer() : null, key = JSON.stringify(per);
   if (!force && key === kaKey && Date.now() - kaAt < 60000) return;
   kaAt = Date.now(); kaKey = key;
@@ -5185,15 +5190,15 @@ function kaRender() {
   if (kaPc()) return kaRenderPc();
   // téléphone : les 30 derniers jours, une liste à la fois
   const lim = Date.now() - 30 * 864e5, V = kaChk().filter(r => Date.parse(r.at) >= lim), P = kaD.pleins.filter(p => Date.parse(p.fait_at) >= lim), none = t => `<div class="muted" style="padding:12px 0">${t}</div>`;
-  $('count').textContent = '30 derniers jours';
-  let h = `<div class="chips kaTv">${[['s', 'Shifts'], ['p', 'Pleins'], ['v', 'Anomalies' + (V.length ? ' ' + V.length : '')]].map(([k, t]) => `<button data-a="kaTel" data-v="${k}" class="${kaTelV === k ? 'on' : ''}" style="font-size:14px;padding:0 4px">${t}</button>`).join('')}</div>
-    <div class="card kpL" data-key="ka-${kaTelV}" style="margin-top:12px">${kaTelV === 's' ? kaD.recents.map(s => kaRow(s)).join('') || none('Aucun shift.') : kaTelV === 'p' ? P.map(p => kaPlRow(p)).join('') || none('Aucun plein.') : V.map(r => r.k === 's' ? kaRow(r, 1) : kaPlRow(r, 1)).join('') || none('Aucune anomalie.')}</div>
+  $('count').textContent = kaTelV === 'l' ? 'Soldes d\'aujourd\'hui' : '30 derniers jours';
+  let h = `<div class="chips kaTv">${[['s', 'Shifts'], ['p', 'Pleins'], ['l', 'Livreurs'], ['v', 'Anomalies' + (V.length ? ' ' + V.length : '')]].map(([k, t]) => `<button data-a="kaTel" data-v="${k}" class="${kaTelV === k ? 'on' : ''}" style="flex:1 1 auto;white-space:nowrap;font-size:14px;padding:0 4px">${t}</button>`).join('')}</div>
+    <div class="card kpL" data-key="ka-${kaTelV}" style="margin-top:12px">${kaTelV === 's' ? kaD.recents.map(s => kaRow(s)).join('') || none('Aucun shift.') : kaTelV === 'p' ? P.map(p => kaPlRow(p)).join('') || none('Aucun plein.') : kaTelV === 'l' ? kaD.livreurs.map(l => `<div class="kpR"><span><b>${esc(dn(l.nom))}</b></span><span class="kpV"><b${+l.dispo < 0 ? ' class="ko"' : ''}>${nL(l.dispo)} L</b></span></div>`).join('') || none('Aucun livreur.') : V.map(r => r.k === 's' ? kaRow(r, 1) : kaPlRow(r, 1)).join('') || none('Aucune anomalie.')}</div>
     <div class="muted" style="margin-top:10px;font-size:13px;text-align:center">Le reste de l'historique et les ajouts se font sur ordinateur.</div>`;
   $('list').innerHTML = h;
 }
 
 // ---- Écran ordinateur ----
-const kaP = { per: 'mois', du: '', au: '', nom: '', car: '', view: 's', sort: { v: ['d', -1], s: ['d', -1], p: ['d', -1] }, cur: null }, kaImg = new Map();
+const kaP = { per: 'mois', du: '', au: '', nom: '', car: '', view: 's', sort: { v: ['d', -1], s: ['d', -1], p: ['d', -1], l: ['n', 1] }, cur: null }, kaImg = new Map();
 const KA_PER = [['mois', 'Ce mois'], ['prec', 'Mois passé'], ['7', '7 jours'], ['30', '30 jours'], ['90', '3 mois'], ['tout', 'Tout'], ['x', 'Dates']];
 function kaPer() {
   const n = new Date(), y = n.getFullYear(), m = n.getMonth(), p = kaP.per;
@@ -5215,6 +5220,13 @@ const kaTr = (k, id) => `<tr data-a="kaPick" data-k="${k}" data-id="${esc(id)}" 
 const KA_FS = { d: s => s.debut_at, n: s => dn(s.nom), c: s => s.km_debut, k: kpKm, l: kaLt, v: s => s.livraisons, e: kaEc };
 const KA_FV = { d: r => r.at, n: r => dn(r.nom), t: r => r.k };
 const KA_FP = { d: p => p.fait_at, n: p => dn(p.nom), l: p => +p.litres };
+// un livreur par ligne, sur la période. Le solde est celui d'aujourd'hui ; la voiture du shop ne donne ni ne prend de litres
+const kaLiv = () => kaD.livreurs.filter(l => !kaP.nom || l.nom === kaP.nom).map(l => {
+  const S = kaD.recents.filter(s => s.nom === l.nom && s.statut === 'valide' && kaIn(s.debut_at)), M = S.filter(s => s.voiture === 'perso'), add = (L, f) => L.reduce((a, x) => a + (+f(x) || 0), 0);
+  return { nom: l.nom, n: M.length, shop: S.length - M.length, km: add(M, kmR), gagnes: add(M, kaLt), pris: add(kaD.pleins.filter(p => p.nom === l.nom && p.voiture === 'perso' && kaIn(p.fait_at)), p => p.litres), dispo: +l.dispo || 0,
+    soucis: kaChk().filter(r => r.nom === l.nom && (r.statut === 'ouvert' || kaIn(r.at))).length };
+});
+const KA_FL = { n: l => dn(l.nom), s: l => l.n, k: l => l.km, g: l => l.gagnes, p: l => l.pris, b: l => l.dispo, a: l => l.soucis };
 function kaTable() {
   const v = kaP.view, no = t => `<div class="kaT"><div class="kaEmpty">${t}</div></div>`, who = r => `<td>${esc(dn(r.nom))}${r.voiture === 'shop' ? '<small>voiture du shop</small>' : ''}</td>`, when = s => `<td class="nw">${kpDay(s.debut_at)}<small>${hhmm(s.debut_at)}${s.fin_at ? ' – ' + hhmm(s.fin_at) : ''}</small></td>`, sum = (l, f) => l.reduce((a, x) => a + (+f(x) || 0), 0);
   const cpt = s => `<td class="nw">${s.km_debut != null ? nKm(s.km_debut) : '–'}<small>${s.km_fin != null ? nKm(s.km_fin) : '–'}</small></td>`;
@@ -5222,6 +5234,12 @@ function kaTable() {
     const L = kaSortBy(kaVal(), KA_FV); if (!L.length) return no('Aucune anomalie sur cette période.');
     return `<div class="kaT"><table><thead><tr>${kaTh('d', 'Date')}${kaTh('n', 'Livreur')}${kaTh('t', 'Type')}<th class="r">Km ou litres</th><th>Ce qui est bizarre</th></tr></thead><tbody>
       ${L.map(r => kaTr(r.k, r.id) + `<td class="nw">${kpDay(r.at)}<small>${hhmm(r.at)}${r.fin_at ? ' – ' + hhmm(r.fin_at) : ''}</small></td>${who(r)}<td>${r.k === 's' ? 'Shift' : 'Plein'}</td><td class="r nw"><b>${r.k === 'p' ? nL(r.litres) + ' L' : kpKm(r) != null ? nKm(kpKm(r)) + ' km' : '–'}</b></td><td class="ko" style="font-size:13.5px">${r.soucis.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  if (v === 'l') {
+    const L = kaSortBy(kaLiv(), KA_FL); if (!L.length) return no('Aucun livreur.'); const so = sum(L, l => l.dispo);
+    return `<div class="kaT"><table><thead><tr>${kaTh('n', 'Livreur')}${kaTh('s', 'Shifts', 1)}${kaTh('k', 'Km', 1)}${kaTh('g', 'Litres gagnés', 1)}${kaTh('p', 'Litres pris', 1)}${kaTh('b', 'Solde aujourd\'hui', 1)}${kaTh('a', 'Anomalies', 1)}</tr></thead><tbody>
+      ${L.map(l => kaTr('l', l.nom) + `<td>${esc(dn(l.nom))}${l.shop ? `<small>${plural(l.shop, 'shift')} avec la voiture du shop</small>` : ''}</td><td class="r">${l.n}</td><td class="r">${nKm(l.km)}</td><td class="r">${nL(l.gagnes)}</td><td class="r">${nL(l.pris)}</td><td class="r${l.dispo < 0 ? ' ko' : ''}"><b>${nL(l.dispo)}</b></td><td class="r${l.soucis ? ' ko' : ''}">${l.soucis || '–'}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>${plural(L.length, 'livreur')}</td><td class="r">${sum(L, l => l.n)}</td><td class="r">${nKm(sum(L, l => l.km))}</td><td class="r">${nL(sum(L, l => l.gagnes))}</td><td class="r">${nL(sum(L, l => l.pris))}</td><td class="r${so < 0 ? ' ko' : ''}">${nL(so)}</td><td class="r">${sum(L, l => l.soucis)}</td></tr></tfoot></table></div><div class="muted" style="font-size:13px;margin-top:8px">Shifts, km et litres : sur la période, avec leur voiture. Clique sur un livreur pour régler sa consommation ou corriger son solde.</div>`;
   }
   if (v === 's') {
     const L = kaSortBy(kaShifts(), KA_FS); if (!L.length) return no('Aucun shift sur cette période.');
@@ -5245,9 +5263,9 @@ function kaRenderPc() {
   const S = kaD.recents.filter(s => s.statut === 'valide' && kaIn(s.debut_at) && (!kaP.nom || s.nom === kaP.nom)), P = kaD.pleins.filter(p => kaIn(p.fait_at) && (!kaP.nom || p.nom === kaP.nom)), sum = (l, f) => l.reduce((a, x) => a + (+f(x) || 0), 0), perso = l => l.filter(x => x.voiture === 'perso'), shop = l => l.filter(x => x.voiture === 'shop'), so = sum(kaD.livreurs.filter(l => !kaP.nom || l.nom === kaP.nom), l => l.dispo), nA = kaVal().length; $('count').textContent = nA ? plural(nA, 'anomalie') + ' sur la période' : 'Aucune anomalie sur la période';
   const tile = (l, v, sub, ko) => `<div class="tile"><small>${l}</small><b class="${ko ? 'ko' : ''}">${v}</b><span>${sub}</span></div>`;
   kaPut('kaTiles', tile('Km', nKm(sum(perso(S), kmR)), plural(perso(S).length, 'shift')) + tile('Litres gagnés', nL(sum(perso(S), kaLt)), 'grâce à ces km') + tile('Litres pris', nL(sum(perso(P), p => p.litres)), plural(perso(P).length, 'plein')) + tile('Solde aujourd\'hui', nL(so), 'litres dus aux livreurs', so < 0) + tile('Voiture du shop', nKm(sum(shop(S), kpKm)) + ' km', plural(shop(S).length, 'shift') + ' · ' + nL(sum(shop(P), p => p.litres)) + ' L'));
-  kaPut('kaViews', [['s', 'Shifts'], ['p', 'Pleins'], ['v', 'Anomalies' + (nA ? ' (' + nA + ')' : '')]].map(([k, t]) => `<button data-a="kaView" data-v="${k}" class="${kaP.view === k ? 'on' : ''}">${t}</button>`).join(''));
+  kaPut('kaViews', [['s', 'Shifts'], ['p', 'Pleins'], ['l', 'Livreurs'], ['v', 'Anomalies' + (nA ? ' (' + nA + ')' : '')]].map(([k, t]) => `<button data-a="kaView" data-v="${k}" class="${kaP.view === k ? 'on' : ''}">${t}</button>`).join(''));
   const foc = document.activeElement && document.activeElement.closest('#kaTbl tr[data-id]'), fid = foc && foc.dataset.id;
-  if (kaPut('kaTbl', kaTable()) && fid) { const r = [...document.querySelectorAll('#kaTbl tr[data-id]')].find(x => x.dataset.id === fid); if (r) r.focus({ preventScroll: true }); }
+  if (kaPut('kaTbl', (kaD.recents.length >= 2000 || kaD.pleins.length >= 1000 ? '<div class="hLate ko" style="margin-bottom:10px">Période trop longue : seuls les 2 000 derniers shifts et les 1 000 derniers pleins sont comptés. Choisis une période plus courte.</div>' : '') + kaTable()) && fid) { const r = [...document.querySelectorAll('#kaTbl tr[data-id]')].find(x => x.dataset.id === fid); if (r) r.focus({ preventScroll: true }); }
   kaSideDraw();
 }
 const kaLoc = t => { const d = new Date(t); return ymd(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
@@ -5257,7 +5275,7 @@ function kaSideDraw(reset) {   // la fiche de droite : shift, plein (id vide = �
   const li = (k, v) => `<div class="hInfo"><span>${k}</span><b>${v}</b></div>`, X = `<button class="x" data-a="kaSideX" aria-label="Fermer">${X_SVG}</button>`, sure = (a, t) => `<button class="undoLink" style="color:var(--warn)" data-a="${a}">${t}</button>`;
   const who = n => `<label for="kf_nom">Livreur</label><select id="kf_nom">${n ? '' : '<option value="">Choisir…</option>'}${kaD.livreurs.map(l => `<option value="${esc(l.nom)}"${l.nom === n ? ' selected' : ''}>${esc(l.nom)}</option>`).join('')}</select>`, car = v => `<label for="kf_car">Voiture</label><select id="kf_car"><option value="perso">Sa voiture</option><option value="shop"${v === 'shop' ? ' selected' : ''}>Voiture du shop</option></select>`;
   const s = c && c.k === 's' && c.id ? kaFind(c.id) : null, p = c && c.k === 'p' && c.id ? kaFindP(c.id) : null, l = c && c.k === 'l' ? kaD.livreurs.find(x => x.nom === c.id) : null;
-  if (kaP.cur && c.id && !s && !p) { kaP.cur = null; return kaSideDraw(reset); }
+  if (kaP.cur && c.id && !s && !p && !l) { kaP.cur = null; return kaSideDraw(reset); }
   if (c && c.k === 's') {
     const st = s && s.statut, now = Date.now(); ph = s ? s.photos.map(g => [s.id, g]) : [];
     h = `${X}<div class="name">${s ? esc(dn(s.nom)) + (kpKm(s) != null ? ' · ' + nKm(kpKm(s)) + ' km' : '') : 'Ajouter un shift'}</div><div class="muted" style="margin-top:2px">${s ? kpDay(s.debut_at) + (st === 'ouvert' ? ' · en cours' : '') + (s.modifie ? ' · corrigé' : '') : 'Shift oublié : ses km comptent tout de suite.'}</div>
@@ -5286,6 +5304,7 @@ function kaSideDraw(reset) {   // la fiche de droite : shift, plein (id vide = �
   ph.forEach(async ([ref, g]) => { const key = ref + g; let d = kaImg.get(key); if (!d) { try { d = await rpc('admin_km_photo', { p_ref: ref, p_genre: g }); } catch (e) {} if (d) { kaImg.set(key, d); if (kaImg.size > 40) kaImg.delete(kaImg.keys().next().value); } }
     const b = el._h === h && el.querySelector(`[data-ph=${g}]`); if (b) b.innerHTML = d && /^[A-Za-z0-9+/=]+$/.test(d) ? `<img alt="${g === 'ticket' ? 'Pompe et voiture' : 'Compteur'}" src="data:image/jpeg;base64,${d}" data-a="kaFull">` : 'Photo indisponible'; });
 }
+const kaNom = () => kaP.cur && kaP.cur.k === 'l' ? kaP.cur.id : kaP.nom;   // le livreur de la fiche : sa ligne, ou le filtre
 // la fiche s'arrête toujours au-dessus de la barre du bas : ses boutons restent visibles
 function kaFit() { const el = $('kaSide'); if (el) el.style.maxHeight = Math.max(300, innerHeight - Math.max(96, el.parentElement.getBoundingClientRect().top) - 92) + 'px'; }
 window.addEventListener('scroll', kaFit, { passive: true }); window.addEventListener('resize', kaFit);
@@ -5307,6 +5326,7 @@ function kaCsv() {   // exporte le tableau affiché, avec ses filtres
   const v = kaP.view, n = (x, d = 1) => x == null ? '' : (+x).toFixed(d).replace('.', ','), tx = x => /^[=+\-@\t]/.test(String(x || '')) ? "'" + x : x || '', D = t => t ? new Date(t).toLocaleDateString('fr-BE') : '', car = r => r.voiture === 'shop' ? 'shop' : 'perso', [a, b] = kaPer();
   const T = v === 'p' ? ['pleins', ['Date', 'Heure', 'Livreur', 'Voiture', 'Litres', 'Anomalies'], kaSortBy(kaPleins(), KA_FP).map(p => [D(p.fait_at), hhmm(p.fait_at), tx(p.nom), car(p), n(p.litres, 2), p.soucis.join(', ')])]
     : v === 'v' ? ['anomalies', ['Date', 'Heure', 'Livreur', 'Voiture', 'Type', 'Km', 'Litres', 'Anomalies'], kaSortBy(kaVal(), KA_FV).map(r => [D(r.at), hhmm(r.at), tx(r.nom), car(r), r.k === 's' ? 'shift' : 'plein', r.k === 's' ? kpKm(r) ?? '' : '', r.k === 'p' ? n(r.litres, 2) : '', r.soucis.join(', ')])]
+    : v === 'l' ? ['livreurs', ['Livreur', 'Shifts', 'Km', 'Litres gagnés', 'Litres pris', 'Solde aujourd\'hui', 'Shifts voiture du shop', 'Anomalies'], kaSortBy(kaLiv(), KA_FL).map(l => [tx(l.nom), l.n, l.km, n(l.gagnes, 2), n(l.pris, 2), n(l.dispo, 2), l.shop, l.soucis])]
     : ['shifts', ['Date', 'Début', 'Fin', 'Livreur', 'Voiture', 'Compteur départ', 'Compteur fin', 'Km', 'Km livraisons', 'Écart', 'Km comptés', 'L/100 km', 'Litres', 'Livraisons', 'Corrigé', 'Anomalies'], kaSortBy(kaShifts(), KA_FS).map(s => [D(s.debut_at), hhmm(s.debut_at), s.fin_at ? hhmm(s.fin_at) : '', tx(s.nom), car(s), s.km_debut ?? '', s.km_fin ?? '', kpKm(s) ?? '', s.km_calc ?? '', kaEc(s) ?? '', kmR(s) ?? '', n(s.conso), n(kaLt(s)), s.livraisons, s.modifie ? 'oui' : '', s.soucis.join(', ')])];
   if (!T[2].length) return toast('Rien à exporter');
   const q = x => /[;"\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : String(x), el = document.createElement('a');
@@ -6309,8 +6329,8 @@ document.addEventListener('click', async e => {
       case 'kaDebS': { const v = kpInt($('kf_a').value); if (v == null) { toast('Note le compteur de départ'); break; } if (await kaDo('admin_km_ouvert', { p_id: kaP.cur.id, p_debut: v }, 'Départ corrigé')) { render(); kaSideDraw(true); } break; }
       case 'kaDelS': case 'kaDelP': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Cliquer encore pour confirmer'; break; }
         if (await kaDo(b.dataset.a === 'kaDelS' ? 'admin_km_shift_suppr' : 'admin_km_plein_retirer', { p_id: kaP.cur.id }, b.dataset.a === 'kaDelS' ? 'Shift supprimé' : 'Plein supprimé')) { kaP.cur = null; render(); kaSideDraw(true); } break;
-      case 'kaSaveC': { const c = kpDec($('kf_c').value); if (!c || c < 2 || c > 25) { toast('Consommation invalide : entre 2 et 25'); break; } if (await kaDo('admin_km_conso', { p_nom: kaP.nom, p_conso: c }, 'Consommation enregistrée')) { render(); kaSideDraw(true); } break; }
-      case 'kaSaveJ': { const v = parseFloat($('kf_j').value.replace(/[−–]/g, '-').replace(/\s/g, '').replace(',', '.')); if (!v || Math.abs(v) > 500) { toast('Note un nombre de litres, par exemple 12 ou -5'); break; } if (await kaDo('admin_km_ajuste', { p_id: crypto.randomUUID(), p_nom: kaP.nom, p_litres: v, p_note: $('kf_jn').value }, 'Solde corrigé')) { render(); kaSideDraw(true); } break; }
+      case 'kaSaveC': { const c = kpDec($('kf_c').value); if (!c || c < 2 || c > 25) { toast('Consommation invalide : entre 2 et 25'); break; } if (await kaDo('admin_km_conso', { p_nom: kaNom(), p_conso: c }, 'Consommation enregistrée')) { render(); kaSideDraw(true); } break; }
+      case 'kaSaveJ': { const v = parseFloat($('kf_j').value.replace(/[−–]/g, '-').replace(/\s/g, '').replace(',', '.')); if (!v || Math.abs(v) > 500) { toast('Note un nombre de litres, par exemple 12 ou -5'); break; } if (await kaDo('admin_km_ajuste', { p_id: crypto.randomUUID(), p_nom: kaNom(), p_litres: v, p_note: $('kf_jn').value }, 'Solde corrigé')) { render(); kaSideDraw(true); } break; }
       case 'kaDelJ': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sûr ?'; break; } if (await kaDo('admin_km_ajuste', { p_id: id, p_nom: null, p_litres: null, p_note: null }, 'Correction retirée')) { render(); kaSideDraw(true); } break;
       case 'kaCsv': kaCsv(); break;
       case 'kaFull': $('tipBody').classList.add('wide'); $('tipBody').innerHTML = `<button class="x" data-a="kpClose" aria-label="Fermer">${X_SVG}</button><img class="kaFull" alt="${esc(b.alt)}" src="${b.src}">`; $('tipModal').classList.remove('hidden', 'closing'); break;
@@ -6403,6 +6423,8 @@ document.addEventListener('click', async e => {
         const v = id => ($(id) || {}).value;
         const p = { midi_debut: v('sMidiA'), midi_fin: v('sMidiB'), soir_debut: v('sSoirA'), soir_fin: v('sSoirB'), geoloc_silence_min: +v('sSilence') || 7, shyfter_silence_h: +v('sShyH') || 48, shop_radius_m: appSettings.shop_radius_m || 50 };
         if ([p.midi_debut, p.midi_fin, p.soir_debut, p.soir_fin].some(x => !/^\d{2}:\d{2}$/.test(x || ''))) { toast('Heure invalide : choisis une heure'); break; }
+        if ($('sKmS')) { p.km_seuil = Math.round(+v('sKmS')); p.km_conso_defaut = kpDec(v('sKmC'));
+          if (!(p.km_seuil >= 50 && p.km_seuil <= 500)) { toast('Km par shift : entre 50 et 500'); break; } if (!(p.km_conso_defaut >= 2 && p.km_conso_defaut <= 25)) { toast('Consommation : entre 2 et 25 litres aux 100 km'); break; } }
         try { appSettings = await rpc('admin_settings_set', { p }); GEO_SILENT_MIN = appSettings.geoloc_silence_min; render(); toast('Réglages enregistrés'); }
         catch (err) { toast('Enregistrement impossible, réessaie'); }
         break;
