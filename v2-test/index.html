@@ -2946,12 +2946,12 @@ function numTile(r) {
 // tuile « + » à la suite des N° : ajouter une commande (photo du ticket ou à la main)
 const ADD_TILE = `<button class="ntile addTile" data-a="addOrder" aria-label="Ajouter une commande"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`;
 // ---- Filtre des commandes à attribuer : dans moins de … (durée au choix, retenue sur l'appareil), midi, soir. Il s'enlève tout seul au service suivant ----
-// Jamais cachées : en retard ou à moins de 30 min (c'est là qu'on les envoie), sans heure, ou déjà cochées.
-const FIL_KEY = 'v2_filtre', FIL_URG = 30;
+// Midi / Soir montre exactement ce que dit le chiffre : 0 = rien. Seules les commandes déjà choisies restent ; sans heure = service en cours. Ce qui est caché est compté en bas de la liste.
+const FIL_KEY = 'v2_filtre', filSvc = r => { const m = todayMins(r.heure_prevue); return m === null ? shiftName() : m < RESET_MIDI * 60 ? 'midi' : 'soir'; };
 const FIL_M = 'v2_filtre_min', FIL_MINS = [30, 45, 60, 90, 120, 180];
 const filMin = () => { const m = +localStorage.getItem(FIL_M); return FIL_MINS.includes(m) ? m : 60; };
 const filDur = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 : '');
-const FIL = { h1: ['', r => urgency(r) <= filMin()], midi: ['Midi', r => todayMins(r.heure_prevue) < RESET_MIDI * 60], soir: ['Soir', r => todayMins(r.heure_prevue) >= RESET_MIDI * 60] };
+const FIL = { h1: ['', r => urgency(r) === null || urgency(r) <= filMin()], midi: ['Midi', r => filSvc(r) === 'midi'], soir: ['Soir', r => filSvc(r) === 'soir'] };
 // Écran PC : Midi / Soir et les couleurs sont au-dessus de la carte ; le filtre « dans moins de » n'existe que sur téléphone
 function filNow() { try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 'null'); return f && FIL[f.v] && f.s === shiftStart() && !(f.v === 'h1' && pcOn()) ? f.v : ''; } catch (e) { return ''; } }
 // Couleurs au-dessus de la carte (grand écran) : rien de coché = tout. Une couleur prend toujours toutes les plus urgentes (jaune = jaune + rouge + noir), jamais l'inverse.
@@ -2959,11 +2959,11 @@ function filNow() { try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 
 let pcCols = { v: [], s: null };
 const colNow = () => pcOn() && pcCols.s === shiftStart() ? pcCols.v.flatMap(v => v === 'b' ? ['b'] : [...'nrog'.slice(0, 'nrog'.indexOf(v) + 1)]) : [];
 const colVoit = r => { const c = colNow(), u = pcUrg(r); return !c.length || c.includes(u) || !'nrogb'.includes(u) || group.ids.includes(r.id); };
-const pcMontre = r => r.lot == null ? filVoit(r) : colVoit(r) || pcSel().some(x => x.id === r.id);   // sur la carte : les tournées enregistrées suivent aussi la couleur
-const filHeure = (r, f = filNow()) => !f || group.ids.includes(r.id) || urgency(r) === null || urgency(r) <= FIL_URG || FIL[f][1](r);
+const pcMontre = r => filVoit(r) || (r.lot != null && pcSel().some(x => x.id === r.id));   // sur la carte : les tournées enregistrées suivent aussi les filtres
+const filHeure = (r, f = filNow()) => !f || group.ids.includes(r.id) || FIL[f][1](r);
 const filVoit = r => colVoit(r) && filHeure(r);
 function filBar(free) {   // rien à trier (tout est proche) : pas de boutons
-  const f = filNow(), avecH = free.filter(r => todayMins(r.heure_prevue) !== null), n = k => avecH.filter(FIL[k][1]).length;
+  const f = filNow(), avecH = free.filter(r => todayMins(r.heure_prevue) !== null), n = k => free.filter(FIL[k][1]).length;
   const deux = n('midi') && n('soir'), K = ['h1', 'midi', 'soir'].filter(k => k === f || (k === 'h1' ? avecH.some(r => urgency(r) > Math.min(60, filMin())) : deux));
   if (!f && !K.length) return '';
   return `<div class="filB" role="group" aria-label="Filtrer les commandes"><button data-a="fil" data-v="" class="${f || colNow().length ? '' : 'on'}" aria-pressed="${!f && !colNow().length}">Tout <i>${free.length}</i></button>${K.map(k => `<button data-a="fil" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${k === 'h1' ? '&lt; ' + filDur(filMin()) : FIL[k][0]} <i>${n(k)}</i></button>`).join('')}</div>${f === 'h1' ? `<div class="filD" role="group" aria-label="Dans moins de combien de temps">${FIL_MINS.map(m => `<button data-a="filM" data-v="${m}" class="${m === filMin() ? 'on' : ''}" aria-pressed="${m === filMin()}">${filDur(m)}</button>`).join('')}</div>` : ''}`;
@@ -5504,7 +5504,8 @@ function pcRender() {
   if (mode !== pcMode) { pcMode = mode; pcFitSig = ''; pcZKey = ''; pcMoved = pcZoomed = false; }   // la carte a changé de taille : on la recadre
   if (!mode) return;
   if (on && !pcW) pcSetW();
-  const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel();   // les filtres ne trient que la carte : la colonne montre toujours tout, pour ne rien oublier
+  const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel();   // Midi / Soir trie aussi la colonne ; les couleurs ne trient que la carte
+  const liste = free.filter(r => filHeure(r));
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
   const dl = d => fmtDelay(d).replace(/^dans /, '');   // « 56 min » suffit ; un retard reste écrit « retard … »
   // barre du temps restant : même échelle pour toutes (pleine à PC_BARRE min ou plus), elle se vide jusqu'à l'heure prévue ; comme GeoLoc, plus de barre tout à la fin ni en retard (case noire)
@@ -5518,13 +5519,13 @@ function pcRender() {
       <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}${PROP ? `<span class="pcV ${r.prete_at ? 'on' : ''}" data-a="pcPrete" data-id="${r.id}" title="${r.prete_at ? 'Prête depuis ' + hhmm(r.prete_at) : 'Prête ?'}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6 6.6 12 13 4.6"/></svg></span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span>
       <span class="pcTps" aria-hidden="true">${!barre(d) ? '' : `<i style="width:${barre(d)}%"></i><em style="left:calc((100% - 14px) * ${barre(d) / 100})"></em>`}</span></button>`; };
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
-  put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span><i>Commandes</i> en attente de livraison</span><b title="À attribuer">${free.length}</b></div>`);
-  put('pcRows', free.length ? free.map(row).join('') : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
+  put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span><i>Commandes</i> en attente de livraison</span><b title="À attribuer">${liste.length}</b></div>`);
+  put('pcRows', free.length ? (liste.map(row).join('') || `<div class="pcVide"><div class="muted" style="padding:16px 14px 10px">Aucune commande pour ${filNow() === 'midi' ? 'le midi' : 'le soir'}.</div></div>`) + filReste(free, liste) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
   if (PROP) put('pcProp', propHtml(free));
   // le décor n'existe que quand il n'y a plus aucune commande ; sinon fond de base, rien qui bouge
   if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
   }
-  { const f = filNow(), c = colNow(), n = k => k ? free.filter(r => todayMins(r.heure_prevue) !== null && FIL[k][1](r)).length : free.length, vu = free.filter(r => filHeure(r));   // le nombre d'une couleur tient compte de Midi / Soir
+  { const f = filNow(), c = colNow(), n = k => k ? free.filter(FIL[k][1]).length : free.length, vu = free.filter(r => filHeure(r));   // le nombre d'une couleur tient compte de Midi / Soir
   put('pcLeg', `<div class="pcLegH" role="group" aria-label="Service">${[['', 'Tout'], ['midi', 'Midi'], ['soir', 'Soir']].map(([k, t]) => { const on = k ? f === k : !f && !c.length; return `<button data-a="fil" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><b>${n(k)}</b>${t}</button>`; }).join('')}</div>`
     + `<div class="pcLegC ${c.length ? 'f' : ''}" role="group" aria-label="Temps restant">${[['n', 'retard'], ['r', '&lt; 10', 1], ['o', '10-20', 1], ['g', '&gt; 20', 1], ['b', 'différée']].map(([u, t, m]) => { const on = c.includes(u); return `<button class="u-${u} ${on ? 'on' : ''}" data-a="pcCol" data-v="${u}" aria-pressed="${on}"><b>${vu.filter(r => pcUrg(r) === u).length}</b><span>${t}${m ? '<span class="fin"> min</span>' : ''}</span></button>`; }).join('')}</div>`); }
   const sat = pcMap && pcMap.getMapTypeId() === 'hybrid';
@@ -5782,13 +5783,13 @@ document.addEventListener('mouseover', e => {
 pcWide.addEventListener('change', () => { if (me) render(); });
 // le bandeau de la colonne a toujours la hauteur de la barre des filtres, sur une ou plusieurs lignes
 new ResizeObserver(() => { const h = $('pcBar').offsetHeight; if (h) $('pcFil').style.setProperty('--pcBarH', h + 'px'); }).observe($('pcBar'));
-// Écran PC : 3 min sans rien toucher et les couleurs cochées s'enlèvent (Midi / Soir reste). À 15 h, fin du midi, tout revient à « Tout », même si on vient de toucher l'écran. Les commandes déjà choisies le restent.
+// 3 min sans rien toucher : les couleurs cochées s'enlèvent, et Midi le soir (ou Soir à midi) aussi, sinon les nouvelles commandes resteraient cachées. Le filtre du service en cours reste. À 15 h, fin du midi, tout revient à « Tout », même si on vient de toucher l'écran. Les commandes déjà choisies le restent.
 const PC_FIL_MIN = 3; let pcFilAt = Date.now(), pcFilS = shiftStart();
 ['pointerdown', 'wheel', 'keydown'].forEach(t => document.addEventListener(t, () => { pcFilAt = Date.now(); }, { passive: true, capture: true }));
 setInterval(() => {
-  const s = shiftStart(), neuf = s !== pcFilS; pcFilS = s; if (!pcOn()) return;
-  if (neuf ? !localStorage.getItem(FIL_KEY) && !pcCols.v.length : Date.now() - pcFilAt < PC_FIL_MIN * 60000 || !colNow().length) return;
-  if (neuf) localStorage.removeItem(FIL_KEY); pcCols.v = []; pcRender(); if (pcMap && !group.ids.length) pcFit();
+  const s = shiftStart(), neuf = s !== pcFilS, f = filNow(), autre = !!f && f !== 'h1' && f !== shiftName(); pcFilS = s;
+  if (neuf ? !pcOn() || (!localStorage.getItem(FIL_KEY) && !pcCols.v.length) : Date.now() - pcFilAt < PC_FIL_MIN * 60000 || !(autre || colNow().length)) return;
+  if (neuf || autre) localStorage.removeItem(FIL_KEY); pcCols.v = []; requestRender(); if (pcVue()) { pcRender(); if (pcMap && !group.ids.length) pcFit(); }
 }, 5000);
 setInterval(() => { if (pcVue() && document.visibilityState === 'visible') pcRender(); }, 20000);   // les minutes et les couleurs avancent
 
