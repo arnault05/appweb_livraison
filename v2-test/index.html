@@ -3075,7 +3075,7 @@ function tourCards(order, seul) {   // seul : uniquement le détail d'un livreur
 
 // ---- Barre d'envoi : apparaît dès qu'une commande est cochée ----
 // « Enregistrer » range la tournée en dessous pour plus tard ; « Envoyer » montre les livreurs, et toucher un nom envoie tout de suite.
-// Sur téléphone, un seul livreur disponible : le bouton devient « Envoyer à Sam » et envoie directement (la flèche montre les autres).
+// Jamais de prénom suggéré, même s'il ne reste qu'un livreur : « au shop » ne veut pas dire libre. La desk choisit toujours.
 function sendBar(pool) {
   const items = group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
   if (!items.length) return '';
@@ -3084,15 +3084,8 @@ function sendBar(pool) {
     <div class="sbActs">${envBtns()}</div>
   </div>${dirPick ? `<div class="card dirP">${pickPanel('g')}</div>` : ''}`;
 }
-function seulLibre() {   // le seul livreur de service sans tournée ; '' s'il n'y en a aucun ou plusieurs
-  const L = staff.filter(x => x.role === 'livreur' && onShift(x) && !isReturning(x) && !isComing(x) && currentTour(x.nom) === null);
-  return L.length === 1 ? L[0].nom : '';
-}
 function envBtns(pc) {
-  const n = window.SD_PC || pcOn() ? '' : seulLibre(), x = `aria-expanded="${dirPick}"`;   // sur un PC, jamais de livreur suggéré : « au shop » ne veut pas dire libre, et la commande partait chez la mauvaise personne
-  const go = (n
-    ? `<span class="sbDuo"><button class="sbGo" data-a="dirOne" data-v="${esc(n)}">Envoyer à ${esc(dn(n))}</button><button class="sbGo sbAlt" data-a="dirAsk" ${x} aria-label="Choisir un autre livreur" title="Un autre livreur">${ICON_DN}</button></span>`
-    : `<button class="sbGo" data-a="dirAsk" ${x}>Envoyer</button>`), garde = `<button class="sbPrep" data-a="tourValidate" title="Ranger la tournée pour l'envoyer plus tard">Enregistrer</button>`;
+  const x = `aria-expanded="${dirPick}"`, go = `<button class="sbGo" data-a="dirAsk" ${x}>Envoyer</button>`, garde = `<button class="sbPrep" data-a="tourValidate" title="Ranger la tournée pour l'envoyer plus tard">Enregistrer</button>`;
   return pc ? `<button data-a="clearSel">Annuler</button>` + go + garde : garde + go;   // écran PC : « Envoyer » au milieu
 }
 function lotDrivers(l) {   // tournée ouverte : « Annuler » et « Envoyer » ; « Envoyer » déroule les livreurs juste en dessous
@@ -6616,7 +6609,6 @@ document.addEventListener('click', async e => {
         if (dirPick) pickVoir('.dirP');
         break;
       case 'envUndo': await envAnnule(); break;
-      case 'dirOne':
       case 'lotSendTo': {   // toucher un nom : la tournée part (« Annuler » reste possible quelques secondes)
         if (b.dataset.a === 'lotSendTo' && Date.now() - pickAt < 450) break;
         await lotQ;
