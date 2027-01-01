@@ -1120,6 +1120,7 @@
   .dock { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 62px); z-index: 14; padding: 8px 14px; background: var(--bg); border-top: 1px solid var(--line); }
   .dock .fDone { margin: 0; min-height: 64px; font-size: 21px; background: var(--blue) !important; color: var(--on-blue) !important; } .dock .fDone:active { background: var(--blue-d) !important; }
   body.drvMode:has(.dock) { padding-bottom: calc(env(safe-area-inset-bottom) + 168px); } body.drvMode:has(.dock) :is(.toast, .envBar) { bottom: calc(env(safe-area-inset-bottom) + 156px); }
+  body.sansBarre .dock { bottom: 0; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); } body.sansBarre.drvMode:has(.dock) { padding-bottom: calc(env(safe-area-inset-bottom) + 108px); } body.sansBarre.drvMode:has(.dock) :is(.toast, .envBar) { bottom: calc(env(safe-area-inset-bottom) + 98px); }
   body:has(#list .edit.on) .dock { display: none; }
   @media (max-height: 480px) { .dock .fDone { min-height: 48px; } }
   .card.nextList { background: none; border: 0; border-radius: 0; margin-top: 2px; } .nrow { padding: 12px 0; } .nrow .t b { font-size: 17px; } .nrow .t span { font-size: 15px; } .nrow .cashT { font-size: 13px; margin-left: 6px; } .nrow .n { font-size: 20px; font-weight: 800; } .nextList .edit { margin: 0 0 14px; }
@@ -4273,7 +4274,7 @@ function updateTabbar() {
   const kp = me.role === 'livreur' && kpOn();   // livreur : deuxième page « Km »
   document.querySelector('[data-tab=km]').classList.toggle('hidden', !kp); if (kp) $('kmBadge').classList.toggle('hidden', !kpDot());
   $('tabbar').classList.toggle('two', me.role === 'desk' || kp);
-  $('tabbar').classList.toggle('solo', me.role === 'livreur' && !kp);   // une seule page : pas de barre du bas
+  document.body.classList.toggle('sansBarre', me.role === 'livreur' && !kp); $('tabbar').classList.toggle('solo', me.role === 'livreur' && !kp);   // une seule page : pas de barre du bas
   document.querySelector('[data-tab=profile]').classList.add('hidden');
   const mb = $('meBtn'), onP = tab === 'profile';
   mb.classList.toggle('on', onP); mb.setAttribute('aria-label', onP ? 'Fermer le profil' : 'Profil');

@@ -9,8 +9,8 @@
   "launch_handler": {
     "client_mode": "focus-existing"
   },
-  "background_color": "#e9f1de",
-  "theme_color": "#e9f1de",
+  "background_color": "#f4f6f4",
+  "theme_color": "#f4f6f4",
   "icons": [
     {
       "src": "../icon-pc-192.png",
