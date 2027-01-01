@@ -1159,7 +1159,10 @@
   .tcProg { margin-bottom: 12px; } .tcLine:first-of-type { margin-top: 0; }
   @media (max-width: 359px) { .fTop .addr { font-size: 23px; } .fNo { font-size: 31px; } .fTop { gap: 10px; } }
   /* ===== Horaire : la frise (une barre par personne, posée sur les heures). Pas de color-mix : le PC Windows 7 est en Chrome 109. ===== */
-  .fzT { display: flex; align-items: center; justify-content: space-between; margin-top: -6px; } .fzT b { font-size: 17px; } .fzT div { display: flex; margin-right: -10px; }
+  .fzHaut { position: sticky; top: calc(env(safe-area-inset-top) + var(--pcTop, 0px)); z-index: 4; margin: -6px -14px 0; padding: 0 14px; background: var(--bg); } :root.pcM .fzHaut { top: var(--mH); }
+  .fzHaut.colle { box-shadow: 0 10px 14px -12px rgba(0,0,0,.45); } .fzHaut.colle::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(env(safe-area-inset-top) + var(--pcTop, 0px)); background: var(--bg); }
+  @media (max-height: 430px) { .fzHaut { position: static; } }   /* téléphone couché : trop peu de hauteur */
+  .fzT { display: flex; align-items: center; justify-content: space-between; } .fzT b { font-size: 17px; } .fzT div { display: flex; margin-right: -10px; }
   .fzT button, .fzJ button { background: none; } .fzT button { width: 44px; height: 44px; color: var(--blue); } .fzT button:disabled { color: var(--field-line); cursor: default; }
   .fzJ { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
   .fzJ button { position: relative; flex-direction: column; gap: 4px; min-height: 76px; line-height: 1.1; } .fzJ small { font-size: 13px; font-weight: 500; color: var(--mute); } .fzJ b { font-size: 19px; }
@@ -4770,6 +4773,12 @@ function friseAnime(av) {   // la pastille et les barres glissent d'un jour à l
   const go = (e, a, b) => e.animate([a, b], { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)' }), p = document.querySelector('.fzPas'); if (p && av.pas !== p.style.left) go(p, { left: av.pas }, { left: p.style.left });
   document.querySelectorAll('.fzB').forEach(e => { const a = av.b[e.dataset.b], { marginLeft, width } = e.style; if (!a) go(e, { opacity: 0 }, { opacity: 1 }); else if (a.marginLeft !== marginLeft || a.width !== width) go(e, a, { marginLeft, width }); });
 }
+function fzColle() { const e = document.querySelector('.fzHaut'); if (e) e.classList.toggle('colle', window.scrollY > 0 && getComputedStyle(e).position === 'sticky' && e.getBoundingClientRect().top <= parseFloat(getComputedStyle(e).top) + .5); }   // ombre seulement quand les jours sont collés
+window.addEventListener('scroll', () => { if (tab === 'horaire') fzColle(); }, { passive: true });
+function fzRepere() {   // on est descendu : le service qu'on regarde (premier titre visible sous les jours, sinon celui qui passe dessous)
+  const H = document.querySelector('.fzHaut.colle'); if (!H) return null; const bas = H.getBoundingClientRect().bottom, L = [...document.querySelectorAll('.fzS')].map(e => ({ k: e.dataset.k, y: e.getBoundingClientRect().top }));
+  return L.find(x => x.y >= bas - 8 && x.y < innerHeight - 140) || L.filter(x => x.y < bas).pop() || null;
+}
 function renderHoraire() {
   loadPlanAll(); loadAppSettings();
   const t0 = localDay(); if (!hDay || hDay < t0) hDay = t0;
@@ -4781,18 +4790,21 @@ function renderHoraire() {
   // traits sous la date, midi puis soir : tu travailles (admin, ou desk du shop sans horaire à elle : il y a du monde)
   const tous = me.role !== 'livreur' && !planAll.some(moi), tr = (d, x) => `<i class="${planAll.some(p => p.jour === d && soir(p) === x && (tous || moi(p))) ? 'y' : ''}"></i>`;
   const memeMois = sem[0].slice(0, 7) === sem[6].slice(0, 7), fl = (v, t, d, off) => `<button data-a="hDay" data-v="${v}" aria-label="${t}" ${off ? 'disabled' : ''}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg></button>`;
-  let h = `<div class="fzT"><b>${+sem[0].slice(8)}${memeMois ? '' : ' ' + jl(sem[0], { month: 'long' })} au ${+sem[6].slice(8)} ${jl(sem[6], { month: 'long' })}</b><div>${fl(days[0], 'Semaine d\'avant', 'm15 6-6 6 6 6', !s2)}${fl(days[7], 'Semaine d\'après', 'm9 6 6 6-6 6', s2)}</div></div>
-    <div class="fzJ"><i class="fzPas" style="left:calc((100% + 2px) / 7 * ${sem.indexOf(hDay)})"></i>${sem.map(d => `<button data-a="hDay" data-v="${d}" aria-pressed="${d === hDay}" aria-label="${jl(d, { weekday: 'long', day: 'numeric', month: 'long' })}"><small>${d === t0 ? 'auj.' : jl(d, { weekday: 'short' }).replace('.', '')}</small><b>${+d.slice(8)}</b><span>${tr(d, false)}${tr(d, true)}</span></button>`).join('')}</div>`;
+  let h = `<div class="fzHaut"><div class="fzT"><b>${+sem[0].slice(8)}${memeMois ? '' : ' ' + jl(sem[0], { month: 'long' })} au ${+sem[6].slice(8)} ${jl(sem[6], { month: 'long' })}</b><div>${fl(days[0], 'Semaine d\'avant', 'm15 6-6 6 6 6', !s2)}${fl(days[7], 'Semaine d\'après', 'm9 6 6 6-6 6', s2)}</div></div>
+    <div class="fzJ"><i class="fzPas" style="left:calc((100% + 2px) / 7 * ${sem.indexOf(hDay)})"></i>${sem.map(d => `<button data-a="hDay" data-v="${d}" aria-pressed="${d === hDay}" aria-label="${jl(d, { weekday: 'long', day: 'numeric', month: 'long' })}"><small>${d === t0 ? 'auj.' : jl(d, { weekday: 'short' }).replace('.', '')}</small><b>${+d.slice(8)}</b><span>${tr(d, false)}${tr(d, true)}</span></button>`).join('')}</div></div>`;
   const list = planAll.filter(p => p.jour === hDay), pl = (n, m) => n + ' ' + m + (n > 1 ? 's' : ''), ord = (a, b) => String(a.debut).localeCompare(String(b.debut)) || String(a.fin).localeCompare(String(b.fin));
   if (!list.length) h += `<div class="card" data-key="h-empty"><div class="muted">${planAll.length ? 'Pas d\'horaire pour ce jour (fermé, ou pas encore dans Shyfter).' : 'Pas encore d\'horaire reçu de Shyfter.'}</div></div>`;
   const part = (k, t, L) => { if (!L.length) return ''; const nb = new Set(L.map(p => p.nom)).size, dk = L.filter(p => p.role === 'desk').length, lv = L.length - dk;
-    return k === 'm' && hDay === t0 && list.some(soir) && L.every(p => span(p)[1] <= nowMin()) ? `<details class="fzS" data-hz="${k}" ${hzOuv[k] ? 'open' : ''}><summary><h3>${t}</h3><span>terminé, ${pl(nb, 'personne')}</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>${frise(L)}</details>`
-      : `<section class="fzS"><header><h3>${t}</h3><span>${[lv && pl(lv, 'livreur'), dk && pl(dk, 'desk')].filter(Boolean).join(', ')}</span></header>${frise(L)}</section>`; };
+    return k === 'm' && hDay === t0 && list.some(soir) && L.every(p => span(p)[1] <= nowMin()) ? `<details class="fzS" data-k="${k}" data-hz="${k}" ${hzOuv[k] ? 'open' : ''}><summary><h3>${t}</h3><span>terminé, ${pl(nb, 'personne')}</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>${frise(L)}</details>`
+      : `<section class="fzS" data-k="${k}"><header><h3>${t}</h3><span>${[lv && pl(lv, 'livreur'), dk && pl(dk, 'desk')].filter(Boolean).join(', ')}</span></header>${frise(L)}</section>`; };
   h += part('m', 'Midi', list.filter(p => !soir(p)).sort(ord)) + part('s', 'Soir', list.filter(soir).sort(ord));
   const at = appSettings && appSettings.shyfter_at;
   h += `<div class="muted" style="text-align:center;margin-top:16px;font-size:13px">Horaire de Shyfter${at ? ' · mis à jour ' + (new Date(at).toDateString() === new Date().toDateString() ? 'à ' + hhmm(at) : 'le ' + new Date(at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' }) + ' à ' + hhmm(at)) : ''}</div>`;
   const pas = document.querySelector('.fzPas'), av = pas && hzVu !== hDay ? { pas: pas.style.left, b: {} } : null; if (av) document.querySelectorAll('.fzB').forEach(e => { av.b[e.dataset.b] = { marginLeft: e.style.marginLeft, width: e.style.width }; });
-  $('list').innerHTML = h; hzVu = hDay; friseAnime(av);
+  const rep = av && fzRepere();
+  $('list').innerHTML = h; hzVu = hDay;
+  if (rep) { const e = document.querySelector(`.fzS[data-k="${rep.k}"]`); if (e) window.scrollBy(0, e.getBoundingClientRect().top - rep.y); }
+  fzColle(); friseAnime(av);
 }
 // ---- Profil → Mes infos : photo, prénom et nom, numéro, code pointage ----
 const I_MOI = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
