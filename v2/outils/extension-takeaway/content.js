@@ -5,11 +5,12 @@
 // 0.6 : la liste est relue toutes les minutes (voir page.js) ; une commande d'hier ou de plus de 12 h part SANS adresse, téléphone ni remarque.
 // 0.7 : l'heure de la dernière lecture réussie est envoyée (alerte seulement si la lecture ne marche plus) ;
 // si la liste n'est plus lisible depuis 5 min, la page se recharge toute seule (voir « Rechargement de secours »).
+// 0.8 : point en bas à gauche de la page des commandes. Vert = liste vraiment lue il y a moins de 2 min 30 et envoyée ; gris = pas (encore) lue ; étiquette rouge = souci.
 // Découverte : tant que la lecture n'est pas réglée, on envoie aussi la FORME des données (noms des champs, valeurs masquées
 // ici sur le PC : aucun nom, téléphone ni adresse ne part dans ce journal) pour pouvoir écrire la lecture exacte.
 (function () {
   'use strict';
-  const VERSION = '0.7';
+  const VERSION = '0.8';
   const HOSTS = /(^|\.)(takeaway|justeattakeaway)\.com$/i;
   if (!HOSTS.test(location.hostname)) return;
   if (window.__sdTkContent) return; window.__sdTkContent = true;
@@ -38,22 +39,36 @@
     if (c) { code = c; try { store.set({ [KEY]: c }); } catch (e) {} } return c; }
 
   // ---- badge (comme celui de GeoLoc) ----
-  let badge = null, label = null;
-  function show(txt, ok = true) {   // invisible quand tout va bien : il n'apparaît (en rouge) qu'en cas de souci
-    if (ok) { if (badge) badge.style.display = 'none'; return; }
+  let badge = null, label = null, mark = null, envoiOk = false, souci = '';
+  const LISTE = TOP && location.hostname === 'live-orders.takeaway.com';   // ailleurs (connexion, cadres) : rien quand tout va bien
+  function show(txt, ok = true) {
+    envoiOk = ok; souci = ok ? '' : txt;
+    if (ok && !LISTE) { if (badge) badge.style.display = 'none'; return; }
     if (!badge) {
       if (!document.body) return;
       badge = document.createElement('div');
       badge.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483647;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:999px;font:600 12px -apple-system,Segoe UI,sans-serif;color:#fff;background:#3d5a45;box-shadow:0 2px 10px rgba(27,31,26,.3);cursor:pointer';
-      const mark = document.createElement('i'); mark.style.cssText = 'flex:none;width:14px;height:14px;border-radius:50%;border:3px solid #fff;box-sizing:border-box;background:#a9c79c';
+      mark = document.createElement('i'); mark.style.cssText = 'flex:none;width:14px;height:14px;border-radius:50%;border:3px solid #fff;box-sizing:border-box;background:#a9c79c';
       label = document.createElement('span'); badge.append(mark, label); document.body.appendChild(badge);
       badge.onclick = () => { lastSig = ''; flush(true); };
       badge.ondblclick = () => { if (askCode()) { lastSig = ''; flush(true); } };
     }
+    if (ok) return point();
+    mark.style.display = label.style.display = 'block'; badge.style.width = badge.style.height = 'auto'; badge.style.padding = '5px 10px 5px 6px'; badge.style.border = '0'; badge.style.boxSizing = 'content-box';
     label.textContent = 'Takeaway · ' + txt;
     badge.title = 'Sushi Drive · Takeaway ' + VERSION + ' · ' + txt + '\nClic : renvoyer maintenant. Double-clic : changer le code d\'équipe.';
-    badge.style.background = ok ? '#3d5a45' : '#d93b3b'; badge.style.display = 'flex';
+    badge.style.background = '#d93b3b'; badge.style.display = 'flex';
   }
+  // Le point ne se fie qu'à « lu » (dernière lecture réussie de la liste) : une page ouverte mais déconnectée ne peut pas rester verte
+  const FRAIS = 150000, JAMAIS = 180000, lisible = () => lu > 0 && Date.now() - lu < FRAIS;
+  function point() {
+    if (!badge) return; const v = lisible() && envoiOk;
+    mark.style.display = label.style.display = 'none'; badge.style.width = badge.style.height = '14px'; badge.style.padding = '0'; badge.style.boxSizing = 'border-box'; badge.style.border = '2px solid #fff';
+    badge.style.background = v ? '#2fa84f' : '#9a9a9a'; badge.style.display = 'flex'; badge.dataset.etat = v ? 'vert' : 'gris';
+    badge.title = 'Sushi Drive · Takeaway ' + VERSION + ' · ' + (v ? 'commandes lues' : 'commandes pas lues pour le moment') + (lu ? ' · dernière lecture ' + new Date(lu).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) : '') + '\nClic : renvoyer maintenant. Double-clic : changer le code d\'équipe.';
+  }
+  if (LISTE) setInterval(() => {   // à part de l'envoi : le point change même si un envoi reste bloqué
+    if (souci) return; if (!lu && Date.now() - T0 > JAMAIS) show('commandes pas lues : connecte-toi ou recharge la page (F5)', false); else point(); }, 5000);
 
   // ===================== Découverte : forme des données, valeurs masquées =====================
   const KEEP = /^(true|false|cash|online|paid|unpaid|card|ideal|bancontact|paypal|payconiq|creditcard|delivery|pickup|takeaway|asap|eur|new|pending|accepted|confirmed|rejected|declined|cancell?ed|canceled|delivered|completed|ready|preparing|in_?delivery|on_?the_?way|picked_?up|kitchen|open|closed)$/i;
@@ -302,6 +317,7 @@
       const t = new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
       if (TOP || list.length) show(list.length ? list.length + ' commande' + (list.length > 1 ? 's' : '') + (lastOut && lastOut.liees ? ' · ' + lastOut.liees + ' liée' + (lastOut.liees > 1 ? 's' : '') : '') + ' · ' + t
         : (nMsg ? 'en écoute · ' + t : 'en attente de la page · ' + t));
+      if (LISTE && !lu && now - T0 > JAMAIS) show('commandes pas lues : connecte-toi ou recharge la page (F5)', false);
       if (TOP && (muet() || (etat && etat.suite >= 5))) show('commandes plus lues : recharge la page (F5)', false);
     } catch (e) { LOG('envoi', e); if (TOP) show('pas envoyé (' + (e.message || e) + ')', false); }
     finally { busy = false; }

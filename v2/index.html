@@ -641,7 +641,8 @@
   .kpLink + .hInfo { margin-top: 16px; } .kpTot b { font-weight: 700 !important; } .kpTot span { color: var(--txt) !important; }
   .kpGo, .kpGo2 { width: 100%; min-height: 56px; margin-top: 12px; } .kpGo2 { min-height: 52px; margin-top: 10px; }
   .kpT { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; } .kpT > div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; } .kpT small { display: block; font-size: 13px; color: var(--mute); } .kpT b { display: block; font: 500 24px var(--mono); letter-spacing: -.03em; margin-top: 4px; }
-  .kpL { padding-top: 2px; padding-bottom: 2px; } .kpR { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; min-height: 56px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--txt); text-align: left; font-size: 16px; font-weight: 400; } .kpR:first-child { border-top: 0; }
+  .kpPli { width: 100%; min-height: 56px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--txt); display: flex; align-items: center; justify-content: space-between; font-size: 17px; } .kpPli b { font-weight: 600; } .kpPli svg { color: var(--mute); transition: transform .18s; } .kpPli[aria-expanded="true"] svg { transform: rotate(90deg); } .kpFl { color: var(--mute); font-weight: 400; } @media (max-width: 359px) { .kpV { white-space: normal; } }
+  .kpL { padding-top: 2px; padding-bottom: 2px; margin-top: 12px; } .kpR { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; min-height: 56px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--txt); text-align: left; font-size: 16px; font-weight: 400; } .kpR:first-child { border-top: 0; }
   .kpR > span:first-child { flex: 1; min-width: 0; } .kpR b { font-weight: 500; } .kpR small { display: block; font-size: 13px; color: var(--mute); margin-top: 2px; line-height: 1.35; } .kpR .ko, .kpHint .ko { color: var(--warn); }
   .kpV { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .kpV i { display: block; font-style: normal; font-size: 13px; color: var(--mute); margin-top: 2px; } .kpV i.ok { color: var(--blue); } .kpV i.ko { color: var(--warn); } .kpR .go, .kpEntry .go { color: var(--mute); flex: none; }
   .kpHint { font-size: 14px; color: var(--mute); min-height: 20px; margin-top: 8px; } .kpHint b { color: var(--txt); } .kpHint .ko { font-weight: 500; } input.kpIn { font-size: 24px; font-variant-numeric: tabular-nums; }
@@ -946,7 +947,10 @@
   .pcRow:focus-visible, .pcPin:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
   /* liste façon GeoLoc : même genre de police, case pleine (comme les étiquettes de la carte), barre du temps restant sous chaque commande */
   .pcList { --sans: Arial, Helvetica, sans-serif; --mono: Arial, Helvetica, sans-serif; font-family: var(--sans); } .pcList button { font-family: var(--sans); }
-  .pcT { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #fff; font-variant-numeric: tabular-nums; line-height: 1;
+  /* différée dont l'heure approche : point bleu dans le coin en haut à droite */
+  .difPt { position: absolute; top: -6px; right: -6px; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #1f6fe0; border: 2px solid #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.35); pointer-events: none; z-index: 1; }
+  .pcT .difPt { top: 1px; right: -6px; width: 11px; height: 11px; } .ntile .warn ~ .difPt { right: 18px; }
+  .pcT { position: relative; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #fff; font-variant-numeric: tabular-nums; line-height: 1;
     background: linear-gradient(rgba(255,255,255,.4), rgba(255,255,255,.14) 16%, rgba(255,255,255,.05) 50%, rgba(255,255,255,0)), var(--c); }   /* reflet surtout au-dessus de l'heure : les chiffres restent nets */
   .pcT span { font-size: 16.5px; font-weight: 700; }
   :is(.u-o, .u-x) .pcT span { color: #000; } .pcT b { text-align: center; min-width: 26px; box-sizing: border-box; padding: 2px 7px; border-radius: 99px; background: #fff; color: #000; font-size: 15px; font-weight: 700; }
@@ -1289,7 +1293,7 @@ const CP_POS = { 1300: [50.717, 4.607, 7], 1301: [50.708, 4.587, 4.5, 'BIERGES']
   1342: [50.683, 4.567, 4, 'LIMELETTE'], 1348: [50.669, 4.612, 4, 'LOUVAIN-LA-NEUVE'], 1390: [50.740, 4.700, 8], 1435: [50.635, 4.610, 6.5], 1457: [50.617, 4.690, 8],
   3040: [50.790, 4.580, 7.5], 3090: [50.774, 4.535, 7.5] };
 const posOk = (cp, lat, lon) => { const c = CP_POS[String(cp || '').trim()]; return !c || Math.hypot((lat - c[0]) * 111.2, (lon - c[1]) * 70.4) <= c[2]; };
-const cpVille = (cp, v) => { const c = CP_POS[String(cp || '').trim()]; return c && c[3] && (!v || /ottignies|louvain|rixensart|wavre/i.test(v)) ? c[3] : v; };
+const cpVille = (cp, v) => { const c = CP_POS[String(cp || '').trim()]; return c && c[3] && (!v || (/ottignies|louvain|rixensart|wavre/i.test(v) && !adrVille(cp, v))) ? c[3] : v; };   // « 1342 RIXENSART » reste tel quel : c'est une contradiction, pas un nom de commune
 // « Albert 1er », « Albert 1 er », « Albert premier », « Albert I »… et « Avenue Albert » tout court -> toujours « Albert Ier »
 const fixRoyal = rue => String(rue || '').replace(/\b(albert|l[ée]opold|baudouin)\s*(?:1\s?(?:er|ier|ère|e|°)?|premier|i\s?er|i)(?![\wÀ-ÿ])\.?/gi, '$1 Ier')
   .replace(/^(\s*(?:avenue|av\.?|rue|boulevard|bd\.?|place)\s+albert)\s*$/i, '$1 Ier');
@@ -1298,10 +1302,16 @@ const fixRoyal = rue => String(rue || '').replace(/\b(albert|l[ée]opold|baudoui
 // il ne peut plus choisir la mauvaise (avenue Albert Ier : Limelette et Genval). Fichiers refaits avec outils/adresses.py.
 const ADR_V = '20261230', ADR_CP = '1300 1301 1310 1325 1330 1331 1332 1340 1341 1342 1348 1390 1435 1457 1490 3040 3090'.split(' ');
 const ADR_COM = [['1300', '1301'], ['1330', '1331', '1332'], ['1340', '1341', '1342', '1348']];   // codes postaux d'une même commune : les clients les confondent
+// Villes et villages par commune : sert à voir que le code postal et la ville se contredisent. Ville absente de la liste (Lasne…) = pas de contrôle.
+const ADR_VIL = [['1300 1301', 'wavre|waver|limal|bierges'], ['1310', 'hulpe|terhulpen'], ['1325', 'chaumont gistoux|gistoux|dion valmont|corroy grand|bonlez|longueville'], ['1330 1331 1332', 'rixensart|rosieres|genval'],
+  ['1340 1341 1342 1348', 'ottignies|louvain neuve|limelette|ceroux|mousty'], ['1390', 'grez doiceau|grez|graven|archennes|biez|bossut|gottechain|nethen'], ['1435', 'mont saint guibert|corbais|hevillers'], ['1457', 'walhain|tourinnes|nil saint vincent'],
+  ['1490', 'court saint etienne'], ['3040', 'huldenberg|ottenburg|ottenbourg|loonbeek|neerijse'], ['3090', 'overijse']].map(([c, n]) => [c.split(' '), n.split('|')]);
 const ADR_T = { av: 'avenue', ave: 'avenue', bd: 'boulevard', bld: 'boulevard', boul: 'boulevard', ch: 'chaussee', chau: 'chaussee', chee: 'chaussee', chss: 'chaussee', r: 'rue', pl: 'place', all: 'allee', sq: 'square', chem: 'chemin', st: 'saint', ste: 'sainte', '1er': 'ier', premier: 'ier', dr: 'docteur',
   deux: '2', trois: '3', quatre: '4', cinq: '5', six: '6', sept: '7', huit: '8', neuf: '9', dix: '10', douze: '12', quatorze: '14', quinze: '15' };
 const ADR_S = new Set('de du des la le les l d et a au aux en'.split(' ')), ADR_TY = new Set('avenue rue boulevard chaussee place allee square chemin clos dreve impasse ruelle sentier venelle voie route parc cour quai residence champ passage tienne'.split(' '));
 const adrCle = s => (String(s || '').replace(/\([^)]*\)/g, '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) || []).map(x => Object.hasOwn(ADR_T, x) ? ADR_T[x] : x).filter(x => !ADR_S.has(x)).join(' ');
+const adrVille = (cp, v) => {   // codes postaux de la ville écrite, si aucun n'est celui de la commande ; null = pas de contradiction
+  const k = ' ' + adrCle(v) + ' ', L = ADR_VIL.filter(g => g[1].some(n => k.includes(' ' + n + ' '))).flatMap(g => g[0]), c = String(cp || '').trim(); return L.length && ADR_CP.includes(c) && !L.includes(c) ? L : null; };
 const adrF = {}, adrBusy = {}, adrMem = {}, adrP = {}; let adrI = null;   // adrF : fichiers chargés par code postal ; adrI : dans quels codes postaux existe chaque rue
 async function adrFile(n) { const r = await fetch('../adresses/' + n + '.json?v=' + ADR_V); if (!r.ok) throw new Error('adresses ' + r.status); return r.json(); }
 function adrGet(n) {   // un fichier à la fois par nom ; en cas d'échec : nouvel essai 30 s plus tard, en attendant l'app fait comme avant
@@ -1309,9 +1319,9 @@ function adrGet(n) {   // un fichier à la fois par nom ; en cas d'échec : nouv
   adrBusy[n] = Date.now() + 30000;
   adrP[n] = adrFile(n).then(j => { if (n === 'index') adrI = j; else adrF[n] = j; for (const k in adrMem) delete adrMem[k]; rows.forEach(adrPlace); requestRender(); }).catch(() => {});
 }
-const adrCp = r => String(r.code_postal || '').trim(), adrCom = cp => (ADR_COM.find(g => g.includes(cp)) || [cp]);
+const adrCp = r => String(r.code_postal || '').trim(), adrCom = cp => (ADR_COM.find(g => g.includes(cp)) || [cp]), adrBesoin = r => [...adrCom(adrCp(r)), ...(adrVille(adrCp(r), r.ville) || [])];   // fichiers nécessaires pour cette commande
 function adrLoad() {   // les codes postaux des commandes en cours (et ceux de la même commune)
-  if (!me) return; const L = new Set(rows.filter(r => r.statut !== 'livree').map(adrCp).filter(c => ADR_CP.includes(c)).flatMap(adrCom));
+  if (!me) return; const L = new Set(rows.filter(r => r.statut !== 'livree' && ADR_CP.includes(adrCp(r))).flatMap(adrBesoin));
   if (L.size) adrGet('index'); L.forEach(adrGet);
 }
 const adrLev = (a, b) => { if (Math.abs(a.length - b.length) > 2) return 9; let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[b.length]; };
@@ -1341,7 +1351,7 @@ function adrChez(cp, k, r) {   // la rue k dans ce code postal : { nom, ville, c
   return V && V.d <= 20 ? o(V.e, V.n, V.p, true) : o(E[0], '', null);
 }
 function adr(r) {   // null = on ne sait pas (fichier pas encore chargé, rue inconnue du registre) : l'app fait comme avant
-  const cp = adrCp(r); if (!r.rue || r._merged || !adrCom(cp).every(c => adrF[c])) return null;
+  const cp = adrCp(r); if (!r.rue || r._merged || !adrBesoin(r).every(c => adrF[c])) return null;
   const s = [cp, r.rue, r.numero, r.ville, r.lat, r.lon].join('|'); if (s in adrMem) return adrMem[s];
   const k = adrCle(fixRue(r.rue)); let a = k ? adrChez(cp, k, r) : null;
   if (k && !a) {   // pas dans ce code postal : même commune (Limelette / Ottignies…), sinon ailleurs dans la zone
@@ -1351,10 +1361,17 @@ function adr(r) {   // null = on ne sait pas (fichier pas encore chargé, rue in
     else if (L.length) a = { choix: L.map(x => x.cp + ' ' + x.ville), nom: L[0].nom, cp };
     else if (adrI && Object.hasOwn(adrI, k)) a = { ailleurs: adrI[k], cp };
   }
+  const V = k && adrVille(cp, r.ville);   // « 1300 RIXENSART » : le code postal seul ne décide plus si la rue existe aussi dans la ville écrite
+  if (V) {
+    const L = V.map(c => adrChez(c, k, r)).filter(x => x && !x.choix && x.pos && x.sur), E = L.filter(x => !x.voisin), b = E.length === 1 ? E[0] : L.length === 1 ? L[0] : null, A = a && a.pos && a.sur ? a : null;
+    const pres = x => r.lat != null && r.lon != null && adrDist({ lat: +r.lat, lon: +r.lon }, x.pos) < 500;
+    if (b) { const x = !A ? b : pres(b) !== pres(A) ? (pres(b) ? b : A) : !b.voisin !== !A.voisin ? (b.voisin ? A : b) : null;   // la position de GeoLoc départage ; sinon le seul endroit où ce n° existe ; sinon on demande
+      a = x ? { ...x, contra: true } : { choix: [A, b].map(z => z.cp + ' ' + z.ville), nom: b.nom, cp }; }
+  }
   return adrMem[s] = a;
 }
-const adrGps = r => { const a = adr(r); return a && a.pos && (a.dbl || a.autreCp || !a.sur || villePiege(r)) ? a : null; };   // point à envoyer au GPS ; nom de rue unique et bien écrit : l'adresse en texte marche bien, on n'y touche pas
-const adrAttend = r => { const L = ADR_CP.includes(adrCp(r)) ? adrCom(adrCp(r)) : []; L.forEach(adrGet); return Promise.race([Promise.all(L.map(c => adrP[c])), new Promise(z => setTimeout(z, 6000))]); };   // le temps que les fichiers arrivent
+const adrGps = r => { const a = adr(r); return a && a.pos && (a.dbl || a.autreCp || a.contra || !a.sur || villePiege(r)) ? a : null; };   // point à envoyer au GPS ; nom de rue unique et bien écrit : l'adresse en texte marche bien, on n'y touche pas
+const adrAttend = r => { const L = ADR_CP.includes(adrCp(r)) ? adrBesoin(r) : []; L.forEach(adrGet); return Promise.race([Promise.all(L.map(c => adrP[c])), new Promise(z => setTimeout(z, 6000))]); };   // le temps que les fichiers arrivent
 const adrExact = r => { const a = adr(r); return a && a.pos && !a.voisin ? a : null; };
 function adrPlace(r) {   // position de GeoLoc absente ou à plus de 300 m de l'adresse officielle : on prend l'officielle (carte et heures de retour)
   const a = r && r.statut !== 'livree' && adrExact(r); if (!a || !a.sur) return r;
@@ -1364,6 +1381,7 @@ function adrPlace(r) {   // position de GeoLoc absente ou à plus de 300 m de l'
 const adrDoute = r => { if (r.num_statut === 'main') return ''; const a = adr(r); if (!a || !(a.ailleurs || a.choix)) return '';   // phrase pour la desk et le livreur
   const L = [...new Set(a.ailleurs || a.choix)], ou = L.slice(0, 3).map(x => esc(x)).join(', ') + (L.length > 3 ? '…' : '');
   return a.choix ? `Cette adresse existe à plusieurs endroits : ${ou}. Demande au client laquelle est la bonne.` : `Cette rue n'existe pas à ${esc([adrCp(r), cpVille(adrCp(r), r.ville)].filter(Boolean).join(' '))}. Elle existe à : ${ou}. Demande au client la bonne ville.`; };
+const adrContra = r => { const a = adr(r); return a && a.contra ? `Le code postal (${esc(adrCp(r))}) et la ville (${esc(r.ville)}) ne vont pas ensemble. Le GPS va au n° ${esc(a.n)} à <b>${esc(a.ville)}</b>.` : ''; };   // résolu, mais à vérifier avant de partir
 const badPos = {};   // commandes que GeoLoc avait placées dans la mauvaise ville
 const villePiege = r => /\balbert ier\b/i.test(r.rue || '') || !!badPos[r.id];   // rue qui existe dans plusieurs villes : on prévient le livreur
 // « 28401 boîte Boulevard Martin » : le mot « boîte » (vide) reste collé au nom de rue et la carte ne trouve rien -> retiré
@@ -1378,7 +1396,7 @@ function fixMerged(r) {
   r._merged = null; r._auto = null;
   if (r.rue) r.rue = fixRoyal(r.rue);
   if (r.source === 'geoloc') r.ville = cpVille(r.code_postal, r.ville);
-  if (r.lat != null && r.lon != null && !posOk(r.code_postal, +r.lat, +r.lon)) { r.lat = r.lon = null; badPos[r.id] = true; }   // position dans une autre ville : jetée, l'app la recherche
+  if (r.lat != null && r.lon != null && !posOk(r.code_postal, +r.lat, +r.lon) && !(adrVille(r.code_postal, r.ville) || []).some(c => posOk(c, +r.lat, +r.lon))) { r.lat = r.lon = null; badPos[r.id] = true; }   // position dans une autre ville : jetée, l'app la recherche
   // anciennes lignes : « 123 » marqué collé alors qu'un n° sous 1000 est un vrai n°
   if (r.num_colle && /^\d{1,3}$/.test(r.num_colle) && r.num_statut !== 'ok' && r.num_statut !== 'main') { if (!r.numero) r.numero = r.num_colle; r.num_colle = null; r.num_statut = null; r.num_options = null; }
   if (r.num_colle) { if (r.num_statut === 'ok') r._auto = r.num_colle; else if (r.num_statut !== 'main') r._merged = r.num_colle; return r; }
@@ -2344,8 +2362,11 @@ const exactPos = r => { if (!villePiege(r)) return null; const n = String(r.nume
   return null; };
 const piegeTried = {};
 function prepPiege(r) { if (!adrExact(r) && villePiege(r) && r.numero && !exactPos(r) && !piegeTried[r.id]) { piegeTried[r.id] = true; findPos(r).then(() => requestRender()).catch(() => { piegeTried[r.id] = false; }); } }   // avant l'appui sur GPS
-const villeWarn0 = r => villePiege(r) && (r.ville || r.code_postal) ? `<div class="villeWarn">Cette rue existe dans plusieurs villes. Va bien à <b>${esc(r.ville || '')}${r.code_postal ? ' (' + esc(r.code_postal) + ')' : ''}</b> et vérifie la ville dans ton GPS.</div>` : '';
+// fichiers d'adresses pas encore arrivés (réseau) : le GPS reçoit le texte, donc on prévient si la ville est douteuse ou si la rue existe ailleurs
+const adrMulti = r => { const k = adrCle(fixRue(r.rue)); return !!adrI && Object.hasOwn(adrI, k) && adrI[k].length > 1; };
+const villeWarn0 = r => adrVille(adrCp(r), r.ville) ? `<div class="villeWarn">Le code postal (${esc(adrCp(r))}) et la ville (${esc(r.ville)}) ne vont pas ensemble. Vérifie la ville dans ton GPS ou appelle le client.</div>` : (villePiege(r) || adrMulti(r)) && (r.ville || r.code_postal) ? `<div class="villeWarn">Cette rue existe dans plusieurs villes. Va bien à <b>${esc(r.ville || '')}${r.code_postal ? ' (' + esc(r.code_postal) + ')' : ''}</b> et vérifie la ville dans ton GPS.</div>` : '';
 const villeWarn = r => { const d = adrDoute(r), b = adr(r), a = adrGps(r); if (d) return `<div class="villeWarn">${d}</div>`;
+  if (adrContra(r)) return `<div class="villeWarn">${adrContra(r)} En cas de doute, appelle le client avant de partir.</div>`;
   if (!b || !b.pos) return villeWarn0(r);
   if (!a) return '';
   if (a.voisin) return `<div class="villeWarn">Le n° ${esc(r.numero)} n'est pas placé dans le registre des adresses. Le GPS va au n° ${esc(a.n)}, juste à côté, à <b>${esc(a.ville)}</b>.</div>`;
@@ -2853,9 +2874,10 @@ function addrWhy(r) {
   if (!/[a-zà-ÿ]{3,}/i.test(rue)) return `Nom de rue manquant : le ticket indique seulement « ${esc(rue)} ».`;
   if (r.confiance === 'basse') return 'Adresse mal lue sur le ticket.';
   if (adrDoute(r)) return adrDoute(r).replace(/ Demande au client.*$/, '');
+  if (adrContra(r)) return adrContra(r);
   return 'Adresse introuvable sur la carte.';
 }
-const addrIssue = r => !r.rue || !!adrDoute(r) || !!r._merged || r.confiance === 'basse' || (r.source === 'geoloc' && r.lat == null);
+const addrIssue = r => !r.rue || !!adrDoute(r) || !!adrContra(r) || !!r._merged || r.confiance === 'basse' || (r.source === 'geoloc' && r.lat == null);
 // Dans une tournée en attente : sac = n° de passage ; sac vide = commande « sans numéro » (repart en attente à l'envoi).
 const offPos = {};   // place d'affichage d'une commande dont on vient d'enlever le numéro (pour qu'elle ne saute pas)
 function lotView(list) {
@@ -2887,18 +2909,18 @@ function numTile(r) {
   // commande différée (programmée pour plus tard) : cadre bleu discret ; le rouge « en retard » reste prioritaire
   const cls = d !== null && d < 0 ? 'late' : orderKind(r) === 'differe' ? 'diff' : d === null ? '' : d <= 20 ? 'soon' : '';
   return `<button class="ntile u-${pcUrg(r)} ${cls} ${gi >= 0 ? 'on' : ''}" data-a="selOrd" data-id="${r.id}">
-    ${gi >= 0 ? `<span class="ord">${gi + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn" title="Problème de lecture de l\'adresse">!</span>' : ''}
+    ${gi >= 0 ? `<span class="ord">${gi + 1}</span>` : ''}${addrIssue(r) ? '<span class="warn" title="Problème de lecture de l\'adresse">!</span>' : ''}${difPt(r)}
     <b>${esc(numOf(r))}</b>${r.tk_annulee ? '<small class="gone annul">annulée Takeaway</small>' : r.geoloc_gone_at ? '<small class="gone">hors GeoLoc</small>' : ''}</button>`;
 }
 // tuile « + » à la suite des N° : ajouter une commande (photo du ticket ou à la main)
 const ADD_TILE = `<button class="ntile addTile" data-a="addOrder" aria-label="Ajouter une commande"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`;
 // ---- Filtre des commandes à attribuer : dans moins de … (durée au choix, retenue sur l'appareil), midi, soir. Il s'enlève tout seul au service suivant ----
-// Jamais cachées : en retard ou à moins de 30 min (c'est là qu'on les envoie), sans heure, ou déjà cochées.
-const FIL_KEY = 'v2_filtre', FIL_URG = 30;
+// Midi / Soir montre exactement ce que dit le chiffre : 0 = rien. Seules les commandes déjà choisies restent ; sans heure = service en cours. Ce qui est caché est compté en bas de la liste.
+const FIL_KEY = 'v2_filtre', filSvc = r => { const m = todayMins(r.heure_prevue); return m === null ? shiftName() : m < RESET_MIDI * 60 ? 'midi' : 'soir'; };
 const FIL_M = 'v2_filtre_min', FIL_MINS = [30, 45, 60, 90, 120, 180];
 const filMin = () => { const m = +localStorage.getItem(FIL_M); return FIL_MINS.includes(m) ? m : 60; };
 const filDur = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 : '');
-const FIL = { h1: ['', r => urgency(r) <= filMin()], midi: ['Midi', r => todayMins(r.heure_prevue) < RESET_MIDI * 60], soir: ['Soir', r => todayMins(r.heure_prevue) >= RESET_MIDI * 60] };
+const FIL = { h1: ['', r => urgency(r) === null || urgency(r) <= filMin()], midi: ['Midi', r => filSvc(r) === 'midi'], soir: ['Soir', r => filSvc(r) === 'soir'] };
 // Écran PC : Midi / Soir et les couleurs sont au-dessus de la carte ; le filtre « dans moins de » n'existe que sur téléphone
 function filNow() { try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 'null'); return f && FIL[f.v] && f.s === shiftStart() && !(f.v === 'h1' && pcOn()) ? f.v : ''; } catch (e) { return ''; } }
 // Couleurs au-dessus de la carte (grand écran) : rien de coché = tout. Une couleur prend toujours toutes les plus urgentes (jaune = jaune + rouge + noir), jamais l'inverse.
@@ -2906,11 +2928,11 @@ function filNow() { try { const f = JSON.parse(localStorage.getItem(FIL_KEY) || 
 let pcCols = { v: [], s: null };
 const colNow = () => pcOn() && pcCols.s === shiftStart() ? pcCols.v.flatMap(v => v === 'b' ? ['b'] : [...'nrog'.slice(0, 'nrog'.indexOf(v) + 1)]) : [];
 const colVoit = r => { const c = colNow(), u = pcUrg(r); return !c.length || c.includes(u) || !'nrogb'.includes(u) || group.ids.includes(r.id); };
-const pcMontre = r => r.lot == null ? filVoit(r) : colVoit(r) || pcSel().some(x => x.id === r.id);   // sur la carte : les tournées enregistrées suivent aussi la couleur
-const filHeure = (r, f = filNow()) => !f || group.ids.includes(r.id) || urgency(r) === null || urgency(r) <= FIL_URG || FIL[f][1](r);
+const pcMontre = r => filVoit(r) || (r.lot != null && pcSel().some(x => x.id === r.id));   // sur la carte : les tournées enregistrées suivent aussi les filtres
+const filHeure = (r, f = filNow()) => !f || group.ids.includes(r.id) || FIL[f][1](r);
 const filVoit = r => colVoit(r) && filHeure(r);
 function filBar(free) {   // rien à trier (tout est proche) : pas de boutons
-  const f = filNow(), avecH = free.filter(r => todayMins(r.heure_prevue) !== null), n = k => avecH.filter(FIL[k][1]).length;
+  const f = filNow(), avecH = free.filter(r => todayMins(r.heure_prevue) !== null), n = k => free.filter(FIL[k][1]).length;
   const deux = n('midi') && n('soir'), K = ['h1', 'midi', 'soir'].filter(k => k === f || (k === 'h1' ? avecH.some(r => urgency(r) > Math.min(60, filMin())) : deux));
   if (!f && !K.length) return '';
   return `<div class="filB" role="group" aria-label="Filtrer les commandes"><button data-a="fil" data-v="" class="${f || colNow().length ? '' : 'on'}" aria-pressed="${!f && !colNow().length}">Tout <i>${free.length}</i></button>${K.map(k => `<button data-a="fil" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${k === 'h1' ? '&lt; ' + filDur(filMin()) : FIL[k][0]} <i>${n(k)}</i></button>`).join('')}</div>${f === 'h1' ? `<div class="filD" role="group" aria-label="Dans moins de combien de temps">${FIL_MINS.map(m => `<button data-a="filM" data-v="${m}" class="${m === filMin() ? 'on' : ''}" aria-pressed="${m === filMin()}">${filDur(m)}</button>`).join('')}</div>` : ''}`;
@@ -3004,7 +3026,7 @@ function tourCards(order, seul) {   // seul : uniquement le détail d'un livreur
 
 // ---- Barre d'envoi : apparaît dès qu'une commande est cochée ----
 // « Enregistrer » range la tournée en dessous pour plus tard ; « Envoyer » montre les livreurs, et toucher un nom envoie tout de suite.
-// Sur téléphone, un seul livreur disponible : le bouton devient « Envoyer à Sam » et envoie directement (la flèche montre les autres).
+// Jamais de prénom suggéré, même s'il ne reste qu'un livreur : « au shop » ne veut pas dire libre. La desk choisit toujours.
 function sendBar(pool) {
   const items = group.ids.map(id => pool.find(r => r.id === id)).filter(Boolean);
   if (!items.length) return '';
@@ -3013,15 +3035,8 @@ function sendBar(pool) {
     <div class="sbActs">${envBtns()}</div>
   </div>${dirPick ? `<div class="card dirP">${pickPanel('g')}</div>` : ''}`;
 }
-function seulLibre() {   // le seul livreur de service sans tournée ; '' s'il n'y en a aucun ou plusieurs
-  const L = staff.filter(x => x.role === 'livreur' && onShift(x) && !isReturning(x) && !isComing(x) && currentTour(x.nom) === null);
-  return L.length === 1 ? L[0].nom : '';
-}
 function envBtns(pc) {
-  const n = window.SD_PC || pcOn() ? '' : seulLibre(), x = `aria-expanded="${dirPick}"`;   // sur un PC, jamais de livreur suggéré : « au shop » ne veut pas dire libre, et la commande partait chez la mauvaise personne
-  const go = (n
-    ? `<span class="sbDuo"><button class="sbGo" data-a="dirOne" data-v="${esc(n)}">Envoyer à ${esc(dn(n))}</button><button class="sbGo sbAlt" data-a="dirAsk" ${x} aria-label="Choisir un autre livreur" title="Un autre livreur">${ICON_DN}</button></span>`
-    : `<button class="sbGo" data-a="dirAsk" ${x}>Envoyer</button>`), garde = `<button class="sbPrep" data-a="tourValidate" title="Ranger la tournée pour l'envoyer plus tard">Enregistrer</button>`;
+  const x = `aria-expanded="${dirPick}"`, go = `<button class="sbGo" data-a="dirAsk" ${x}>Envoyer</button>`, garde = `<button class="sbPrep" data-a="tourValidate" title="Ranger la tournée pour l'envoyer plus tard">Enregistrer</button>`;
   return pc ? `<button data-a="clearSel">Annuler</button>` + go + garde : garde + go;   // écran PC : « Envoyer » au milieu
 }
 function lotDrivers(l) {   // tournée ouverte : « Annuler » et « Envoyer » ; « Envoyer » déroule les livreurs juste en dessous
@@ -4844,7 +4859,7 @@ function kpListeSet(l) {
   if (tab === 'km' && !kpOn()) { kpF = null; tab = 'work'; }
 }
 const KP_CACHE = 'v2_kp_cache', KP_CAR = { perso: 'Ma voiture', shop: 'Voiture du shop' };
-let kpD = null, kpAt = 0, kpErr = false, kpF = null, kpCalc = false, kpAll = { shifts: false, pleins: false };
+let kpD = null, kpAt = 0, kpErr = false, kpF = null, kpCalc = false, kpAll = { shifts: false, pleins: false }, kpOuv = { shifts: false, pleins: false };
 const nKm = n => Math.round(n || 0).toLocaleString('fr-BE'), nL = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const kpDay = t => dayLabel(ymd(new Date(t))), kpOpenS = () => kpD && kpD.shifts.find(s => s.statut === 'ouvert'), kpKm = s => s.km_fin != null && s.km_debut != null ? s.km_fin - s.km_debut : null;
 const kpPutD = d => { if (!d || !d.droit || !d.shifts) throw new Error('réponse vide'); kpD = d; kpD._nom = me.nom; kpAt = Date.now(); kpErr = false; try { localStorage.setItem(KP_CACHE, JSON.stringify(d)); } catch (e) {} };
@@ -4874,11 +4889,16 @@ function kpRender() {
       <button class="primary" style="margin-top:14px" data-a="kpGo" data-v="fin">Clôturer le shift</button></div>`
     : '<button class="primary kpGo" data-a="kpGo" data-v="debut">Démarrer le shift</button>';
   h += '<button class="ghost kpGo2" data-a="kpGo" data-v="plein">Plein d\'essence</button>';
-  h += `<h2>30 derniers jours</h2><div class="kpT">${[['Km', nKm(m.km)], ['Litres gagnés', nL(m.gagnes)], ['Litres pris', nL(m.pris)], ['Shifts voiture shop', m.shop]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
-  const past = kpD.shifts.filter(x => x.statut !== 'ouvert'), cut = (L, k) => kpAll[k] ? L : L.slice(0, 5), more = (L, k) => L.length > 5 ? `<button class="undoLink" data-a="kpMore" data-v="${k}">${kpAll[k] ? 'Montrer moins' : 'Tout voir (' + L.length + ')'}</button>` : '';
-  h += `<h2>Mes shifts</h2><div class="card kpL" data-key="kp-shifts">${cut(past, 'shifts').map(x => { const km = kpKm(x);
-    return `<div class="kpR"><span><b>${kpDay(x.debut_at)}</b><small>${hhmm(x.debut_at)} – ${hhmm(x.fin_at)}${x.voiture === 'shop' ? ' · voiture du shop' : ''}${x.statut === 'valide' && x.km_ok != null && x.km_ok !== km ? ' · ' + nKm(x.km_ok) + ' km comptés' : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></span><span class="kpV"><b>${km != null ? nKm(km) + ' km' : '–'}</b></span></div>`; }).join('') || '<div class="muted" style="padding:12px 0">Tes shifts apparaîtront ici.</div>'}${more(past, 'shifts')}</div>${past.some(x => x.statut === 'valide' && x.km_ok != null && x.km_ok < kpKm(x)) ? '<div class="muted" style="margin-top:8px;font-size:13px">Km comptés : au plus ceux de tes livraisons, plus 10 %. Une erreur ? Parles-en à un admin.</div>' : ''}`;
-  h += `<h2>Mes pleins</h2><div class="card kpL" data-key="kp-pleins">${cut(kpD.pleins, 'pleins').map(x => `<div class="kpR"><span><b>${kpDay(x.fait_at)}</b><small>${hhmm(x.fait_at)} · ${KP_CAR[x.voiture].toLowerCase()}</small></span><span class="kpV"><b>${nL(x.litres)} L</b></span></div>`).join('') || '<div class="muted" style="padding:12px 0">Aucun plein noté.</div>'}${more(kpD.pleins, 'pleins')}</div>`;
+  // historique : 30 jours, comme l'ancienne app ; les deux listes se déplient, puis « Voir plus ancien »
+  const lt = x => { const k = x.km_ok ?? kpKm(x); return x.voiture === 'perso' && k != null && x.conso ? k * x.conso / 100 : null; }, j30 = Date.now() - 30 * 86400e3;
+  const pli = (k, titre, L, at, ligne, vide) => { const R = L.filter(x => Date.parse(x[at]) > j30), V = kpAll[k] ? L : R, o = kpOuv[k];
+    return `<div class="card kpL" data-key="kp-${k}"><button class="kpPli" data-a="kpPli" data-v="${k}" aria-expanded="${o}"><b>${titre} (${V.length})</b><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>${!o ? '' : (V.map(ligne).join('') || `<div class="muted" style="padding:12px 0">${vide}</div>`) + (L.length > R.length ? `<button class="undoLink" data-a="kpMore" data-v="${k}">${kpAll[k] ? '30 derniers jours seulement' : 'Voir plus ancien (' + (L.length - R.length) + ')'}</button>` : '')}</div>`; };
+  const past = kpD.shifts.filter(x => x.statut !== 'ouvert');
+  h += `<h2>Mon historique</h2><div class="muted" style="margin-top:2px;font-size:14px">30 derniers jours</div><div class="kpT">${[['Km (ma voiture)', nKm(m.km) + ' km'], ['Litres gagnés', nL(m.gagnes) + ' L'], ['Litres pris avec la carte', nL(m.pris) + ' L'], ['Shifts voiture shop', m.shop]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
+  h += pli('shifts', 'Mes shifts', past, 'debut_at', x => { const km = kpKm(x), l = lt(x);
+    return `<div class="kpR"><span><b>${kpDay(x.debut_at)}</b><small>${hhmm(x.debut_at)} – ${hhmm(x.fin_at)}${x.voiture === 'shop' ? ' · voiture du shop' : ''}${x.statut === 'valide' && x.km_ok != null && x.km_ok !== km ? ' · ' + nKm(x.km_ok) + ' km comptés' : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></span><span class="kpV"><b>${km != null ? nKm(km) + ' km' : '–'}${l != null ? ` <span class="kpFl">→</span> +${nL(l)} L` : ''}</b></span></div>`; }, 'Tes shifts apparaîtront ici.');
+  if (kpOuv.shifts && past.some(x => x.statut === 'valide' && x.km_ok != null && x.km_ok < kpKm(x))) h += '<div class="muted" style="margin-top:8px;font-size:13px">Km comptés : au plus ceux de tes livraisons, plus 10 %. Une erreur ? Parles-en à un admin.</div>';
+  h += pli('pleins', 'Mes pleins', kpD.pleins, 'fait_at', x => `<div class="kpR"><span><b>${kpDay(x.fait_at)}</b><small>${hhmm(x.fait_at)} · ${KP_CAR[x.voiture].toLowerCase()}${x.solde != null ? '<br>Solde après plein : ' + nL(x.solde) + ' L' : ''}</small></span><span class="kpV"><b>${nL(x.litres)} L</b></span></div>`, 'Aucun plein noté.');
   if (kpErr) h += '<div class="muted" style="text-align:center;margin-top:12px">Pas de réseau : ce sont tes derniers chiffres connus.</div>';
   $('list').innerHTML = h;
 }
@@ -5162,6 +5182,7 @@ const pcDoux = () => !!me && nomKey(me.nom) === 'pc shop' || /Windows NT 6\.1/.t
 let pcMode = '', pcBig = false;   // pcBig : carte agrandie (petit écran)
 let pcShop = SHOP_POS, pcMap = null, pcOv = null, pcLine = null, pcState = '', pcFitSig = '', pcMoved = false, pcHov = '', pcZKey = '', pcZT = 0, pcZoomed = false, pcAnim = null, pcMapClick = 0, pcDark = false, pcZone = null;
 // Couleur d'urgence, d'après les vraies livraisons : envoyée à moins de 10 min de l'heure prévue, 6 sur 10 arrivent en retard
+const difPt = r => orderKind(r) === 'differe' && !'bx'.includes(pcUrg(r)) ? '<i class="difPt" title="Commande différée"></i>' : '';   // différée passée au vert, jaune, rouge ou noir : un point bleu rappelle qu'elle est différée
 function pcUrg(r) {
   const d = urgency(r);
   if (d === null) return 'x';
@@ -5329,7 +5350,8 @@ function pcRender() {
   if (mode !== pcMode) { pcMode = mode; pcFitSig = ''; pcZKey = ''; pcMoved = pcZoomed = false; }   // la carte a changé de taille : on la recadre
   if (!mode) return;
   if (on && !pcW) pcSetW();
-  const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel();   // les filtres ne trient que la carte : la colonne montre toujours tout, pour ne rien oublier
+  const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel();   // Midi / Soir trie aussi la colonne ; les couleurs ne trient que la carte
+  const liste = free.filter(r => filHeure(r));
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
   const dl = d => fmtDelay(d).replace(/^dans /, '');   // « 56 min » suffit ; un retard reste écrit « retard … »
   // barre du temps restant : même échelle pour toutes (pleine à PC_BARRE min ou plus), elle se vide jusqu'à l'heure prévue ; comme GeoLoc, plus de barre tout à la fin ni en retard (case noire)
@@ -5337,18 +5359,18 @@ function pcRender() {
   const row = r => {
     const d = urgency(r), k = sel.findIndex(x => x.id === r.id);
     return `<button class="pcRow u-${pcUrg(r)} ${k >= 0 ? 'on' : ''}" data-a="pcPick" data-id="${r.id}" aria-pressed="${k >= 0}">
-      <span class="pcT"><span>${esc(r.heure_prevue || '--:--')}</span><b>${esc(numOf(r))}</b></span>
+      <span class="pcT"><span>${esc(r.heure_prevue || '--:--')}</span><b>${esc(numOf(r))}</b>${difPt(r)}</span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
       <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span>
       <span class="pcTps" aria-hidden="true">${!barre(d) ? '' : `<i style="width:${barre(d)}%"></i><em style="left:calc((100% - 14px) * ${barre(d) / 100})"></em>`}</span></button>`; };
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
-  put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span><i>Commandes</i> en attente de livraison</span><b title="À attribuer">${free.length}</b></div>`);
-  put('pcRows', free.length ? free.map(row).join('') : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
+  put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span><i>Commandes</i> en attente de livraison</span><b title="À attribuer">${liste.length}</b></div>`);
+  put('pcRows', free.length ? (liste.map(row).join('') || `<div class="pcVide"><div class="muted" style="padding:16px 14px 10px">Aucune commande pour ${filNow() === 'midi' ? 'le midi' : 'le soir'}.</div></div>`) + filReste(free, liste) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
   // le décor n'existe que quand il n'y a plus aucune commande ; sinon fond de base, rien qui bouge
   if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
   }
-  { const f = filNow(), c = colNow(), n = k => k ? free.filter(r => todayMins(r.heure_prevue) !== null && FIL[k][1](r)).length : free.length, vu = free.filter(r => filHeure(r));   // le nombre d'une couleur tient compte de Midi / Soir
+  { const f = filNow(), c = colNow(), n = k => k ? free.filter(FIL[k][1]).length : free.length, vu = free.filter(r => filHeure(r));   // le nombre d'une couleur tient compte de Midi / Soir
   put('pcLeg', `<div class="pcLegH" role="group" aria-label="Service">${[['', 'Tout'], ['midi', 'Midi'], ['soir', 'Soir']].map(([k, t]) => { const on = k ? f === k : !f && !c.length; return `<button data-a="fil" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><b>${n(k)}</b>${t}</button>`; }).join('')}</div>`
     + `<div class="pcLegC ${c.length ? 'f' : ''}" role="group" aria-label="Temps restant">${[['n', 'retard'], ['r', '&lt; 10', 1], ['o', '10-20', 1], ['g', '&gt; 20', 1], ['b', 'différée']].map(([u, t, m]) => { const on = c.includes(u); return `<button class="u-${u} ${on ? 'on' : ''}" data-a="pcCol" data-v="${u}" aria-pressed="${on}"><b>${vu.filter(r => pcUrg(r) === u).length}</b><span>${t}${m ? '<span class="fin"> min</span>' : ''}</span></button>`; }).join('')}</div>`); }
   const sat = pcMap && pcMap.getMapTypeId() === 'hybrid';
@@ -5473,7 +5495,7 @@ function pcMapInit() {
       // le contenu n'est réécrit que s'il change ; pendant un mouvement, on ne fait que déplacer
       const all = `<div class="pcShop" title="Shop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z"/></svg></div>`
         + grp.map(g => { const on = g.filter(p => p.k >= 0).sort((a, b) => a.k - b.k), n = on.map(p => p.k + 1).join('·'), t = on[0] || g[0];   // plusieurs commandes à la même adresse : une seule épingle, les cases l'une sous l'autre
-          return `<div class="pcGr ${on.length ? 'on' : ''}">` + g.map((p, i) => `<button class="pcPin u-${p.u} ${p.late ? 'late' : ''} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" style="top:${i * ph}px" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small></button>`).join('')
+          return `<div class="pcGr ${on.length ? 'on' : ''}">` + g.map((p, i) => `<button class="pcPin u-${p.u} ${p.late ? 'late' : ''} ${p.k >= 0 ? 'on' : ''} ${p.dim ? 'dim' : ''}" style="top:${i * ph}px" data-a="pcPick" data-id="${p.r.id}" title="${esc(p.t)}">${esc(numOf(p.r))}<small>${esc(p.r.heure_prevue || '')}</small>${difPt(p.r)}</button>`).join('')
             + `<svg class="pcG u-${t.u} ${on.length ? 'on' : ''} ${g.every(p => p.dim) ? 'dim' : ''}" data-id="${(g.find(p => p.k < 0) || g[0]).r.id}" width="1" height="1"><g transform="scale(${eh / 40})"><path class="h" d="${PC_EP}"/><path class="e" d="${PC_EP}"/>${on.length ? `<text y="-20.6" text-anchor="middle"${n.length > 2 ? ' style="font-size:12px"' : ''}>${n}</text>` : '<circle cy="-26" r="5"/>'}</g></svg></div>`; }).join('');
       if (this._h !== all) { this.el.innerHTML = all; this._h = all; this.el.querySelectorAll('.pcPin, .pcG').forEach(x => x.classList.toggle('hov', !!pcHov && x.dataset.id === pcHov)); this.ui = [...this.el.querySelectorAll('.pcGr')]; this.shop = this.el.querySelector('.pcShop'); }
       const s = px(pcShop), wk = pr.getWorldWidth() / 256, w0 = pcW2({ lat: pcShop.lat, lng: pcShop.lon }), box = [[s.x - 17, s.y - 17, 34, 34]];
@@ -5606,13 +5628,13 @@ document.addEventListener('mouseover', e => {
 pcWide.addEventListener('change', () => { if (me) render(); });
 // le bandeau de la colonne a toujours la hauteur de la barre des filtres, sur une ou plusieurs lignes
 new ResizeObserver(() => { const h = $('pcBar').offsetHeight; if (h) $('pcFil').style.setProperty('--pcBarH', h + 'px'); }).observe($('pcBar'));
-// Écran PC : 3 min sans rien toucher et les couleurs cochées s'enlèvent (Midi / Soir reste). À 15 h, fin du midi, tout revient à « Tout », même si on vient de toucher l'écran. Les commandes déjà choisies le restent.
+// 3 min sans rien toucher : les couleurs cochées s'enlèvent, et Midi le soir (ou Soir à midi) aussi, sinon les nouvelles commandes resteraient cachées. Le filtre du service en cours reste. À 15 h, fin du midi, tout revient à « Tout », même si on vient de toucher l'écran. Les commandes déjà choisies le restent.
 const PC_FIL_MIN = 3; let pcFilAt = Date.now(), pcFilS = shiftStart();
 ['pointerdown', 'wheel', 'keydown'].forEach(t => document.addEventListener(t, () => { pcFilAt = Date.now(); }, { passive: true, capture: true }));
 setInterval(() => {
-  const s = shiftStart(), neuf = s !== pcFilS; pcFilS = s; if (!pcOn()) return;
-  if (neuf ? !localStorage.getItem(FIL_KEY) && !pcCols.v.length : Date.now() - pcFilAt < PC_FIL_MIN * 60000 || !colNow().length) return;
-  if (neuf) localStorage.removeItem(FIL_KEY); pcCols.v = []; pcRender(); if (pcMap && !group.ids.length) pcFit();
+  const s = shiftStart(), neuf = s !== pcFilS, f = filNow(), autre = !!f && f !== 'h1' && f !== shiftName(); pcFilS = s;
+  if (neuf ? !pcOn() || (!localStorage.getItem(FIL_KEY) && !pcCols.v.length) : Date.now() - pcFilAt < PC_FIL_MIN * 60000 || !(autre || colNow().length)) return;
+  if (neuf || autre) localStorage.removeItem(FIL_KEY); pcCols.v = []; requestRender(); if (pcVue()) { pcRender(); if (pcMap && !group.ids.length) pcFit(); }
 }, 5000);
 setInterval(() => { if (pcVue() && document.visibilityState === 'visible') pcRender(); }, 20000);   // les minutes et les couleurs avancent
 
@@ -5957,6 +5979,7 @@ document.addEventListener('click', async e => {
       case 'profBack': profileView = 'main'; resetAnimations(); render(); window.scrollTo(0, 0); break;
       case 'kpReload': kpErr = false; render(); await kpLoad(true); break;
       case 'kpCalc': kpCalc = !kpCalc; render(); break;
+      case 'kpPli': kpOuv[b.dataset.v] = !kpOuv[b.dataset.v]; render(); break;
       case 'kpMore': kpAll[b.dataset.v] = !kpAll[b.dataset.v]; render(); break;
       case 'kpGo': kpOpen(b.dataset.v); break;
       case 'kpClose': kpClose(); break;
@@ -6411,7 +6434,6 @@ document.addEventListener('click', async e => {
         if (dirPick) pickVoir('.dirP');
         break;
       case 'envUndo': await envAnnule(); break;
-      case 'dirOne':
       case 'lotSendTo': {   // toucher un nom : la tournée part (« Annuler » reste possible quelques secondes)
         if (b.dataset.a === 'lotSendTo' && Date.now() - pickAt < 450) break;
         await lotQ;
