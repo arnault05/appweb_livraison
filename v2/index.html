@@ -569,6 +569,10 @@
   .hbar .ht { height: 12px; }
   .hbar .ht i { display: block; height: 100%; background: var(--blue); border-radius: 0 4px 4px 0; }
   .hbar b { font: 500 14px var(--mono); font-variant-numeric: tabular-nums; }
+  .srcH { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .srcH .undoLink { width: auto; margin: 0; padding: 0; min-height: 44px; flex: none; text-transform: none; letter-spacing: 0; }
+  .srcT { font-size: 17px; font-weight: 600; } .srcD { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; background: transparent; border: 2px solid var(--line); box-sizing: border-box; } .srcD.ok { background: #2fb36d; border-color: #2fb36d; } .srcD.mid { background: #e8a33a; border-color: #e8a33a; } .srcD.ko { background: #d93b3b; border-color: #d93b3b; }
+  .srcM { padding: 8px 0 !important; } .srcG { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; } .srcG th, .srcG td { text-align: center; padding: 10px 2px; border-top: 1px solid var(--line); font-weight: 500; font-size: 14px; vertical-align: middle; } .srcG thead th { color: var(--mute); font-size: 13px; font-weight: 400; } .srcG tr > :first-child { text-align: left; width: 34%; line-height: 1.3; } .srcG small { display: block; color: var(--mute); font-size: 12px; margin-top: 3px; }
+  .srcDt { border-top: 1px solid var(--line); padding: 10px 0; font-size: 15px; } .srcDt b { font-weight: 500; } .srcDt small { display: block; color: var(--mute); font-size: 13px; line-height: 1.4; margin-top: 3px; } .srcR { display: flex; align-items: center; gap: 12px; padding: 10px 0; } .srcR .tx { flex: 1; min-width: 0; } .srcR b { font-weight: 500; } .srcR small { display: block; color: var(--mute); font-size: 13px; line-height: 1.35; margin-top: 2px; font-weight: 400; } .srcR .dot2 { margin: 0 4px; } .srcN { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
   .stRow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
   .stRow:first-child { border-top: 0; }
   .stRow .tx { flex: 1; min-width: 0; } .stRow .tx small { display: block; color: var(--mute); font-size: 13px; margin-top: 2px; }
@@ -1655,6 +1659,33 @@ async function loadTkStatus() {
   if (!me || me.role !== 'admin' || Date.now() - tkStatusAt < 30000) return;
   tkStatusAt = Date.now();
   try { const r = await api('takeaway_status?select=*&id=eq.1'); tkStatus = r && r[0] || null; requestRender(); } catch (e) {}
+}
+// ---- Ordinateurs et commandes reçues : quel ordinateur envoie GeoLoc, Takeaway et Shyfter (admin → Alertes) ----
+let srcD = null, srcAt = 0, srcAll = false, srcDet = false;
+async function loadSrc(force) {
+  if (!me || me.role !== 'admin' || (!force && Date.now() - srcAt < 15000)) return;
+  srcAt = Date.now();
+  try { const r = await rpc('admin_sources', {}); if (r && r.postes) srcD = r; requestRender(); } catch (e) {}   // base sans le suivi : rien d'affiché
+}
+const SRC = { geoloc: ['GeoLoc', 7], takeaway: ['Takeaway', 7], shyfter: ['Shyfter', 25] };   // nom, minutes sans envoi avant « silencieux »
+function srcHtml() {
+  if (!srcD) return '';
+  const quand = t => { const m = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 60000)), jour = new Date(t).toDateString() === new Date().toDateString(); return (jour ? '' : new Date(t).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' à ') + hhmm(t) + (jour ? ' · ' + (m < 1 ? "à l'instant" : 'il y a ' + fmtDur(m)) : ''); };
+  // état d'un site sur un ordinateur : on (envoie), lu (page ouverte mais liste plus lue), off (coupé), rien (jamais vu)
+  const PC = {}, C = Object.keys(SRC), win = inAlertWindow(); srcD.postes.forEach(x => (PC[x.poste] = PC[x.poste] || {})[x.source] = x);
+  const etat = x => !x ? '' : Date.now() - Date.parse(x.last_at) >= (SRC[x.source] || ['', 7])[1] * 60000 ? 'off' : x.source === 'takeaway' && /^(0\.([7-9]|\d\d)|[1-9])/.test(x.version || '') && !(Date.now() - Date.parse(x.lu_at) < 6 * 60000) ? 'lu' : 'on';
+  const der = o => Math.max(...Object.values(o).map(x => Date.parse(x.last_at))), nb = o => C.filter(k => etat(o[k]) === 'on').length, L = Object.entries(PC).sort((a, b) => nb(b[1]) - nb(a[1]) || der(b[1]) - der(a[1]));
+  const ETAT = { on: ['ok', 'Oui'], lu: ['ko', 'Ne lit plus'], off: ['ko', 'Coupé'], '': ['', 'Non'] };
+  // résumé par site : personne = problème, un seul = pas de secours, deux = secours (l'horaire n'a pas besoin de secours)
+  const resume = k => { const on = L.filter(x => etat(x[1][k]) === 'on').map(x => x[0]), n = on.length;
+    const [c, t] = !n ? (k === 'shyfter' ? ['mid', 'Aucun ordinateur n\'envoie l\'horaire'] : win ? ['ko', 'Problème : aucun ordinateur connecté'] : ['', 'Aucun ordinateur connecté (hors service)']) : k === 'shyfter' ? ['ok', 'Connecté'] : n === 1 ? ['mid', 'Connecté, sans secours : un seul ordinateur'] : ['ok', 'Connecté, avec secours : ' + n + ' ordinateurs'];
+    return `<div class="srcR srcM"><i class="srcD ${c}"></i><span class="tx"><b>${SRC[k][0]}</b><small>${t}</small></span></div>`; };
+  const detail = ([nom, o]) => `<div class="srcDt"><b>${esc(nom)}</b>${C.filter(k => o[k]).map(k => { const x = o[k]; return `<small>${SRC[k][0]} : dernier envoi ${quand(x.last_at)}${x.version ? ' · extension ' + esc(x.version) : ''}${x.lu_at && k === 'takeaway' ? ' · liste lue à ' + hhmm(x.lu_at) : ''}${k !== 'shyfter' && x.jour ? ' · ' + x.jour + ' commande' + (x.jour > 1 ? 's' : '') + ' auj.' : ''}</small>`; }).join('')}</div>`;
+  const R = srcD.recues || [], V = srcAll ? R : R.slice(0, 5);
+  return `<h2 class="srcH">Ordinateurs<button class="undoLink" data-a="srcRe">Actualiser</button></h2>${!L.length ? '<div class="card" data-key="al-src"><div class="muted">Aucun ordinateur n\'a encore envoyé.</div></div>' : `<div class="card" data-key="al-src">${C.map(resume).join('')}
+      <table class="srcG"><thead><tr><th>Ordinateur</th>${C.map(k => `<th>${SRC[k][0]}</th>`).join('')}</tr></thead><tbody>${L.map(([nom, o]) => `<tr><th scope="row">${esc(nom)}</th>${C.map(k => { const [c, t] = ETAT[etat(o[k])]; return `<td><i class="srcD ${c}"></i><small>${t}</small></td>`; }).join('')}</tr>`).join('')}</tbody></table>
+      <button class="undoLink" data-a="srcDet">${srcDet ? 'Masquer le détail' : 'Voir le détail'}</button>${srcDet ? L.map(detail).join('') : ''}</div>`}
+    <div class="card" data-key="al-srcL" style="margin-top:12px"><div class="srcT">Dernières commandes reçues</div>${V.map(r => `<div class="srcR"><span class="tx"><b>${r.commande ? 'N° ' + esc(r.commande) : 'Sans numéro'} · ${(SRC[r.source] || [esc(r.source)])[0]}</b><small>${esc(r.poste)}</small></span><span class="srcN"><small>${quand(r.recu_at).replace(' · ', '<br>')}</small></span></div>`).join('') || '<div class="muted" style="font-size:14px;padding:6px 0">Aucune depuis la mise en place du suivi.</div>'}${R.length > 5 ? `<button class="undoLink" data-a="srcMore">${srcAll ? 'Montrer moins' : 'Voir les ' + R.length + ' dernières'}</button>` : ''}</div>`;
 }
 async function loadGeoStatus() {
   if (!me || me.role === 'livreur' || Date.now() - geoStatusAt < 30000) return;
@@ -3662,11 +3693,12 @@ async function enableAdminPush() {
 }
 const stRow = (ok, title, sub) => `<div class="stRow"><span class="stIco ${ok === true ? 'ok' : ok === false ? 'ko' : ''}">${ok === true ? '✓' : ok === false ? '!' : '·'}</span><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="stLbl">${ok === true ? 'OK' : ok === false ? 'À vérifier' : 'Info'}</span></div>`;
 function renderAdminAlerts() {
-  loadGeoStatus(); loadTkStatus(); loadAdminAlerts(); loadAppSettings();
+  loadGeoStatus(); loadTkStatus(); loadAdminAlerts(); loadAppSettings(); loadSrc();
   $('hello').textContent = 'Alertes'; $('count').textContent = 'GeoLoc, Takeaway, Shyfter et soirée en cours';
   const m = geoSilentMin(), win = inAlertWindow(), down = geoDown();
   const s = appSettings || { midi_debut: '11:30', midi_fin: '14:30', soir_debut: '17:30', soir_fin: '22:30', alertes_on: true };
-  let h = `<div class="card ${down ? 'geoAlert' : ''}" data-key="al-geo">
+  let h = srcHtml();
+  h += `<div class="card ${down ? 'geoAlert' : ''}" data-key="al-geo"${h ? ' style="margin-top:12px"' : ''}>
     <div style="display:flex;align-items:center;gap:12px"><span class="dot2 ${!down && m !== null && m < GEO_SILENT_MIN ? 'on' : ''}"></span>
     <div><div class="name" style="font-size:20px">${down ? 'GeoLoc ne répond plus' : m !== null && m < GEO_SILENT_MIN ? 'GeoLoc connecté' : win ? 'GeoLoc silencieux' : 'Hors service'}</div>
     <div class="muted">${geoStatus && geoStatus.last_at ? 'Dernier envoi du PC : ' + hhmm(geoStatus.last_at) + (m !== null ? ' (il y a ' + fmtDur(m) + ')' : '') : 'Aucun envoi reçu'}${geoStatus && geoStatus.en_attente != null ? ' · ' + plural(geoStatus.en_attente, 'commande') + ' dans GeoLoc' : ''}</div></div></div>
@@ -4025,7 +4057,7 @@ function setTab(t) {
   openEdits.clear();   // on quitte la page : une fiche en modification est refermée
   tab = t; localStorage.setItem('v2_tab', t); resetAnimations();
   if (t === 'stats' && me) loadAdminStats(true);
-  if (t === 'alerts' && me) { loadAdminAlerts(true); geoStatusAt = 0; loadGeoStatus(); }
+  if (t === 'alerts' && me) { loadAdminAlerts(true); geoStatusAt = 0; loadGeoStatus(); loadSrc(true); }
   if (t === 'home' && me) loadStats().then(() => { if (tab === 'home') render(); }).catch(() => {});
   render(); window.scrollTo(0, 0);
 }
@@ -6008,6 +6040,9 @@ document.addEventListener('click', async e => {
         try { await enableAdminPush(); render(); toast('Alertes activées : une notification de test arrive'); }
         catch (err) { render(); toast(err.message === 'refus' ? 'Autorise les notifications dans Réglages → Notifications → Sushi Drive' : 'Activation impossible, réessaie'); }
         break;
+      case 'srcRe': await loadSrc(true); toast('Actualisé'); break;
+      case 'srcDet': srcDet = !srcDet; render(); break;
+      case 'srcMore': srcAll = !srcAll; render(); break;
       case 'aPushTest': try { adminPushN = await rpc('admin_push_test', {}); render(); toast(adminPushN ? 'Test envoyé à ' + plural(adminPushN, 'téléphone') : 'Aucun téléphone admin inscrit : touche « Réactiver »'); } catch (err) { toast('Envoi impossible, réessaie'); } break;
       case 'setAlertOn': try { appSettings = await rpc('admin_settings_set', { p: { alertes_on: !appSettings.alertes_on } }); render(); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'teamLink': openTeamLink(false); break;
