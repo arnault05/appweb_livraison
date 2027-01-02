@@ -403,7 +403,7 @@ BASSIN.cree = (cv, o) => {
     image(t, dt, e) {
       if (e.saison !== sais) { sais = e.saison; plante(); }
       let i0 = 0; while (i0 < TP.length - 2 && e.el > TP[i0 + 1][0]) i0++; const A = TP[i0], B = TP[i0 + 1], tk = borne((e.el - A[0]) / (B[0] - A[0])), m = k => typeof A[k] === 'number' ? mel(A[k], B[k], tk) : mix3(A[k], B[k], tk), [, prof, clair, lu, cau, ciel, astre, lune] = [0, m(1), m(2), m(3), m(4), m(5), m(6), m(7)];
-      const voulu = borne(Math.ceil((e.faites || 0) / 3), 1, MAXI); if (e.calme) { K.length = min(K.length, 0); } else { const d = floor(borne((e.tFin - 1.1) / .38, 0, voulu)); if (!dt && e.tFin > 20) while (K.length < voulu) K.push(nait(K.length, false)); while (K.length < d) { const k = nait(K.length, true); K.push(k); rond(borne(k.x, .02, E[0] - .02), k.y, .8); } }
+      const voulu = min(3 + floor((e.faites || 0) / 3), MAXI); if (e.calme) { K.length = min(K.length, 0); } else { const d = floor(borne((e.tFin - 1.1) / .38, 0, voulu)); if (!dt && e.tFin > 20) while (K.length < voulu) K.push(nait(K.length, false)); while (K.length < d) { const k = nait(K.length, true); K.push(k); rond(borne(k.x, .02, E[0] - .02), k.y, .8); } }
       if (!e.calme && dt && e.tFin - dt <= .25 && e.tFin > .25) { rond(E[0] / 2, E[1] * .52, 2.4); }
       const sx = e.souris ? [e.souris[0] * E[0], (1 - e.souris[1]) * E[1]] : null; for (const c of e.clics) { const x = c[0] * E[0], y = (1 - c[1]) * E[1]; rond(x, y, 1.6); for (let j = 0; j < 4; j++) miettes.push({ x: x + (RA() - .5) * .14, y: y + (RA() - .5) * .14, t: 0, a: RA() * 6 }); miettes = miettes.slice(-24); }
       // nage : chacun vise un cap, évite les bords et les autres, va vers la nourriture ou la souris
