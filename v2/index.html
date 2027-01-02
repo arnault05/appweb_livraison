@@ -922,6 +922,10 @@
   .pcE { display: flex; align-items: center; gap: 4px; } .pcI { display: grid; place-items: center; width: 28px; height: 34px; margin-right: -6px; border-radius: 10px; color: var(--mute); opacity: .55; } .pcI:hover { opacity: 1; background: var(--line); }
   .pcGo { display: flex; gap: 8px; margin-left: auto; } .pcRt .pcGo .sbGo { background: var(--blue); color: var(--on-blue); padding: 0 16px; } .pcRt .pcGo .sbAlt { width: 34px; padding: 0; }
   /* écran PC : une ligne par livreur (points + heure de retour), qui déroule le détail de la tournée */
+  /* « Au shop » (desk) sur la ligne d'un livreur qui rentre ; question « Tu as bien livré ? » (livreur) */
+  .auShop { flex: none; display: inline-grid; place-items: center; min-height: 44px; margin: -6px 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--txt); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; } .auShop:hover, .auShop:active { background: var(--soft); }
+  .trow .auShop + .tcChev { margin-left: -2px; } .trow:has(.auShop) .tright { white-space: nowrap; } .trow:has(.auShop) .tdots { min-width: 0; overflow: hidden; } @media (max-width: 360px) { .trow:has(.auShop) { gap: 8px; } .trow:has(.auShop) .tdots > * { display: none; } }
+  .oubliB { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; margin-top: 14px; } .oubliB button { min-height: 56px; font-size: 17px; padding: 0 6px; white-space: nowrap; }
   .tpc { border-top: 1px solid var(--line); } .tpc:first-child { border-top: 0; } .tpc .trow { width: 100%; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; justify-content: flex-start; } .tpc button.trow { cursor: pointer; } .tpc button.trow:hover .tcChev { color: var(--txt); }
   .tpc .tdots { flex-wrap: wrap; } .tpc .tcChev { flex: none; width: 18px; display: grid; } .tpc .tcChev.open { transform: rotate(180deg); } .tpc .tel { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; margin: -8px 0; border-radius: 50%; cursor: pointer; } .tpc .tel:hover { background: var(--soft); }
   .tpcD { padding: 2px 0 14px; } .tpcD .tcProg .progDesk { padding-right: 12px; }
@@ -2213,7 +2217,8 @@ const DEMI_KEY = 'v2_demi';   // retour_at du « demi-tour » en cours (retour a
 const RET_PENDING_KEY = 'v2_ret_pending';   // « Je rentre au shop » touché mais la desk pas encore prévenue (app coupée entre-temps)
 async function retryPendingReturn() {
   const t = +localStorage.getItem(RET_PENDING_KEY); if (!t || !me || me.role !== 'livreur') return;
-  if (Date.now() - t > 2 * 3600 * 1000 || isReturning(staffRec(me.nom))) { localStorage.removeItem(RET_PENDING_KEY); return; }
+  if (Date.now() - t > 2 * 3600 * 1000 || isReturning(staffRec(me.nom)) || Date.parse((staffRec(me.nom) || {}).service_at) > t) {   // mis au shop par la desk entre-temps : plus rien à annoncer
+    localStorage.removeItem(RET_PENDING_KEY); return; }
   try { await announceReturn(await computeMinutes()); } catch (e) { /* on réessaiera */ }
 }
 async function announceReturn(min, demi) {
@@ -2538,7 +2543,8 @@ const callShell = (title, sub, inner) => `<div class="cHead"><div><div class="na
     <button class="cX" data-a="callClose" aria-label="Fermer">${X_SVG}</button></div>
   <div class="cScroll">${inner}</div>
   <button class="ghost cFoot" data-a="callClose">Fermer</button>`;
-function openCallSheet(title, people, note) {   // people : [{ label, sub, tel, code, nom }] (nom : pour la photo) ; null = chargement
+let callFin = null;
+function openCallSheet(title, people, note, plus = '') {   // people : [{ label, sub, tel, code, nom }] (nom : pour la photo) ; null = chargement
   const codeLine = p => p.code === undefined ? '' : p.code ? `<div class="codeLine">Code pointage <b>${esc(p.code)}</b></div>` : '<div class="codeLine off">Pas de code pointage encodé</div>';
   const noms = (people || []).map(p => p.nom || ''), tete = p => `<div class="cQui">${avi(p.nom || p.label, noms, 50)}<div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}`;
   const row = p => (p.tel
@@ -2547,12 +2553,12 @@ function openCallSheet(title, people, note) {   // people : [{ label, sub, tel, 
     : `<div class="callRow off">${tete(p)}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mes infos</span></div></div>${codeLine(p)}</div>`);
   $('callBody').innerHTML = callShell(title, '', (people === null ? '<div class="loading" style="padding:18px 0"><div class="spin"></div></div>'
       : people.length ? `<div class="callList">${people.map(row).join('')}</div>` : '')
-    + (note ? `<div class="muted" style="margin-top:10px;font-size:14px">${esc(note)}</div>` : ''));
-  $('callModal').classList.remove('hidden', 'closing');
+    + (note ? `<div class="muted" style="margin-top:10px;font-size:14px">${esc(note)}</div>` : '') + plus);
+  clearTimeout(callFin); $('callModal').classList.remove('hidden', 'closing');
 }
 function closeCall() {
   const m = $('callModal'); if (m.classList.contains('hidden')) return;
-  m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
+  m.classList.add('closing'); clearTimeout(callFin); callFin = setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
 // ---- Code pointage des livreurs (« départ en livraison » sur le PC) : encodé dans le profil, lu seulement par l'écran desk ----
 let deskCodes = null, deskCodesAt = 0, myCodeSet = null;
@@ -2710,6 +2716,23 @@ function drvMenuSheet(todo) {   // menu « ··· » : les actions rares, rangé
       <button class="c" data-a="drvMenuClose">Fermer</button>
     </div></div></div>`;
 }
+// ---- « Livré » oublié : la base pose oubli_at 10 min après l'heure calculée de la dernière commande, puis ferme le départ après 30 min (private.oublis_livre) ----
+const oubliRep = r => Date.parse(r.oubli_rep) > Date.parse(r.oubli_at);   // il a déjà répondu
+function oubliCard(todo, done) {
+  if (!todo.length || !todo.every(r => r.oubli_at && !oubliRep(r)) || done.some(r => Date.parse(r.livree_at) > Date.parse(todo[0].oubli_at))) return '';
+  const n = todo.length, fin = Math.max(...todo.map(r => Date.parse(r.oubli_calc) || 0));
+  return `<div class="card" data-key="oubli"><div class="name">${n > 1 ? `Tu as livré tes ${n} commandes ?` : `Tu as bien livré la ${esc(numOf(todo[0]))} ?`}</div>
+    <div class="muted" style="margin-top:4px">${n > 1 ? esc(todo.map(numOf).join(', ')) + '. ' : ''}« Livré » n'a pas été touché.${fin ? ' Fin prévue vers ' + hhmm(fin) + '.' : ''}</div>
+    <div class="oubliB"><button class="ghost" data-a="oubliNon">Pas encore</button><button class="primary" data-a="oubliOui">${n > 1 ? 'Oui, livrées' : 'Oui, livrée'}</button></div></div>`;
+}
+function oubliFerme() {   // commandes notées livrées sans lui (par l'app ou par la desk), depuis moins de 30 min ; rien s'il a reçu un autre départ depuis
+  const L = rows.filter(r => r.livreur === me.nom && r.statut === 'archivee' && Date.now() - Date.parse(r.oubli_at) < 30 * 60000 && Date.parse(r.livree_at) === Date.parse(r.oubli_calc) && !oubliRep(r));
+  if (!L.length) return []; const t = Math.max(...L.map(r => r.tournee || 0)), at = Math.max(...L.map(r => Date.parse(r.oubli_at)));
+  return rows.some(r => r.livreur === me.nom && r.statut === 'attribuee' && Date.parse(r.updated_at) > at) ? [] : L.filter(r => (r.tournee || 0) === t).sort((a, b) => (a.sac || 99) - (b.sac || 99));
+}
+const oubliFermeCard = L => !L.length ? '' : `<div class="card" data-key="oubliF"><div class="name">Départ terminé</div>
+    <div class="muted" style="margin-top:4px">${esc(L.map(numOf).join(', '))} : ${L.length > 1 ? 'notées livrées' : 'notée livrée'}, car « Livré » n'avait pas été touché.</div>
+    <button class="ghost undoBtn" data-a="oubliUndo">${L.length > 1 ? 'Pas encore livrées ? Les remettre' : 'Pas encore livrée ? La remettre'}</button></div>`;
 const STARTED_KEY = 'v2_started', JUST_KEY = 'v2_justdone';
 const tourKey = t => me.nom + '|' + t + '|' + tourStartAt(me.nom);   // change si la desk renvoie une nouvelle tournée
 // « Je viens au shop » : pour prévenir la desk quand on arrive (début de service, renfort…)
@@ -2732,7 +2755,7 @@ function renderDriver() {
     .sort((a, b) => Date.parse(b.livree_at || 0) - Date.parse(a.livree_at || 0))[0] : null);
   $('count').textContent = back ? 'Retour au shop' : finished ? 'Tournée terminée'
     : cur !== null ? plural(todo.length, 'commande') + ' à livrer' : isComing(rec) ? 'En route vers le shop' : 'Pas de tournée en cours';
-  let h = geoCard() + pushCard() + (kpOubliCard() || kmEndCard()), dock = '';
+  let h = (back ? '' : oubliCard(todo, done) || oubliFermeCard(oubliFerme())) + geoCard() + pushCard() + (kpOubliCard() || kmEndCard()), dock = '';
   if (back) {
     const m = minsLeft(rec.retour_eta);
     h += `<div class="card home step">
@@ -3131,7 +3154,8 @@ function tourCards(order, seul) {   // seul : uniquement le détail d'un livreur
           <button class="mini arrow" data-a="swapSac" data-id="${r.id}" data-d="1" aria-label="Descendre">${ICON_DN}</button>
           <button class="mini" data-a="unassign" data-id="${r.id}">Retirer</button>
           <button class="mini arrow trash" data-a="delTour" data-id="${r.id}" aria-label="Supprimer cette commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>` : ''}
-      </div>`).join('') + movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur${t.tour !== cur ? ' · suivantes' : ''} (${plural(t.n, 'commande')})</button>`).join('');
+      </div>`).join('') + movableTours(n).map(t => `<button class="ghost moveBtn" data-a="moveTour" data-v="${esc(n)}" data-t="${t.tour}">Changer de livreur${t.tour !== cur ? ' · suivantes' : ''} (${plural(t.n, 'commande')})</button>`).join('')
+      + (auShopPeut(n) && !(seul && auShopVite(driverState(n))) ? `<button class="ghost moveBtn" data-a="auShop" data-nom="${esc(n)}">Mettre au shop</button>` : '');
     if (seul) return (!ret && tourNow.length ? `<div class="tcProg">${tourProgress(cur, tourNow, n, true, etas)}</div>` : '') + lines;
     return `<div class="card tcCard"><div class="tcHead">${avi(n, names, 34)}<span class="name">${esc(dn(n))}</span>${when}<button class="telMini" data-a="callDrv" data-nom="${esc(n)}" aria-label="Appeler ${esc(dn(n))}">${I_PHONE}</button></div>
       ${come ? `<div class="tback" style="margin-top:4px">Arrive au shop${minsLeft(rec.vient_eta) > 0 ? ' dans ' + minsLeft(rec.vient_eta) + ' min' : ' d\'un instant à l\'autre'}</div>` : ''}${prog}${lines}</div>`;
@@ -3193,7 +3217,7 @@ async function envoyer(who, items, left, lot) {   // items : dans l'ordre ; left
   if (envBusy || !who || !items.length) return;
   envBusy = true;
   try {
-    envFin();   // un envoi encore annulable juste avant : confirmé
+    envFin(); rentreFin();   // un envoi encore annulable juste avant : confirmé
     const avant = [...items, ...left].map(r => ({ id: r.id, sac: r.sac ?? null, tournee: r.tournee ?? null, num: numOf(r) }));
     const q = quickTarget(who), base = q.ajout ? nextSac(who, q.tour) - 1 : 0;
     const res = await Promise.allSettled([...items.map((r, i) => patchSi(r.id, 'statut=eq.a_attribuer', { livreur: who, tournee: q.tour, sac: base + i + 1, statut: 'attribuee', lot: null })),
@@ -3232,11 +3256,48 @@ async function envAnnule() {   // tout revient comme avant l'envoi, prêt à par
   finally { envBusy = false; }
 }
 function envBar() {
-  const b = $('envBar'), e = envoi; b.classList.toggle('on', !!e); if (!e) return;
+  const b = $('envBar'), e = envoi; b.classList.toggle('on', !!(e || rentre)); if (!e && rentre) b.innerHTML = `<span><b>${esc(dn(rentre.n))}</b> est au shop</span><button data-a="rentreUndo">Annuler</button><i style="animation-duration:${ENV_MS}ms"></i>`; if (!e) return;
   b.innerHTML = `<span><b>${e.parties.map(a => esc(a.num)).join(', ')}</b> → ${esc(dn(e.who))}</span><button data-a="envUndo">Annuler</button><i style="animation-duration:${ENV_MS}ms"></i>`;
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) envFin(); });
 addEventListener('pagehide', envFin);
+// ---- « Au shop » par la desk : le livreur est rentré sans ouvrir l'app. « Annuler » reste possible quelques secondes ----
+const auShopVite = d => !!d && (d.coming || d.returning || d.total > 0 && !d.left);   // rien à cocher : un clic sur sa ligne suffit
+const auShopPeut = n => { const x = staffRec(n); return !!x && (isReturning(x) || isComing(x) || currentTour(n) !== null); };
+const auShopBtn = n => `<span class="auShop" role="button" data-a="auShop" data-nom="${esc(n)}" title="${esc(dn(n))} est arrivé au shop">Au shop</span>`;
+let rentre = null, rentreBusy = false;
+function rentreFin() { if (!rentre) return; clearTimeout(rentre.t); rentre = null; envBar(); }
+const rentreLibre = async () => { while (rentreBusy) await new Promise(r => setTimeout(r, 50)); };   // deux livreurs rentrent ensemble : le 2e clic attend que le 1er soit enregistré
+async function auShop(n) {
+  await rentreLibre(); const rec = staffRec(n); if (!rec || !auShopPeut(n)) return;
+  // en retour avec des commandes à livrer (demi-tour, ou prochain départ déjà prêt) : il va les livrer, on n'y touche pas
+  const cur = currentTour(n), reste = isReturning(rec) || cur === null ? [] : tourRows(n, cur).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 99) - (b.sac || 99)).map(r => r.id);
+  if (reste.length && !await ask(dn(n) + ' est au shop ?', (reste.length > 1 ? reste.length + ' commandes ne sont pas cochées' : 'Une commande n\'est pas cochée') + ' : ' + reste.map(id => numOf(rows.find(r => r.id === id) || {})).join(', ') + '. ' + (reste.length > 1 ? 'Elles seront marquées livrées.' : 'Elle sera marquée livrée.'), reste.length > 1 ? 'Oui, livrées' : 'Oui, livrée')) return;
+  await rentreLibre(); rentreBusy = true;
+  try {
+    envFin(); rentreFin();
+    const mine = rows.filter(r => r.livreur === n), todo = mine.filter(r => reste.includes(r.id) && r.statut === 'attribuee'), tr = r => r.tournee || 0;
+    const fini = mine.filter(r => r.statut === 'livree' && !mine.some(x => x.statut === 'attribuee' && !reste.includes(x.id) && tr(x) === tr(r)));
+    const d = driverState(n), fb = d && deskFallback(n, d.inTour), now = Date.now(), iso = new Date(now).toISOString();
+    const heure = r => new Date(Math.min(now, Date.parse(r.oubli_calc) || (fb && fb.at && fb.at[r.id]) || now)).toISOString();   // l'heure calculée, pas celle du clic
+    const vu = r => ({ id: r.id, statut: r.statut, livree_at: r.livree_at ?? null, oubli_at: r.oubli_at ?? null, oubli_calc: r.oubli_calc ?? null, updated_at: r.updated_at });
+    const a = { n, rows: [], rec: Object.fromEntries(['retour_eta', 'retour_min', 'retour_at', 'vient_eta', 'vient_at', 'est_eta', 'est_at', 'service_at', 'off_at'].map(k => [k, rec[k] ?? null])) };
+    for (const r of todo) { const v = vu(r), h = heure(r);
+      if (await patchSi(r.id, 'statut=eq.attribuee', { statut: 'archivee', livree_at: h, oubli_at: iso, oubli_calc: h })) a.rows.push(v); else await patchSi(r.id, 'statut=eq.livree', { statut: 'archivee' }); }   // il vient de la cocher lui-même : son heure reste
+    for (const r of fini) { const v = vu(r); if (await patchSi(r.id, 'statut=eq.livree', { statut: 'archivee' })) a.rows.push(v); }
+    const f = { retour_eta: null, retour_min: null, retour_at: null, vient_eta: null, vient_at: null, est_eta: null, est_at: null, service_at: iso, off_at: null };
+    await api('staff?nom=eq.' + encodeURIComponent(n) + '&role=eq.livreur', { method: 'PATCH', body: f }); Object.assign(staffRec(n) || {}, f);
+    rentre = a; a.t = setTimeout(rentreFin, ENV_MS); envBar(); tcOpen.delete(n);
+  } finally { rentreBusy = false; render(); }
+}
+async function rentreAnnule() {   // tout revient comme avant le clic
+  const a = rentre; if (!a || rentreBusy) return;
+  rentreBusy = true; rentreFin();
+  try {
+    for (const { id, ...f } of a.rows) { const r = await api('deliveries?id=eq.' + id + '&statut=eq.archivee', { method: 'PATCH', body: f }), i = rows.findIndex(x => x.id === id); if (r && r[0] && i >= 0) rows[i] = adrPlace(fixMerged(r[0])); }
+    await api('staff?nom=eq.' + encodeURIComponent(a.n) + '&role=eq.livreur', { method: 'PATCH', body: a.rec }); Object.assign(staffRec(a.n) || {}, a.rec);
+  } finally { rentreBusy = false; render(); }
+}
 let detailId = null;
 function detailSheet(r) {   // détail d'une commande (appui long sur son N°)
   return `<div class="card detail" id="detailCard">
@@ -4663,13 +4724,13 @@ function teamSummary() {   // résumé : qui revient quand (onglet Commandes)
       : d.returning ? `<b class="blue">${hhmm(d.rec.retour_eta)}</b><small>${m > 0 ? m + ' min' : 'retour'}</small>`
       : d.est ? (me2 => `<b>${TILDE}${hhmm(d.est)}</b><small>${me2 > 0 ? me2 + ' min' : 'retour'}</small>`)(minsTo(d.est))
       : `<b>${d.done}/${d.total}</b><small>livrées</small>`;
-    const dots = d.coming ? '<span class="tback">arrive au shop</span>' : d.returning ? '<span class="tback">temps de retour</span>'
+    const dots = d.coming ? '<span class="tback">arrive</span>' : d.returning ? '<span class="tback">retour</span>'
       : [...d.inTour].sort((a, b) => (a.sac || 0) - (b.sac || 0)).map(r => `<i class="${r.statut === 'livree' ? 'on' : ''}"></i>`).join('');
     if (pc) {
       const open = tcOpen.has(d.n), plus = rows.some(r => r.livreur === d.n && (r.statut === 'attribuee' || r.statut === 'livree'));   // « arrive au shop » sans commande : rien à dérouler
-      return `<div class="tpc${plus && open ? ' open' : ''}"><${plus ? 'button' : 'div'} class="trow" ${plus ? `data-a="tcToggle" data-nom="${esc(d.n)}" aria-expanded="${open}"` : ''}><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? `<span class="tel" data-a="callDrv" data-nom="${esc(d.n)}" title="Appeler ${esc(dn(d.n))}">${TEL_DOT}</span>` : ''}${d.queued ? `<em>suite prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span><span class="tcChev${open ? ' open' : ''}" aria-hidden="true">${plus ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' : ''}</span></${plus ? 'button' : 'div'}>${plus && open ? `<div class="tpcD">${tourCards([d.n], d.n)}</div>` : ''}</div>`;
+      return `<div class="tpc${plus && open ? ' open' : ''}"><${plus ? 'button' : 'div'} class="trow" ${plus ? `data-a="tcToggle" data-nom="${esc(d.n)}" aria-expanded="${open}"` : ''}><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? `<span class="tel" data-a="callDrv" data-nom="${esc(d.n)}" title="Appeler ${esc(dn(d.n))}">${TEL_DOT}</span>` : ''}${d.queued ? `<em>suite prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span>${auShopVite(d) ? auShopBtn(d.n) : ''}<span class="tcChev${open ? ' open' : ''}" aria-hidden="true">${plus ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' : ''}</span></${plus ? 'button' : 'div'}>${plus && open ? `<div class="tpcD">${tourCards([d.n], d.n)}</div>` : ''}</div>`;
     }
-    return `<div class="trow tap" data-a="callDrv" data-nom="${esc(d.n)}"><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? TEL_DOT : ''}${d.queued ? `<em>suite prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span></div>`;
+    return `<div class="trow tap" data-a="callDrv" data-nom="${esc(d.n)}"><span class="tname">${avi(d.n, list.map(y => y.n), 30)}${esc(dn(d.n))}${telOf(d.n) ? TEL_DOT : ''}${d.queued ? `<em>suite prête</em>` : ''}</span><span class="tdots">${dots}</span><span class="tright">${right}</span>${auShopVite(d) ? auShopBtn(d.n) : ''}</div>`;
   }).join('') + `</div>`;
   else h += `<div class="card" data-key="team-empty"><div class="muted">Aucun livreur en tournée.</div></div>`;
   if (atShop.length) h += shopChips(atShopNoms);
@@ -6213,7 +6274,7 @@ document.addEventListener('click', async e => {
         if (longPressed) { longPressed = false; break; }   // appui long sur « Au shop » = le retirer du service
         const n = b.dataset.nom, st = staff.find(x => nomKey(x.nom) === nomKey(n)), desk = me.role === 'desk' || me.role === 'admin';
         if (desk && !deskCodes) { openCallSheet(dn(n), null); await loadDeskCodes(); }
-        openCallSheet(dn(n), [{ label: st ? st.nom : n, sub: 'Livreur', tel: telOf(n), code: desk ? codeOf(n) : undefined, nom: st ? st.nom : n }]); break;
+        openCallSheet(dn(n), [{ label: st ? st.nom : n, sub: 'Livreur', tel: telOf(n), code: desk ? codeOf(n) : undefined, nom: st ? st.nom : n }], '', desk && st && auShopPeut(st.nom) ? `<button class="ghost" style="width:100%;margin-top:12px" data-a="auShop" data-nom="${esc(st.nom)}">Mettre au shop</button>` : ''); break;
       }
       case 'callClose': closeCall(); break;
       case 'deskCodes': openCodesList(); break;
@@ -6450,13 +6511,13 @@ document.addEventListener('click', async e => {
         updateEstimate(true); break;
       case 'undo': {
         if (localStorage.getItem(JUST_KEY) === id) localStorage.removeItem(JUST_KEY);
-        await patch(id, { statut: 'attribuee', livree_at: null });
+        await patch(id, { statut: 'attribuee', livree_at: null, oubli_rep: new Date().toISOString() });   // oubli_rep : la base attend 10 min avant de redemander
         const back = await cancelReturn(me.nom); localStorage.removeItem(RET_PENDING_KEY);
         render(); window.scrollTo(0, 0); toast('Commande ' + numOf(it || {}) + ' remise à livrer' + (back ? ' · retour au shop annulé' : '')); break;
       }
       case 'deskUndo': {   // desk : un livreur a touché « Livré » par erreur
         if (!it) break;
-        await patch(id, { statut: 'attribuee', livree_at: null }); await cancelReturn(it.livreur);
+        await patch(id, { statut: 'attribuee', livree_at: null, oubli_rep: new Date().toISOString() }); await cancelReturn(it.livreur);
         render(); toast('Commande ' + numOf(it) + ' remise à livrer pour ' + dn(it.livreur)); break;
       }
       case 'tourStart': {   // DÉMARRER : la tournée est lancée, GPS vers la 1re
@@ -6703,6 +6764,26 @@ document.addEventListener('click', async e => {
         if (dirPick) pickVoir('.dirP');
         break;
       case 'envUndo': await envAnnule(); break;
+      case 'auShop': closeCall(); await auShop(b.dataset.nom); break;
+      case 'rentreUndo': await rentreAnnule(); break;
+      case 'oubliOui': {   // notées à l'heure calculée, pas à celle de la réponse
+        const cur = currentTour(me.nom); if (cur === null) break;
+        const now = Date.now(), L = tourRows(me.nom, cur).filter(r => r.statut === 'attribuee').sort((a, c) => (a.sac || 99) - (c.sac || 99));
+        for (const r of L) await patch(r.id, { statut: 'livree', livree_at: new Date(Math.min(now, Date.parse(r.oubli_calc) || now)).toISOString(), oubli_rep: new Date(now).toISOString() });
+        if (L.length) localStorage.setItem(JUST_KEY, L[L.length - 1].id);
+        render(); window.scrollTo(0, 0); break;
+      }
+      case 'oubliNon': {   // pas de updated_at : sinon l'app croit à un nouveau départ et redemande « Démarrer »
+        const cur = currentTour(me.nom); if (cur === null) break;
+        const f = { oubli_rep: new Date().toISOString() };
+        for (const r of tourRows(me.nom, cur).filter(r => r.statut === 'attribuee')) { await api('deliveries?id=eq.' + r.id, { method: 'PATCH', body: { ...f } }); const x = rows.find(y => y.id === r.id); if (x) Object.assign(x, f); }
+        render(); break;
+      }
+      case 'oubliUndo': {
+        for (const r of oubliFerme()) await patch(r.id, { statut: 'attribuee', livree_at: null, oubli_rep: new Date().toISOString() });
+        const cur = currentTour(me.nom); if (cur !== null) localStorage.setItem(STARTED_KEY, tourKey(cur));
+        render(); window.scrollTo(0, 0); break;
+      }
       case 'lotSendTo': {   // toucher un nom : la tournée part (« Annuler » reste possible quelques secondes)
         if (b.dataset.a === 'lotSendTo' && Date.now() - pickAt < 450) break;
         await lotQ;
