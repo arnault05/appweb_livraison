@@ -897,6 +897,10 @@
   .pcZone { flex: 1; min-height: 0; position: relative; } .pcRows { position: absolute; inset: 0; overflow-y: auto; }
   /* liste vide : petit paysage dessiné une fois, et une voiture qui descend la route */
   .pcVide { position: relative; background: var(--card); } .pcVide.fondu::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 34px; background: linear-gradient(var(--card), transparent); }
+  /* décors de fin de commandes (decors.js) : le texte est posé sur l'image */
+  #pcDecor.vif { position: absolute; inset: 0; overflow: hidden; } .pcFin { padding: 15px 14px 54px; color: #fff; background: linear-gradient(rgba(8, 20, 34, .52), rgba(8, 20, 34, 0)); pointer-events: none; animation: fadeIn .7s .1s both; } .pcFin b { display: block; font-size: 21px; line-height: 1.15; letter-spacing: -.01em; } .pcFin span { font-size: 15px; }
+  .pcZone[data-dec=colline] { cursor: grab; touch-action: none; user-select: none; } .pcZone[data-dec=colline]:active { cursor: grabbing; } .pcZone[data-dec=bassin] { cursor: pointer; user-select: none; }
+  .pcFinC { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(8, 20, 34, .55); opacity: 0; transition: opacity .2s; z-index: 2; } .pcZone:hover .pcFinC, .pcFinC:focus-within { opacity: 1; } .pcFinC button { flex: 1; background: none; border: 0; min-width: 0; min-height: 32px; padding: 0 2px; border-radius: 8px; color: #fff; font-size: 13px; } .pcFinC button.on { background: #fff; color: #151a17; font-weight: 600; }
   .pcRue { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   .pcPay { position: absolute; top: 0; left: 50%; } .pcPay > svg:first-child { display: block; }
   .pcCar { position: absolute; left: 50%; top: 0; width: 26px; height: 48px; margin: -24px 0 0 -13px; transform: translateY(-60px); overflow: visible; will-change: transform; }
@@ -5451,6 +5455,40 @@ function pcBandSet(h) {   // vide : le contenu reste affiché le temps que le ba
   pcBandSize();
 }
 new ResizeObserver(pcBandSize).observe($('pcRoute'));
+// ---- Fin des commandes : quatre décors, tirés au hasard (decors.js, chargé seulement ici). Si l'ordinateur ne suit pas, la petite voiture d'avant revient. ----
+const DECOR_V = '5875babd6891', DECOR_KEY = 'v2_decor', DECOR_KO = 'v2_decor_ko', DECOR_L = [['route', 'Route'], ['colline', 'Colline'], ['bassin', 'Bassin'], ['estampe', 'Estampe']];
+let pcDe = null, pcDeId = '', pcDeCh = null, pcDeKo = false, pcDeTir = '';
+const decorJour = () => new Date(Date.now() - 18e6).toDateString();   // la journée change à 5 h
+// Un autre décor à chaque ouverture de la page et chaque nouveau jour. La liste gardée est un paquet mélangé : le premier est à l'écran, et on ne remélange qu'une fois les quatre vus.
+function decorId() {
+  let l = (localStorage.getItem(DECOR_KEY) || '').split(',').filter(v => DECOR_L.some(x => x[0] === v)); const j = decorJour();
+  if (pcDeTir !== j || !l.length) {
+    pcDeTir = j; pcDeKo = localStorage.getItem(DECOR_KO) === j; const avant = l.shift();
+    if (!l.length) { l = DECOR_L.map(x => x[0]); for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; } if (l[0] === avant) l.push(l.shift()); }
+    localStorage.setItem(DECOR_KEY, l.join(','));
+  }
+  return l[0];
+}
+const decorFaites = () => { const n = serviceRows().length; return window.SD_TEST && !n ? 32 : n; };   // version test : 32 livraisons inventées tant qu'il n'y en a aucune
+function decorJs() {   // une seule demande à la fois ; un échec est retenté au prochain affichage, pas plus de 3 fois
+  if (window.SDDecors || pcDeCh || pcDeKo) return; const s = document.createElement('script'); s.src = 'decors.js?v=' + DECOR_V; pcDeCh = s; decorJs.n = (decorJs.n || 0) + 1;
+  s.onload = () => { pcDeCh = null; pcRender(); }; s.onerror = () => { pcDeCh = null; s.remove(); if (decorJs.n >= 3) { pcDeKo = true; pcRender(); } }; document.head.appendChild(s);
+}
+function decorFin() { if (pcDe) { pcDe.fin(); pcDe = null; } const el = $('pcDecor'); if (el.classList.contains('vif')) { el.classList.remove('vif'); delete el.parentNode.dataset.dec; el.innerHTML = ''; el._h = ''; } }
+function decorVa(n) {   // n : commandes encore dans la liste. Renvoie false s'il faut l'ancienne voiture
+  const id = decorId(); if (pcDeKo) { decorFin(); return false; }
+  if (!rowsLoaded) return true;   // commandes pas encore lues : on ne montre rien, sinon le décor passerait un instant à chaque ouverture
+  if (n && !(window.SD_TEST && id === 'estampe')) { decorFin(); return true; }   // rien pendant le service (demande d'Arnault) ; sur la version test, l'estampe se devine derrière les commandes, à l'encre et sans bouger
+  if (!window.SDDecors) { decorJs(); return true; }
+  const d = new Date(), so = SDDecors.soleil(d), e = { el: Math.round(so.el * 10) / 10, matin: so.matin, saison: SDDecors.saisonDe(d), faites: decorFaites(), restantes: n, livre: decorFaites() > 0 && !rows.some(r => r.statut === 'attribuee'), sombre: parseInt((getComputedStyle(document.querySelector('.pcList')).backgroundColor.match(/\d+/) || [255])[0], 10) < 110 };
+  if (pcDe && (pcDeId !== id || !pcDe.cv.isConnected)) decorFin();
+  if (pcDe) { pcDe.maj(e); return true; }
+  const el = $('pcDecor'); el.innerHTML = ''; el._h = null; el.classList.add('vif'); el.parentNode.dataset.dec = id; pcDeId = id;
+  pcDe = SDDecors.monte(el, id, { ecoute: el.parentNode, repos: 10, cadence: pcDoux() ? 30 : 0, dprMax: pcDoux() ? 1 : 2, etat: e, tropLent: () => { pcDe = null; pcDeKo = true; localStorage.setItem(DECOR_KO, decorJour()); decorFin(); pcRender(); } });
+  if (!pcDe) { pcDeKo = true; decorFin(); return false; } return true;
+}
+const decorTexte = () => { if (!rowsLoaded) return ''; const n = decorFaites(), en = rows.filter(r => r.statut === 'attribuee').length; return `<div class="pcFin"><b>${en ? 'Tout est envoyé' : n ? 'Tout est livré' : 'Rien à attribuer'}</b><span>${n ? plural(n, 'livrée') + (shiftName() === 'midi' ? ' ce midi' : ' ce soir') : en ? plural(en, 'commande') + ' en route' : 'Les commandes arrivent ici toutes seules.'}</span></div>`
+  + (!window.SD_TEST ? '' : `<div class="pcFinC" role="group" aria-label="Décor">${DECOR_L.map(([v, t]) => `<button data-a="pcDecor" data-v="${v}" class="${v === decorId() ? 'on' : ''}" aria-pressed="${v === decorId()}">${t}</button>`).join('')}</div>`); };   // choix à la main : version test seulement
 // ---- Liste vide : une petite voiture descend une route de campagne ----
 // Le paysage est un seul dessin fixe ; seule la voiture bouge (transform uniquement) : léger pour le vieux PC du shop.
 let pcSc = null;   // paysage gardé tant qu'il n'y a aucune commande ; un nouveau à chaque fois
@@ -5552,6 +5590,7 @@ function pcRender() {
   const on = pcOn(), mini = pcMini(), mode = on ? 'pc' : mini ? 'mini' : '', R = document.documentElement;
   document.body.classList.toggle('pc', on); R.classList.toggle('pcM', mini); R.classList.toggle('pcB', mini && pcBig); R.classList.toggle('doux', !!mode && pcDoux());
   if (mode !== pcMode) { pcMode = mode; pcFitSig = ''; pcZKey = ''; pcMoved = pcZoomed = false; }   // la carte a changé de taille : on la recadre
+  if (!on) decorFin();
   if (!mode) return;
   if (on && !pcW) pcSetW();
   const pool = pcPool(), free = pool.filter(r => r.lot == null), sel = pcSel();   // Midi / Soir trie aussi la colonne ; les couleurs ne trient que la carte
@@ -5569,10 +5608,11 @@ function pcRender() {
       <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span>
       <span class="pcTps" aria-hidden="true">${!barre(d) ? '' : `<i style="width:${barre(d)}%"></i><em style="left:calc((100% - 14px) * ${barre(d) / 100})"></em>`}</span></button>`; };
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
+  const decor = decorVa(pool.length);
   put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span>En attente</span><b title="À attribuer">${liste.length}</b></div>`);
-  put('pcRows', free.length ? (liste.map(row).join('') || `<div class="pcVide"><div class="muted" style="padding:16px 14px 10px">Aucune commande pour ${filNow() === 'midi' ? 'le midi' : 'le soir'}.</div></div>`) + filReste(free, liste) : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
+  put('pcRows', free.length ? (liste.map(row).join('') || `<div class="pcVide"><div class="muted" style="padding:16px 14px 10px">Aucune commande pour ${filNow() === 'midi' ? 'le midi' : 'le soir'}.</div></div>`) + filReste(free, liste) : decor && !pool.length ? decorTexte() : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
   // le décor n'existe que quand il n'y a plus aucune commande ; sinon fond de base, rien qui bouge
-  if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
+  if (decor) pcSc = null; else if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
   }
   { const f = filNow(), c = colNow(), n = k => k ? free.filter(FIL[k][1]).length : free.length, vu = free.filter(r => filHeure(r));   // le nombre d'une couleur tient compte de Midi / Soir
   put('pcLeg', `<div class="pcLegH" role="group" aria-label="Service">${[['', 'Tout'], ['midi', 'Midi'], ['soir', 'Soir']].map(([k, t]) => { const on = k ? f === k : !f && !c.length; return `<button data-a="fil" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><b>${n(k)}</b>${t}</button>`; }).join('')}</div>`
@@ -6084,6 +6124,7 @@ document.addEventListener('click', async e => {
       case 'pcBig': pcBig = !pcBig; pcMoved = false; pcRender(); (pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
       case 'pcPick': if (longPressed) { longPressed = false; break; } pcPick(id); break;
       case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
+      case 'pcDecor': localStorage.setItem(DECOR_KEY, [b.dataset.v].concat(localStorage.getItem(DECOR_KEY).split(',').slice(1).filter(v => v !== b.dataset.v)).join(',')); decorFin(); pcRender(); break;
       case 'pcSat': if (pcMap && !!b.dataset.v !== (pcMap.getMapTypeId() === 'hybrid')) { const sat = !!b.dataset.v; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRender(); } break;
       case 'pcFit': pcMoved = false; pcZoomed = false; clearTimeout(pcZT); (pcDoux() && pcSel().filter(hasPos).length ? pcFitRoute : pcFit)(); break;
       case 'pcKeySave': {
