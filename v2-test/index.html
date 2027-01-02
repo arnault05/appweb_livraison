@@ -3356,12 +3356,13 @@ const auShopPeut = n => { const x = staffRec(n); return !!x && (isReturning(x) |
 const auShopBtn = n => `<span class="auShop" role="button" data-a="auShop" data-nom="${esc(n)}" title="${esc(dn(n))} est arrivé au shop">Au shop</span>`;
 let rentre = null, rentreBusy = false;
 function rentreFin() { if (!rentre) return; clearTimeout(rentre.t); rentre = null; envBar(); }
+const rentreLibre = async () => { while (rentreBusy) await new Promise(r => setTimeout(r, 50)); };   // deux livreurs rentrent ensemble : le 2e clic attend que le 1er soit enregistré
 async function auShop(n) {
-  const rec = staffRec(n); if (!rec || rentreBusy) return;
+  await rentreLibre(); const rec = staffRec(n); if (!rec || !auShopPeut(n)) return;
   // en retour avec des commandes à livrer (demi-tour, ou prochain départ déjà prêt) : il va les livrer, on n'y touche pas
   const cur = currentTour(n), reste = isReturning(rec) || cur === null ? [] : tourRows(n, cur).filter(r => r.statut === 'attribuee').sort((a, b) => (a.sac || 99) - (b.sac || 99)).map(r => r.id);
   if (reste.length && !await ask(dn(n) + ' est au shop ?', (reste.length > 1 ? reste.length + ' commandes ne sont pas cochées' : 'Une commande n\'est pas cochée') + ' : ' + reste.map(id => numOf(rows.find(r => r.id === id) || {})).join(', ') + '. ' + (reste.length > 1 ? 'Elles seront marquées livrées.' : 'Elle sera marquée livrée.'), reste.length > 1 ? 'Oui, livrées' : 'Oui, livrée')) return;
-  if (rentreBusy) return; rentreBusy = true;
+  await rentreLibre(); rentreBusy = true;
   try {
     envFin(); rentreFin();
     const mine = rows.filter(r => r.livreur === n), todo = mine.filter(r => reste.includes(r.id) && r.statut === 'attribuee'), tr = r => r.tournee || 0;
