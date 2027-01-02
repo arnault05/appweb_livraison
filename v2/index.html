@@ -5465,36 +5465,44 @@ function pcBandSet(h) {   // vide : le contenu reste affiché le temps que le ba
 }
 new ResizeObserver(pcBandSize).observe($('pcRoute'));
 // ---- Fin des commandes : quatre décors, tirés au hasard (decors.js, chargé seulement ici). Si l'ordinateur ne suit pas, la petite voiture d'avant revient. ----
-const DECOR_V = '5875babd6891', DECOR_KEY = 'v2_decor', DECOR_KO = 'v2_decor_ko', DECOR_L = [['route', 'Route'], ['colline', 'Colline'], ['bassin', 'Bassin'], ['estampe', 'Estampe']];
-let pcDe = null, pcDeId = '', pcDeCh = null, pcDeKo = false, pcDeTir = '';
+const DECOR_V = '4861a91bcbc4', DECOR_KEY = 'v2_decor', DECOR_KO = 'v2_decor_ko', DECOR_L = [['route', 'Route'], ['colline', 'Colline'], ['bassin', 'Bassin'], ['estampe', 'Estampe']];
+let pcDe = null, pcDeId = '', pcDeCh = null, pcDeKo = false, pcDeTir = '', pcDeRe = 0, pcDeRa = 0, pcDeT = 0;
 const decorJour = () => new Date(Date.now() - 18e6).toDateString();   // la journée change à 5 h
+const decorLents = () => { const [j, n] = (localStorage.getItem(DECOR_KO) || '').split('|'); return j === decorJour() ? Number(n) || 0 : 0; };   // combien de fois trop lent aujourd'hui
+// Le décor s'est arrêté. Trop lent : nouvel essai 10 min après ou au rechargement, 3 fois par jour au plus. Accident (le système reprend la carte graphique : veille, mémoire pleine ; fichier pas reçu) : 2 s après, puis 20 s, 20 s, et toutes les 10 min.
+function decorRepos(lent) {
+  if (!lent && document.hidden) { pcDe = null; decorFin(); return; }   // personne ne regarde : ça ne compte pas, on relance au retour
+  if (pcDeT && Date.now() - pcDeT > 6e4) pcDeRa = 0; pcDeT = 0; if (lent) localStorage.setItem(DECOR_KO, decorJour() + '|' + (decorLents() + 1));
+  const d = lent ? 6e5 : [2e3, 2e4, 2e4][pcDeRa] || 6e5; pcDe = null; pcDeKo = !!lent || pcDeRa > 0; if (!lent) pcDeRa++; pcDeRe = lent && decorLents() >= 3 ? Infinity : Date.now() + d; decorFin(); if (d < 6e4) setTimeout(pcRender, d + 50);
+}
 // Un autre décor à chaque ouverture de la page et chaque nouveau jour. La liste gardée est un paquet mélangé : le premier est à l'écran, et on ne remélange qu'une fois les quatre vus.
 function decorId() {
   let l = (localStorage.getItem(DECOR_KEY) || '').split(',').filter(v => DECOR_L.some(x => x[0] === v)); const j = decorJour();
   if (pcDeTir !== j || !l.length) {
-    pcDeTir = j; pcDeKo = localStorage.getItem(DECOR_KO) === j; const avant = l.shift();
+    pcDeTir = j; pcDeKo = decorLents() >= 3; pcDeRe = pcDeKo ? Infinity : 0; const avant = l.shift();
     if (!l.length) { l = DECOR_L.map(x => x[0]); for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; } if (l[0] === avant) l.push(l.shift()); }
     localStorage.setItem(DECOR_KEY, l.join(','));
   }
   return l[0];
 }
 const decorFaites = () => { const n = serviceRows().length; return window.SD_TEST && !n ? 32 : n; };   // version test : 32 livraisons inventées tant qu'il n'y en a aucune
-function decorJs() {   // une seule demande à la fois ; un échec est retenté au prochain affichage, pas plus de 3 fois
-  if (window.SDDecors || pcDeCh || pcDeKo) return; const s = document.createElement('script'); s.src = 'decors.js?v=' + DECOR_V; pcDeCh = s; decorJs.n = (decorJs.n || 0) + 1;
-  s.onload = () => { pcDeCh = null; pcRender(); }; s.onerror = () => { pcDeCh = null; s.remove(); if (decorJs.n >= 3) { pcDeKo = true; pcRender(); } }; document.head.appendChild(s);
+function decorJs() {   // une seule demande à la fois
+  if (window.SDDecors || pcDeCh || pcDeKo) return; const s = document.createElement('script'); s.src = 'decors.js?v=' + DECOR_V; pcDeCh = s;
+  s.onload = s.onerror = () => { pcDeCh = null; if (!window.SDDecors) { s.remove(); decorRepos(); } pcRender(); }; document.head.appendChild(s);
 }
 function decorFin() { if (pcDe) { pcDe.fin(); pcDe = null; } const el = $('pcDecor'); if (el.classList.contains('vif')) { el.classList.remove('vif'); delete el.parentNode.dataset.dec; el.innerHTML = ''; el._h = ''; } }
 function decorVa(n) {   // n : commandes encore dans la liste. Renvoie false s'il faut l'ancienne voiture
-  const id = decorId(); if (pcDeKo) { decorFin(); return false; }
+  const id = decorId(); if (pcDeRe) { if (Date.now() < pcDeRe) { decorFin(); return !pcDeKo; } pcDeRe = 0; pcDeKo = false; }
   if (!rowsLoaded) return true;   // commandes pas encore lues : on ne montre rien, sinon le décor passerait un instant à chaque ouverture
   if (n && !(window.SD_TEST && id === 'estampe')) { decorFin(); return true; }   // rien pendant le service (demande d'Arnault) ; sur la version test, l'estampe se devine derrière les commandes, à l'encre et sans bouger
+  if (!pcDe && document.hidden) return true;   // personne ne regarde : on attend le retour
   if (!window.SDDecors) { decorJs(); return true; }
   const d = new Date(), so = SDDecors.soleil(d), e = { el: Math.round(so.el * 10) / 10, matin: so.matin, saison: SDDecors.saisonDe(d), faites: decorFaites(), restantes: n, livre: decorFaites() > 0 && !rows.some(r => r.statut === 'attribuee'), sombre: parseInt((getComputedStyle(document.querySelector('.pcList')).backgroundColor.match(/\d+/) || [255])[0], 10) < 110 };
   if (pcDe && (pcDeId !== id || !pcDe.cv.isConnected)) decorFin();
   if (pcDe) { pcDe.maj(e); return true; }
-  const el = $('pcDecor'); el.innerHTML = ''; el._h = null; el.classList.add('vif'); el.parentNode.dataset.dec = id; pcDeId = id;
-  pcDe = SDDecors.monte(el, id, { ecoute: el.parentNode, repos: 10, cadence: pcDoux() ? 30 : 0, dprMax: pcDoux() ? 1 : 2, etat: e, tropLent: () => { pcDe = null; pcDeKo = true; localStorage.setItem(DECOR_KO, decorJour()); decorFin(); pcRender(); } });
-  if (!pcDe) { pcDeKo = true; decorFin(); return false; } return true;
+  const el = $('pcDecor'); el.innerHTML = ''; el._h = null; el.classList.add('vif'); el.parentNode.dataset.dec = id; pcDeId = id; pcDeT = Date.now();
+  pcDe = SDDecors.monte(el, id, { ecoute: el.parentNode, repos: 10, cadence: pcDoux() ? 30 : 0, dprMax: pcDoux() ? 1 : 2, etat: e, tropLent: () => { decorRepos(true); pcRender(); }, perdu: () => { decorRepos(); pcRender(); } });
+  if (!pcDe) { decorRepos(); return !pcDeKo; } return true;
 }
 const decorTexte = () => { if (!rowsLoaded) return ''; const n = decorFaites(), en = rows.filter(r => r.statut === 'attribuee').length; return `<div class="pcFin"><b>${en ? 'Tout est envoyé' : n ? 'Tout est livré' : 'Rien à attribuer'}</b><span>${n ? plural(n, 'livrée') + (shiftName() === 'midi' ? ' ce midi' : ' ce soir') : en ? plural(en, 'commande') + ' en route' : 'Les commandes arrivent ici toutes seules.'}</span></div>`
   + (!window.SD_TEST ? '' : `<div class="pcFinC" role="group" aria-label="Décor">${DECOR_L.map(([v, t]) => `<button data-a="pcDecor" data-v="${v}" class="${v === decorId() ? 'on' : ''}" aria-pressed="${v === decorId()}">${t}</button>`).join('')}</div>`); };   // choix à la main : version test seulement
@@ -5889,6 +5897,7 @@ setInterval(() => {
   if (neuf ? !pcOn() || (!localStorage.getItem(FIL_KEY) && !pcCols.v.length) : Date.now() - pcFilAt < PC_FIL_MIN * 60000 || !(autre || colNow().length)) return;
   if (neuf || autre) localStorage.removeItem(FIL_KEY); pcCols.v = []; requestRender(); if (pcVue()) { pcRender(); if (pcMap && !group.ids.length) pcFit(); }
 }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && pcVue()) pcRender(); });
 setInterval(() => { if (pcVue() && document.visibilityState === 'visible') pcRender(); }, 20000);   // les minutes et les couleurs avancent
 
 // ================= Notifications côté livreur =================
