@@ -1712,12 +1712,17 @@ const planActive = () => planDay === localDay() && planToday.length > 0;
 // Nom Shyfter ↔ nom dans l'app : sans accents ni majuscules ; « Sébastien de Gras… » (coupé) = début du nom
 const nomKey = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s'’.…-]/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();   // sans accents ni emoji (« Petra ⭐️ R. » = « Petra R. »)
 // ---- Téléphone de l'équipe (Profil → Mes infos) : la desk appelle un livreur, un livreur appelle la desk en service ----
-const normTel = s => { let t = String(s || '').replace(/[\s.\-\/()]/g, ''); if (t.startsWith('00')) t = '+' + t.slice(2); return /^\+?\d{8,15}$/.test(t) ? t : null; };
-const fmtTel = t => { let m; if (!t) return '';
-  if ((m = t.match(/^\+32(4\d\d)(\d\d)(\d\d)(\d\d)$/))) return `+32 ${m[1]} ${m[2]} ${m[3]} ${m[4]}`;
-  if ((m = t.match(/^0(4\d\d)(\d\d)(\d\d)(\d\d)$/))) return `0${m[1]} ${m[2]} ${m[3]} ${m[4]}`;
+// normTel : le numéro au format officiel belge (0470123456), étranger avec son + ; null si ce n'est pas un numéro complet
+const normTel = s => { s = String(s || ''); if (/\p{L}/u.test(s)) return null; let m;
+  const t = s.replace(/^([^\d+]*(?:\+|00)[\d\s]*)\(0\)/, '$1').replace(/[^\d+]/g, '');   // « +33 (0)6 » : ce 0 ne se compose pas
+  if ((m = t.match(/^(?:\+|00)?(?:32)?0?(4[5-9]\d{7})$/))) return '0' + m[1];   // GSM belge, avec ou sans 0, +32 ou 0032
+  if ((m = t.match(/^(?:(?:\+|00)320?|0)((?!4[5-9])[1-9]\d{7})$/))) return '0' + m[1];   // fixe belge ; 04 5 à 9 sur 9 chiffres = un GSM avec un chiffre oublié
+  return /^(\+|00)(?!32|0)[1-9]\d{7,14}$/.test(t) ? t.replace(/^00/, '+') : null; };
+const telOk = t => normTel(t) || t || null;   // numéro déjà dans la base : corrigé si possible, sinon laissé tel quel
+const fmtTel = t => { let m; t = telOk(t); if (!t) return '';
+  if ((m = t.match(/^(04[5-9]\d)(\d\d)(\d\d)(\d\d)$/) || t.match(/^(0[2349])(\d{3})(\d\d)(\d\d)$/) || t.match(/^(0\d\d)(\d\d)(\d\d)(\d\d)$/))) return m.slice(1).join(' ');
   return t; };
-const telOf = nom => { const k = nomKey(nom), x = staff.find(s => nomKey(s.nom) === k && s.tel); return x ? x.tel : null; };
+const telOf = nom => { const k = nomKey(nom), x = staff.find(s => nomKey(s.nom) === k && s.tel); return x ? telOk(x.tel) : null; };
 const planIs = (p, nom) => { const a = nomKey(p.nom).replace(/(\.\.\.|…)$/, '').trim(), b = nomKey(nom); return /(\.\.\.|…)$/.test(p.nom) ? b.startsWith(a) : a === b; };
 const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
 function planNow(nom) {
@@ -2549,7 +2554,7 @@ function openCallSheet(title, people, note, plus = '') {   // people : [{ label,
   const noms = (people || []).map(p => p.nom || ''), tete = p => `<div class="cQui">${avi(p.nom || p.label, noms, 50)}<div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}`;
   const row = p => (p.tel
     ? `<div class="callRow">${tete(p)}</div></div>
-        <a class="callBtn" href="tel:${esc(p.tel)}" data-a="callClose" aria-label="Appeler ${esc(p.label)}" title="Appeler">${I_PHONE}</a><span class="callNum">${esc(fmtTel(p.tel))}</span>${codeLine(p)}</div>`
+        <a class="callBtn" href="tel:${esc(telOk(p.tel))}" data-a="callClose" aria-label="Appeler ${esc(p.label)}" title="Appeler">${I_PHONE}</a><span class="callNum">${esc(fmtTel(p.tel))}</span>${codeLine(p)}</div>`
     : `<div class="callRow off">${tete(p)}<span class="muted" style="font-size:14px">Pas encore de numéro : il s'ajoute dans Profil → Mes infos</span></div></div>${codeLine(p)}</div>`);
   $('callBody').innerHTML = callShell(title, '', (people === null ? '<div class="loading" style="padding:18px 0"><div class="spin"></div></div>'
       : people.length ? `<div class="callList">${people.map(row).join('')}</div>` : '')
@@ -6294,7 +6299,7 @@ document.addEventListener('click', async e => {
         const cur = telOf(me.nom), v = await ask('Mon numéro de GSM', 'Visible seulement par l\'équipe, pour que la desk ou un livreur puisse t\'appeler pendant le service. Laisse vide pour le retirer.', 'Enregistrer', { input: '0470 12 34 56', tel: true, value: fmtTel(cur) });
         if (v === null) break;
         const t = v === '' ? null : normTel(v);
-        if (v !== '' && !t) { toast('Numéro pas reconnu : ex. 0470 12 34 56'); break; }
+        if (v !== '' && !t) { toast('Numéro pas reconnu. Exemple : 0470 12 34 56 (étranger : avec le +)'); break; }
         try { await api('staff?nom=eq.' + encodeURIComponent(me.nom), { method: 'PATCH', body: { tel: t } });
           staff.filter(x => x.nom === me.nom).forEach(x => x.tel = t); toast(t ? 'Numéro enregistré' : 'Numéro retiré'); render(); }
         catch (e) { toast('Erreur réseau, réessaie'); }
@@ -7097,7 +7102,7 @@ function profPied() { const s = profReste().join() === 'photo'; $('pfOk').textCo
 function profErr(id, m) { const i = $(id); $(id + 'E').textContent = m; if (m) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); }
 function profFait(k) {   // une info enregistrée : sa ligne se coche, ce qui est tapé dans les autres reste ; plus rien à donner : la fenêtre se ferme
   const e = document.querySelector(`.pfR[data-pf="${k}"]`); if (!profOpen || !e) return;
-  e.className = 'pfR ok'; e.innerHTML = `${k === 'photo' ? `<span class="avatar">${phIn(me.nom)}</span>` : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'}<b>${{ photo: 'Photo ajoutée', tel: 'Numéro enregistré', code: 'Code pointage enregistré' }[k]}</b>`;
+  e.className = 'pfR ok'; e.innerHTML = `${k === 'photo' ? `<span class="avatar">${phIn(me.nom)}</span>` : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'}<b>${{ photo: 'Photo ajoutée', tel: 'Numéro enregistré : ' + fmtTel(telOf(me.nom)), code: 'Code pointage enregistré' }[k]}</b>`;
   if (profReste().length) return profPied();
   $('pfOk').disabled = true; $('pfLater').classList.add('hidden'); setTimeout(() => { if (profOpen) profClose(); }, 1100);
 }
@@ -7106,7 +7111,7 @@ async function profSave() {
   const R = profReste(), val = (k, id) => R.includes(k) ? $(id).value.trim() : '', t = val('tel', 'pfTel'), c = val('code', 'pfCode'), n = normTel(t);
   ['pfTel', 'pfCode'].forEach(id => { if ($(id)) profErr(id, ''); });
   const faux = (id, m) => { profErr(id, m); return id; };
-  const ko = [!t && !c && faux(R.includes('tel') ? 'pfTel' : 'pfCode', 'Remplis une case, ou touche « Plus tard ».'), t && !n && faux('pfTel', 'Numéro pas reconnu. Exemple : 0470 12 34 56'), c && !/^[0-9A-Za-z]{2,12}$/.test(c) && faux('pfCode', 'Chiffres ou lettres, de 2 à 12.')].filter(Boolean);
+  const ko = [!t && !c && faux(R.includes('tel') ? 'pfTel' : 'pfCode', 'Remplis une case, ou touche « Plus tard ».'), t && !n && faux('pfTel', 'Numéro pas reconnu. Exemple : 0470 12 34 56 (étranger : avec le +)'), c && !/^[0-9A-Za-z]{2,12}$/.test(c) && faux('pfCode', 'Chiffres ou lettres, de 2 à 12.')].filter(Boolean);
   if (ko.length) return $(ko[0]).focus();
   const rate = 'Pas enregistré. Vérifie le réseau et réessaie.'; $('pfOk').disabled = true;
   if (t) try { await api('staff?nom=eq.' + encodeURIComponent(me.nom), { method: 'PATCH', body: { tel: n } }); staff.filter(x => x.nom === me.nom).forEach(x => x.tel = n); profFait('tel'); } catch (e) { profErr('pfTel', rate); }

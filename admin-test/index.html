@@ -698,12 +698,16 @@ let planWeek = null;
 const localDay = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const planActive = () => planDay === localDay() && planToday.length > 0;
 const nomKey = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s'’.…-]/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
-const normTel = s => { let t = String(s || '').replace(/[\s.\-\/()]/g, ''); if (t.startsWith('00')) t = '+' + t.slice(2); return /^\+?\d{8,15}$/.test(t) ? t : null; };
-const fmtTel = t => { let m; if (!t) return '';
-  if ((m = t.match(/^\+32(4\d\d)(\d\d)(\d\d)(\d\d)$/))) return `+32 ${m[1]} ${m[2]} ${m[3]} ${m[4]}`;
-  if ((m = t.match(/^0(4\d\d)(\d\d)(\d\d)(\d\d)$/))) return `0${m[1]} ${m[2]} ${m[3]} ${m[4]}`;
+const normTel = s => { s = String(s || ''); if (/\p{L}/u.test(s)) return null; let m;
+  const t = s.replace(/^([^\d+]*(?:\+|00)[\d\s]*)\(0\)/, '$1').replace(/[^\d+]/g, '');   // « +33 (0)6 » : ce 0 ne se compose pas
+  if ((m = t.match(/^(?:\+|00)?(?:32)?0?(4[5-9]\d{7})$/))) return '0' + m[1];   // GSM belge, avec ou sans 0, +32 ou 0032
+  if ((m = t.match(/^(?:(?:\+|00)320?|0)((?!4[5-9])[1-9]\d{7})$/))) return '0' + m[1];   // fixe belge ; 04 5 à 9 sur 9 chiffres = un GSM avec un chiffre oublié
+  return /^(\+|00)(?!32|0)[1-9]\d{7,14}$/.test(t) ? t.replace(/^00/, '+') : null; };
+const telOk = t => normTel(t) || t || null;
+const fmtTel = t => { let m; t = telOk(t); if (!t) return '';
+  if ((m = t.match(/^(04[5-9]\d)(\d\d)(\d\d)(\d\d)$/) || t.match(/^(0[2349])(\d{3})(\d\d)(\d\d)$/) || t.match(/^(0\d\d)(\d\d)(\d\d)(\d\d)$/))) return m.slice(1).join(' ');
   return t; };
-const telOf = nom => { const k = nomKey(nom), x = staff.find(s => nomKey(s.nom) === k && s.tel); return x ? x.tel : null; };
+const telOf = nom => { const k = nomKey(nom), x = staff.find(s => nomKey(s.nom) === k && s.tel); return x ? telOk(x.tel) : null; };
 const planIs = (p, nom) => { const a = nomKey(p.nom).replace(/(\.\.\.|…)$/, '').trim(), b = nomKey(nom); return /(\.\.\.|…)$/.test(p.nom) ? b.startsWith(a) : a === b; };
 const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
 function planNow(nom) {
@@ -2161,7 +2165,7 @@ function adFiche(x, aussi) {
   const p = adProfil(x), m = adManqueX(x), liv = x.role === 'livreur', q = liv ? adLiv30(x.nom) : null, e = liv ? adEss(x.nom) : null, v = (aPres || []).filter(y => y.nom === x.nom && y.role === x.role).sort((a, b) => a.vu_at < b.vu_at ? 1 : -1)[0], k = esc(adCleP(x)), tete = `<div class="x-fh">${adAv(x.nom)}<div><h2>${esc(x.nom)}</h2><p>${roleLabel(x.role) || esc(x.role)}${aussi ? ', ' + aussi : ''}</p></div></div>`;
   if (adEd === 'edit') { const w = nomSafe(x.nom).trim().split(/\s+/); return `<div class="x-fo">${tete}<div class="x-f2"><div><label for="aeFirst">Prénom</label><input id="aeFirst" maxlength="30" autocomplete="off" value="${esc(w[0] || '')}"></div><div><label for="aeLast">Nom</label><input id="aeLast" maxlength="30" autocomplete="off" value="${esc(w.slice(1).join(' '))}"></div></div><label for="aeTel">Numéro de GSM</label><input id="aeTel" type="tel" inputmode="tel" autocomplete="off" placeholder="0470 12 34 56" value="${esc(fmtTel(x.tel) || '')}"><label>Rôle</label>${adChoix(adRole, 'adRole')}${liv && p && p.code ? '<p class="muted" style="margin-top:14px">Si tu changes le nom, son code pointage sera à remettre.</p>' : ''}<div class="x-ac"><button class="x-bt p" data-a="adSauve" data-id="${k}">Enregistrer</button><button class="x-bt" data-a="adEdX">Annuler</button></div></div>`; }
   const jours = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + i); const H = adHorJ(x, localDay(d)); return `<div class="${H.length ? 'y' : ''}"><b>${i ? d.toLocaleDateString('fr-BE', { weekday: 'short' }).replace('.', '') : 'auj.'}</b>${H.map(h => `${hm5(h.debut)}<br>${hm5(h.fin)}`).join('<br>') || 'libre'}</div>`; }).join(''), km = liv && kaD && !kaD.err ? kaD.recents.filter(s => s.nom === x.nom).slice(0, 4) : [];
-  return `${tete}<div class="x-ac">${x.tel ? `<a class="x-bt p" href="tel:${esc(x.tel)}">${AD_PC ? esc(fmtTel(x.tel)) : 'Appeler'}</a>` : ''}<button class="x-bt" data-a="adEdit" data-id="${k}">Modifier</button></div>${m.length ? `<div class="x-av2">Il manque : ${m.join(', ')}.</div>` : ''}
+  return `${tete}<div class="x-ac">${x.tel ? `<a class="x-bt p" href="tel:${esc(telOk(x.tel))}">${AD_PC ? esc(fmtTel(x.tel)) : 'Appeler'}</a>` : ''}<button class="x-bt" data-a="adEdit" data-id="${k}">Modifier</button></div>${m.length ? `<div class="x-av2">Il manque : ${m.join(', ')}.</div>` : ''}
     <section><div class="x-h">Horaire, 7 jours</div>${planAll && planAll.length ? `<div class="x-7">${jours}</div>` : '<p class="muted">Pas d\'horaire reçu de Shyfter.</p>'}</section>
     ${liv ? `<section><div class="x-h">Livraisons, 30 jours</div>${q ? adLi('Livraisons', q.n) + adLi('Par soirée', q.j ? fmt1(q.n / q.j) : '–') + adLi('À l\'heure', q.ok) : '<p class="muted">Chargement…</p>'}<button class="x-lk" data-a="adSesLiv" data-id="${esc(x.nom)}">Voir ses livraisons</button></section>
     <section><div class="x-h">Kilomètres et essence</div>${e != null ? adLi('Solde', nL(e) + ' L', e < 0 ? 'ko' : '') : '<p class="muted" style="margin:4px 0">Pas encore de kilomètres.</p>'}${km.length ? `<div class="kpL">${km.map(s => kaRow(s, s.soucis.length && !s.vu)).join('')}</div>` : ''}</section>` : ''}
@@ -2303,7 +2307,7 @@ document.addEventListener('click', async e => {
       case 'adEdit': adRole = id.split('|')[1]; adEd = 'edit'; render(); if (!adPc()) scrollTo(0, 0); break;
       case 'adEdX': adEd = ''; render(); break;
       case 'adSauve': {
-        const [nom, role] = id.split('|'), x = staff.find(s => s.nom === nom && s.role === role), f = capName($('aeFirst').value), l = capName($('aeLast').value), tv = $('aeTel').value.trim(), t = tv ? normTel(tv) : null, nn = nomSafe(f + ' ' + l).trim(); if (!f || !l) { toast('Il faut un prénom et un nom'); break; } if (tv && !t) { toast('Numéro pas reconnu : ex. 0470 12 34 56'); break; }
+        const [nom, role] = id.split('|'), x = staff.find(s => s.nom === nom && s.role === role), f = capName($('aeFirst').value), l = capName($('aeLast').value), tv = $('aeTel').value.trim(), t = tv ? normTel(tv) : null, nn = nomSafe(f + ' ' + l).trim(); if (!f || !l) { toast('Il faut un prénom et un nom'); break; } if (tv && !t) { toast('Numéro pas reconnu. Exemple : 0470 12 34 56 (étranger : avec le +)'); break; }
         if ((nn !== nom || adRole !== role) && staff.some(s => s.nom === nn && s.role === adRole)) { toast('Ce profil existe déjà'); break; } b.disabled = true;
         try { if (nn !== nom || adRole !== role) await rpc('admin_update_staff', { p_nom: nom, p_role: role, p_new_nom: nn, p_new_role: adRole }); if ((x && x.tel || null) !== t) await api('staff?nom=eq.' + encodeURIComponent(nn), { method: 'PATCH', body: { tel: t } }); } finally { b.disabled = false; }
         adEd = ''; await reloadStaff(); aStatsAt = 0; kaAt = 0; adGo('staff', nn + '|' + adRole, { rep: 1, garde: 1 }); refresh(true); toast('Profil modifié'); break; }
