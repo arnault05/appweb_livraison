@@ -5522,7 +5522,7 @@ function pcBandSet(h) {   // vide : le contenu reste affiché le temps que le ba
 }
 new ResizeObserver(pcBandSize).observe($('pcRoute'));
 // ---- Fin des commandes : quatre décors au choix (decors.js, chargé seulement ici). Si l'ordinateur ne suit pas, la petite voiture d'avant revient. ----
-const DECOR = !!window.SD_TEST, DECOR_V = 'de9322841bf9', DECOR_KEY = 'v2_decor', DECOR_L = [['route', 'Route'], ['colline', 'Colline'], ['bassin', 'Bassin'], ['estampe', 'Estampe']];
+const DECOR = !!window.SD_TEST, DECOR_V = 'bec381644cc5', DECOR_KEY = 'v2_decor', DECOR_L = [['route', 'Route'], ['colline', 'Colline'], ['bassin', 'Bassin'], ['estampe', 'Estampe']];
 let pcDe = null, pcDeId = '', pcDeCh = null, pcDeKo = false;
 const decorId = () => { const v = localStorage.getItem(DECOR_KEY); return DECOR_L.some(x => x[0] === v) ? v : 'route'; };
 const decorFaites = () => { const n = serviceRows().length; return window.SD_TEST && !n ? 32 : n; };   // version test : 32 livraisons inventées tant qu'il n'y en a aucune
