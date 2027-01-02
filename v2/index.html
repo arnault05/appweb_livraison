@@ -712,6 +712,12 @@
   @media (min-width: 720px) { #phModal .sheet { max-width: 420px; margin: 0 auto; } }
   .avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--blue); color: var(--on-blue); display: flex; align-items: center; justify-content: center;
     font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  /* ---- « Complète ton profil » : une ligne par info manquante, cochée une fois enregistrée ---- */
+  .pfL { margin-top: 14px; border-top: 1px solid var(--line); } .pfR { padding: 14px 0; border-bottom: 1px solid var(--line); } .pfR label { margin: 0; font-weight: 400; } .pfR b { display: block; font-size: 17px; font-weight: 600; } .pfR small { display: block; margin-top: 2px; color: var(--mute); font-size: 14px; line-height: 1.4; }
+  .pfR input { margin-top: 10px; font-size: 20px; } .pfR input[aria-invalid] { border-color: var(--warn); } .pfR em { display: block; font-style: normal; font-size: 14px; line-height: 1.4; color: var(--warn); } .pfR em:not(:empty) { margin-top: 6px; }
+  .pfPh { display: flex; align-items: center; gap: 14px; } .pfPh .mini { margin-top: 10px; min-height: 44px !important; padding: 0 12px; font-size: 15px !important; white-space: nowrap; } .pfL.seul .pfPh .mini { display: none; }
+  .pfR.ok { display: flex; align-items: center; gap: 12px; } .pfR.ok svg { flex: none; color: var(--blue); } .pfR.ok .avatar { width: 40px; height: 40px; flex: none; font-size: 15px; }
+  .pfB { display: flex; flex-wrap: wrap-reverse; gap: 10px; margin-top: 16px; } .pfB button { flex: 1 1 104px; width: auto; min-height: 54px; margin: 0; padding: 0 8px; white-space: nowrap; } .tipText.pfN { margin-top: 12px; font-size: 14px; }   /* trop étroit pour deux boutons : le vert passe au-dessus */
   .pill { display: inline-block; padding: 4px 10px; border-radius: 10px; background: var(--blue-l); color: var(--blue); font-size: 13px; font-weight: 600; margin-top: 6px; }
   .picker { width: 100%; min-height: 54px; justify-content: space-between; padding: 0 16px; background: var(--field);
     border: 1px solid var(--field-line); border-radius: 10px; font-size: 18px; text-align: left; }
@@ -1821,7 +1827,7 @@ function geoAlert() {   // carte rouge en haut de l'écran desk quand GeoLoc n'e
 }
 function codeRefused() {   // le code d'équipe a été changé (quelqu'un a quitté l'équipe) : cet appareil doit recevoir le nouveau lien
   if (localStorage.getItem(CODE_KEY)) localStorage.setItem(KO_KEY, localStorage.getItem(CODE_KEY));
-  localStorage.removeItem(CODE_KEY); localStorage.removeItem(PH_KEY); phMap = {}; phOk = false; phAt = 0;   // plus dans l'équipe : plus de photos
+  localStorage.removeItem(CODE_KEY); localStorage.removeItem(PH_KEY); phMap = {}; phOk = false; phAt = 0; phListe = null;   // plus dans l'équipe : plus de photos
   if ($('vCode').classList.contains('hidden')) show('vCode');
   banner("Le code d'équipe a changé : ouvre le nouveau lien d'installation (demande-le à la desk ou à Loïc).");
 }
@@ -1841,7 +1847,7 @@ async function refresh() {
     }
     loadPhotos();
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d.map(fixMerged); adrLoad(); rows.forEach(adrPlace); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeMoveEnd(); maybeTelAsk();
+    staff = s; rows = d.map(fixMerged); adrLoad(); rows.forEach(adrPlace); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeMoveEnd(); maybeProfil();
     offline = false; banner(''); saveCache();
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -1905,7 +1911,7 @@ function requestRender() {
 // ================= Photo de profil (livreurs et desks) =================
 // Une petite image carrée par nom, dans staff_photos. Relue toutes les 5 min : seules les photos changées sont téléchargées.
 const PH_KEY = 'v2_photos', PH_RE = /^\/9j\/[A-Za-z0-9+/]+={0,2}$/, PH_PX = 240;
-let phMap = {}, phAt = 0, phOk = false, phBusy = false;   // phOk : la base connaît les photos (sinon rien ne s'affiche)
+let phMap = {}, phAt = 0, phOk = false, phBusy = false, phListe = null;   // phOk : la base connaît les photos (sinon rien ne s'affiche) ; phListe : noms qui en ont une
 const phUrls = {};   // nom -> { at, u } : adresse courte de l'image en mémoire
 try { const j = JSON.parse(localStorage.getItem(PH_KEY) || '{}'); Object.keys(j).forEach(n => { if (j[n] && PH_RE.test(j[n].p)) phMap[n] = { p: j[n].p, at: String(j[n].at) }; }); } catch (e) { phMap = {}; }
 const phSave = () => { try { localStorage.setItem(PH_KEY, JSON.stringify(phMap)); } catch (e) { /* mémoire pleine : retéléchargées au prochain démarrage */ } };
@@ -1927,7 +1933,7 @@ async function loadPhotos(force) {
   phBusy = true; phAt = Date.now();
   try {
     const L = await apiRaw('staff_photos?select=nom,maj_at'); if (!Array.isArray(L)) return;
-    let neuf = !phOk; phOk = true;
+    let neuf = !phOk; phOk = true; phListe = L.map(x => x.nom);
     Object.keys(phMap).forEach(n => { if (!L.some(x => x.nom === n)) { delete phMap[n]; neuf = true; } });
     const vus = L.filter(x => !phMap[x.nom] || phMap[x.nom].at !== String(x.maj_at)).map(x => x.nom);
     for (let i = 0; i < vus.length; i += 15) {
@@ -1941,7 +1947,7 @@ async function loadPhotos(force) {
 async function phSend(nom, p) {   // p vide = retirer
   const t = await apiRaw('rpc/photo_set', { method: 'POST', body: { p_nom: nom, p_photo: p || null } });
   if (p) phMap[nom] = { p, at: String(t) }; else delete phMap[nom];
-  phSave(); render();
+  phSave(); render(); if (p) profFait('photo');
 }
 let phC = null;   // recadrage en cours : { img, w, h, z, x, y }
 function phClose() { phC = null; const m = $('phModal'); if (m.classList.contains('hidden')) return; m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180); }
@@ -6889,7 +6895,7 @@ function closeTip() {
   const m = $('tipModal'); m.classList.add('closing');
   setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
-$('tipModal').onclick = e => { if (e.target === $('tipModal')) { if (kpF && kpF.t !== 'plein') { if (!kpF.busy && !kpF.photo && !kpF.a && !kpF.b) kpClose(); return; } if (!telAskOpen) closeTip(); } };   // numéro manquant : toucher à côté ne ferme pas, il faut répondre
+$('tipModal').onclick = e => { if (e.target === $('tipModal')) { if (kpF && kpF.t !== 'plein') { if (!kpF.busy && !kpF.photo && !kpF.a && !kpF.b) kpClose(); return; } if (!profOpen) closeTip(); } };   // profil à compléter : toucher à côté ne ferme pas, il faut répondre
 // ---- Lien d'installation (admin → Réglages → Sécurité) : après un changement du code d'équipe ----
 function openTeamLink(fresh) {
   const link = installLink();
@@ -6952,40 +6958,68 @@ function maybeMoveAsk() {
   $('moveLater').onclick = closeTip;
   $('tipModal').classList.remove('hidden', 'closing');
 }
-// ---- Nouveauté « Mon numéro » : fenêtre pour les livreurs et desks sans numéro : à chaque ouverture de l'app tant qu'il manque, jamais en tournée ----
-const TEL_ASK_KEY = 'v2_tel_ask';   // heure du dernier « Plus tard » : tranquille pendant 1 h, puis redemandé à l'ouverture suivante
-let telAskOpen = false, telAskVu = false;
-document.addEventListener('visibilitychange', () => { if (document.hidden) telAskVu = false; else setTimeout(maybeTelAsk, 1200); });
-const TEL_ASK_SKIP = ['loic geerts', 'pc shop'];   // comptes à qui on ne la montre jamais (gérant, PC partagé)
-function maybeTelAsk() {
-  if (OLD_HOST) return;   // d'abord le déménagement ; le numéro sera demandé sur la nouvelle adresse
-  if (window.SD_TEST) return;   // version test : on ne demande pas de numéro
-  if (telAskOpen || telAskVu || document.hidden || !me || (me.role !== 'livreur' && me.role !== 'desk') || !rowsLoaded || offline) return;
-  if (TEL_ASK_SKIP.includes(nomKey(me.nom)) || !staff.some(x => nomKey(x.nom) === nomKey(me.nom)) || telOf(me.nom)) return;
-  if (Date.now() - Number(localStorage.getItem(TEL_ASK_KEY)) < 3600000) return;
-  if (rows.some(r => r.livreur === me.nom && r.statut === 'attribuee')) return;   // en tournée : on ne dérange pas
-  if ([...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden'))) return;
-  telAskOpen = telAskVu = true;
-  $('tipBody').innerHTML = `<div class="eyebrow">Il manque une info</div>
-    <div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em;margin-top:6px">Ajoute ton numéro de GSM</div>
-    <p class="tipText">${me.role === 'desk' ? "Sans ton numéro, les livreurs ne peuvent pas <b>t'appeler en un geste</b> depuis l'app pendant leur tournée." : "Sans ton numéro, la desk ne peut pas <b>t'appeler en un geste</b> depuis l'app pendant ton service."} Ça prend 10 secondes.</p>
-    <p class="tipText muted">Visible seulement par l'équipe. Tu peux le changer ou le retirer quand tu veux dans Profil → Mes infos.</p>
-    <input id="telAskIn" type="tel" inputmode="tel" autocomplete="tel" placeholder="0470 12 34 56" style="margin-top:12px;font-size:22px;text-align:center">
-    <button class="primary" style="margin-top:12px" id="telAskOk">Enregistrer mon numéro</button>
-    <button class="ghost" style="margin-top:8px;width:100%" id="telAskLater">Plus tard</button>`;
-  const done = later => { if (later) localStorage.setItem(TEL_ASK_KEY, Date.now()); telAskOpen = false;
-    const m = $('tipModal'); m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180); };
-  $('telAskLater').onclick = () => done(true);
-  $('telAskIn').onkeydown = e => { if (e.key === 'Enter') $('telAskOk').click(); };
-  $('telAskOk').onclick = async () => {
-    const t = normTel($('telAskIn').value);
-    if (!t) { toast('Numéro pas reconnu : ex. 0470 12 34 56'); $('telAskIn').focus(); return; }
-    $('telAskOk').disabled = true;
-    try { await api('staff?nom=eq.' + encodeURIComponent(me.nom), { method: 'PATCH', body: { tel: t } });
-      staff.filter(x => x.nom === me.nom).forEach(x => x.tel = t); toast('Numéro enregistré, merci'); done(false); render(); }
-    catch (e) { $('telAskOk').disabled = false; toast('Erreur réseau, réessaie'); }
-  };
-  $('tipModal').classList.remove('hidden', 'closing');
+// ---- « Complète ton profil » : photo, numéro, code pointage. Une seule fenêtre, avec seulement ce qui manque, à l'ouverture de l'app ; jamais en tournée ni sur la route ----
+const PROF_KEY = 'v2_tel_ask';   // heure du dernier « Plus tard » : tranquille pendant 1 h (24 h s'il ne manque que la photo), puis redemandé à l'ouverture suivante
+const PROF_SKIP = ['loic geerts', 'pc shop'];   // comptes à qui on ne la montre jamais (gérant, PC partagé)
+let profOpen = false, profVu = '', profCode = '';   // profVu, profCode : nom pour qui c'est déjà fait depuis l'ouverture
+document.addEventListener('visibilitychange', () => { if (document.hidden) profVu = ''; else setTimeout(maybeProfil, 1200); });
+function profManque() {   // seulement ce qui manque à coup sûr : une info pas encore reçue de la base ne compte pas
+  return [phListe && !phListe.includes(me.nom) && !phSrc(me.nom) && 'photo', !telOf(me.nom) && 'tel', me.role === 'livreur' && myCodeSet === false && 'code'].filter(Boolean);
+}
+function maybeProfil() {
+  if (OLD_HOST) return;   // d'abord le déménagement ; le reste sera demandé sur la nouvelle adresse
+  if (window.SD_TEST && !/[?&]profil\b/.test(location.search)) return;   // version test : jamais de vraies infos dans la base de test ; ?profil pour voir la fenêtre, rien n'est gardé
+  if (profOpen || document.hidden || !me || profVu === me.nom || (me.role !== 'livreur' && me.role !== 'desk') || !rowsLoaded || offline) return;
+  if (PROF_SKIP.includes(nomKey(me.nom)) || !staff.some(x => nomKey(x.nom) === nomKey(me.nom))) return;
+  const rec = me.role === 'livreur' ? staffRec(me.nom) : null;
+  if (rows.some(r => r.livreur === me.nom && r.statut === 'attribuee') || isReturning(rec) || isComing(rec)) return;   // en tournée ou sur la route : on ne dérange pas
+  if (document.querySelector('.modal:not(.hidden), .drvSheet')) return;
+  if (me.role === 'livreur' && myCodeSet === null && profCode !== me.nom) { profCode = me.nom; codeSu(); }
+  if (phBusy || codeLoad) return;   // réponse en route : on regarde au prochain passage (4 s)
+  const L = profManque(); if (!L.length) return;
+  if (Date.now() - Number(localStorage.getItem(PROF_KEY)) < (L.join() === 'photo' ? 24 : 1) * 3600000) return;
+  profOpen = true; profVu = me.nom;
+  const desk = me.role === 'desk', R = {
+    photo: `<div class="pfR pfPh" data-pf="photo"><button class="avatar" data-pfph aria-label="Choisir ma photo">${esc(initials(me.nom))}<span class="cam"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
+      <div><b>Ta photo</b><small>Pour que l'équipe te reconnaisse.</small><button class="mini" data-pfph>Choisir une photo</button></div></div>`,
+    tel: `<div class="pfR" data-pf="tel"><label for="pfTel"><b>Ton numéro de GSM</b><small>${desk ? 'Pour que les livreurs puissent t\'appeler pendant leur trajet.' : 'Pour que la desk puisse t\'appeler pendant ton service.'}</small></label>
+      <input id="pfTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="0470 12 34 56" aria-describedby="pfTelE"><em id="pfTelE" role="alert"></em></div>`,
+    code: `<div class="pfR" data-pf="code"><label for="pfCode"><b>Ton code pointage</b><small>Celui du PC du shop. Si tu oublies ton départ, la desk peut le faire pour toi.</small></label>
+      <input id="pfCode" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Code" aria-describedby="pfCodeE"><em id="pfCodeE" role="alert"></em></div>` };
+  const qui = L.join() === 'code' ? 'Visible seulement par les desks.' : 'Visible seulement par l\'équipe.' + (L.includes('code') ? ' Ton code, seulement par les desks.' : '');
+  $('tipBody').innerHTML = `<div class="name" id="tipTitle" style="font-size:24px;letter-spacing:-.03em">Complète ton profil</div>
+    <p class="tipText">${qui}</p>
+    <div class="pfL">${L.map(k => R[k]).join('')}</div>
+    <div class="pfB"><button class="ghost" id="pfLater">Plus tard</button><button class="primary" id="pfOk"></button></div>
+    <p class="tipText muted pfN">Tu peux tout changer ou retirer dans Profil → Mes infos.</p>`;
+  document.querySelectorAll('[data-pfph]').forEach(b => b.onclick = () => $('phFile').click());
+  $('pfLater').onclick = () => { localStorage.setItem(PROF_KEY, Date.now()); profClose(); };
+  $('pfOk').onclick = profSave;
+  ['pfTel', 'pfCode'].forEach(id => { const i = $(id); if (i) { i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); profSave(); } }; i.oninput = () => profErr(id, ''); } });
+  profPied(); $('tipModal').classList.remove('hidden', 'closing');
+}
+const profReste = () => [...document.querySelectorAll('.pfR:not(.ok)')].map(e => e.dataset.pf);
+function profClose() { profOpen = false; document.activeElement && document.activeElement.blur(); closeTip(); }
+function profPied() { const s = profReste().join() === 'photo'; $('pfOk').textContent = s ? 'Choisir une photo' : 'Enregistrer'; document.querySelector('.pfL').classList.toggle('seul', s); }   // plus que la photo : le grand bouton sert à la choisir
+function profErr(id, m) { const i = $(id); $(id + 'E').textContent = m; if (m) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); }
+function profFait(k) {   // une info enregistrée : sa ligne se coche, ce qui est tapé dans les autres reste ; plus rien à donner : la fenêtre se ferme
+  const e = document.querySelector(`.pfR[data-pf="${k}"]`); if (!profOpen || !e) return;
+  e.className = 'pfR ok'; e.innerHTML = `${k === 'photo' ? `<span class="avatar">${phIn(me.nom)}</span>` : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'}<b>${{ photo: 'Photo ajoutée', tel: 'Numéro enregistré', code: 'Code pointage enregistré' }[k]}</b>`;
+  if (profReste().length) return profPied();
+  $('pfOk').disabled = true; $('pfLater').classList.add('hidden'); setTimeout(() => { if (profOpen) profClose(); }, 1100);
+}
+async function profSave() {
+  if ($('pfOk').disabled) return; if (profReste().join() === 'photo') return $('phFile').click();
+  const R = profReste(), val = (k, id) => R.includes(k) ? $(id).value.trim() : '', t = val('tel', 'pfTel'), c = val('code', 'pfCode'), n = normTel(t);
+  ['pfTel', 'pfCode'].forEach(id => { if ($(id)) profErr(id, ''); });
+  const faux = (id, m) => { profErr(id, m); return id; };
+  const ko = [!t && !c && faux(R.includes('tel') ? 'pfTel' : 'pfCode', 'Remplis une case, ou touche « Plus tard ».'), t && !n && faux('pfTel', 'Numéro pas reconnu. Exemple : 0470 12 34 56'), c && !/^[0-9A-Za-z]{2,12}$/.test(c) && faux('pfCode', 'Chiffres ou lettres, de 2 à 12.')].filter(Boolean);
+  if (ko.length) return $(ko[0]).focus();
+  const rate = 'Pas enregistré. Vérifie le réseau et réessaie.'; $('pfOk').disabled = true;
+  if (t) try { await api('staff?nom=eq.' + encodeURIComponent(me.nom), { method: 'PATCH', body: { tel: n } }); staff.filter(x => x.nom === me.nom).forEach(x => x.tel = n); profFait('tel'); } catch (e) { profErr('pfTel', rate); }
+  if (c) try { if (await api('rpc/code_caisse_set', { method: 'POST', body: { p_nom: me.nom, p_code: c } }) !== true) throw new Error('code'); myCodeSet = true; profFait('code'); } catch (e) { profErr('pfCode', rate); }
+  if (profReste().length) $('pfOk').disabled = false;
+  render();
 }
 $('newClose').onclick = closeNewModal;
 $('newModal').onclick = e => { if (e.target === $('newModal')) closeNewModal(); };
