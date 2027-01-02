@@ -1918,6 +1918,7 @@ function openTeamLink(fresh) {
   $('tlOk').onclick = closeTip;
   $('tipModal').classList.remove('hidden', 'closing');
 }
+const PROF_SKIP = ['loic geerts', 'pc shop'];
 document.addEventListener('input', e => { if (e.target.id === 'histQ') { histQ = e.target.value; histSearch(); } });
 
 // ================= La coque : entrée, accueil, menu, pages =================
@@ -2066,7 +2067,8 @@ function adListe(tout) {
   if (tout) return L; const plus = adPlus(); return L.filter(x => !adFait.has(x.k) && (adDef.has(x.k) || !plus[x.k])).sort((a, b) => (b.u ? 1 : 0) - (a.u ? 1 : 0));
 }
 function adIa() { if (!aiData || aiData.credit == null || !(aiData.credit > 0)) return null; const r = (aiData.periodes || {}).recharge || {}, reste = Math.max(0, aiData.credit - (+r.cout || 0)); return { reste, pct: reste / aiData.credit * 100 }; }
-const adManque = p => p.role !== 'livreur' ? [] : [!p.code && 'code pointage', !p.tel && 'numéro'].filter(Boolean);
+const adManque = p => p.role !== 'livreur' || PROF_SKIP.includes(nomKey(p.nom)) ? []   // mêmes exceptions que « Complète ton profil »
+  : [!p.code && 'code pointage', !p.tel && 'numéro'].filter(Boolean);
 const adHb = (l, v, max, g) => `<div class="x-hb"><span>${l}</span><i class="${g ? 'g' : ''}" style="width:${Math.max(0, Math.min(100, v / (max || 1) * 100))}%"></i><b>${nKm(v)} km</b></div>`;
 const adEtapes = l => `<ol class="x-et">${l.map(x => `<li><span>${x}</span></li>`).join('')}</ol>`;
 const adPhotos = (ref, G) => G.length ? `<div class="x-ph${G.length === 1 ? ' un' : ''}">${G.map(([g, t]) => `<figure><div data-ph="${ref}" data-g="${g}">Chargement…</div><figcaption>${t}</figcaption></figure>`).join('')}</div>` : '';
