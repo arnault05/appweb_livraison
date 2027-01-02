@@ -1189,7 +1189,10 @@
   .pcTit { background: var(--card); color: var(--txt); border-bottom: 1px solid var(--line); font: 700 19px/1.2 var(--sans); letter-spacing: -.01em; padding: 6px 14px; } .pcTit b { background: none; color: var(--txt); font-size: 19px; font-weight: 800; padding: 0; min-width: 0; } :root[data-theme="dark"] .pcTit { background: var(--card); }
   .pcRow { grid-template-columns: 62px minmax(0, 1fr) auto; gap: 10px; min-height: 60px; margin: 0; padding-right: 10px; background: var(--card); border-bottom: 1px solid var(--line); } .pcRow:hover, .pcRow.hov { background: var(--soft); } .pcRow.on { background: var(--blue-l); } .pcRow:active { transform: none; }
   .pcT { background: var(--c); gap: 3px; } .pcT span { font-size: 18px; } .pcT b, :is(.u-o, .u-x) .pcT b { background: none; color: inherit; padding: 0; font-size: 16px; font-weight: 600; } :is(.u-o, .u-x) .pcT { color: #000; }
-  .pcTps { display: none; }
+  /* ligne du temps restant, comme GeoLoc : le point part à droite (30 min ou plus) et va vers la case de l'heure ; plus de ligne quand la case est noire. Elle s'arrête au bord de la case : dessous, le point rouge se perdait dans le rouge */
+  .pcList .pcRow { min-height: 66px; padding-bottom: 12px; } .pcList .pcT { margin-bottom: -12px; }
+  .pcTps, :root[data-theme="dark"] .pcTps { left: 72px; right: 12px; bottom: 6px; height: 4px; border: 0; border-radius: 2px; background: var(--line); } .pcTps:empty { display: none; }
+  .pcTps i { border-radius: 2px; } .pcTps em { top: -4px; width: 12px; height: 12px; border-width: 3px; background: var(--card); }
   .pcList .pcA { font-size: 15px; } .pcList .pcA > span { font-weight: 600; } .pcList .pcA small, :root[data-theme="dark"] .pcList .pcA small:not(.bad) { font-size: 14px; color: var(--mute); } .pcList .pcA small.bad { color: var(--warn); }
   .pcN { border-radius: 8px; } .pcE { gap: 6px; }
   .pcList .pcAdd, .pcList .pcAdd:not(:hover), :root[data-theme="dark"] .pcList .pcAdd, :root[data-theme="dark"] .pcList .pcAdd:not(:hover) { background: var(--card); border-top-color: var(--line); color: var(--blue); font-size: 16px; font-weight: 700; min-height: 54px; } .pcList .pcAdd:hover { background: var(--soft) !important; }
@@ -5897,8 +5900,8 @@ function pcRender() {
   const liste = free.filter(r => filHeure(r));
   const put = (id, h) => { const el = $(id); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
   const dl = d => fmtDelay(d).replace(/^dans /, '');   // « 56 min » suffit ; un retard reste écrit « retard … »
-  // barre du temps restant : même échelle pour toutes (pleine à PC_BARRE min ou plus), elle se vide jusqu'à l'heure prévue ; comme GeoLoc, plus de barre tout à la fin ni en retard (case noire)
-  const barre = d => d === null ? 0 : d < 2 ? 0 : Math.round(Math.min(1, d / PC_BARRE) * 100);
+  // ligne du temps restant : même échelle pour toutes (pleine à PC_BARRE min ou plus), elle se vide jusqu'à l'heure prévue ; plus de ligne en retard (case noire)
+  const barre = d => d === null || d < 0 ? null : Math.round(Math.min(1, d / PC_BARRE) * 100);
   const row = r => {
     const d = urgency(r), k = sel.findIndex(x => x.id === r.id);
     return `<button class="pcRow u-${pcUrg(r)} ${k >= 0 ? 'on' : ''}" data-a="pcPick" data-id="${r.id}" aria-pressed="${k >= 0}">
@@ -5906,7 +5909,7 @@ function pcRender() {
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
       <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}${propOn() ? `<span class="pcV ${r.prete_at ? 'on' : ''}" data-a="pcPrete" data-id="${r.id}" title="${r.prete_at ? 'Prête depuis ' + hhmm(r.prete_at) : 'Prête ?'}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6 6.6 12 13 4.6"/></svg></span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span>
-      <span class="pcTps" aria-hidden="true">${!barre(d) ? '' : `<i style="width:${barre(d)}%"></i><em style="left:calc((100% - 14px) * ${barre(d) / 100})"></em>`}</span></button>`; };
+      <span class="pcTps" aria-hidden="true">${barre(d) === null ? '' : `<i style="width:${barre(d)}%"></i><em style="left:calc((100% - 12px) * ${barre(d) / 100})"></em>`}</span></button>`; };
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
   const decor = decorVa(pool.length);
   put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span>En attente</span><b title="À attribuer">${liste.length}</b></div>`);
