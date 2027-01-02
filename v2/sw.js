@@ -24,7 +24,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of all) { if ('focus' in c) return c.focus(); }
+    for (const c of all) { if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus(); }   // une page de l'app, jamais l'admin ouvert à côté
     return self.clients.openWindow(new URL(e.notification.data.url || './', self.registration.scope).href);
   })());
 });
