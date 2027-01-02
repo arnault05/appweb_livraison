@@ -1323,6 +1323,10 @@ function renderAdminSettings() {
       <button class="prow" data-a="setDrvTake" role="switch" aria-checked="${!!s.drv_prendre}">${pIco('<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>')}
         <span class="tx">Commandes sur le téléphone des livreurs<small>${s.drv_prendre ? 'Activé : ils voient les commandes à attribuer et peuvent se les mettre' : 'Coupé : ils ne voient que leur départ et passent par le PC du shop'}</small></span>
         <span class="switch ${s.drv_prendre ? 'on' : ''}"><i></i></span></button></div>
+    ${'prop_on' in s ? `<h2>Écran PC des desks</h2><div class="card" data-key="set-prop" style="padding-top:4px;padding-bottom:4px">
+      <button class="prow" data-a="setProp" role="switch" aria-checked="${!!s.prop_on}">${pIco('<path d="M4 12.5 9 17.5 20 6.5"/>')}
+        <span class="tx">Prochain départ proposé<small>${s.prop_on ? 'Activé : la desk coche les commandes prêtes, l\'app propose le départ' : 'Coupé : ni V, ni proposition'}</small></span>
+        <span class="switch ${s.prop_on ? 'on' : ''}"><i></i></span></button></div>` : ''}
     <h2>Takeaway</h2><div class="card" data-key="set-tk" style="padding-top:4px;padding-bottom:4px">
       <button class="prow" data-a="setTkNotif" role="switch" aria-checked="${s.tk_notif !== false}">${pIco('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>')}
         <span class="tx">Notification à chaque commande Takeaway<small>${s.tk_notif !== false ? 'Activée : commune, montant, paiement, puis « liée » quand GeoLoc l\'a reçue' : 'Coupée : aucune notification Takeaway'}</small></span>
@@ -2394,6 +2398,7 @@ document.addEventListener('click', async e => {
         }
       case 'setTkNotif': try { appSettings = await rpc('admin_settings_set', { p: { tk_notif: appSettings.tk_notif === false } }); render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setDrvTake': try { appSettings = await rpc('admin_settings_set', { p: { drv_prendre: !appSettings.drv_prendre } }); render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
+      case 'setProp': try { appSettings = await rpc('admin_settings_set', { p: { prop_on: !appSettings.prop_on } }); render(); toast(appSettings.prop_on ? 'Activé. Les écrans suivent en 5 min au plus' : 'Coupé. Les écrans suivent en 5 min au plus'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setEtaAuto': try { appSettings = await rpc('admin_settings_set', { p: { eta_auto: appSettings.eta_auto === false } }); etaDraft = null; render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'etaStep': {
           const d = etaDraftOf(appSettings), k = b.dataset.k, lim = { eta_k: [0.5, 2], eta_stop: [0, 15], eta_marge_min: [-10, 20], retour_marge_min: [0, 30] }[k];

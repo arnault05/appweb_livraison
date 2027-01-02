@@ -1007,7 +1007,7 @@
   .pcCar .ca { fill: var(--car, #1b1d1b); stroke: rgba(0, 0, 0, .22); stroke-width: .8; } .pcCar .pn { fill: #1c1c1c; } .pcCar .vi { fill: #2b343b; } .pcCar .lo { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 1.2; } .pcCar.noire .vi { fill: #8db4c6; }
   :root[data-theme="dark"] .pcCar .ca { stroke: rgba(255, 255, 255, .45); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme]) .pcCar .ca { stroke: rgba(255, 255, 255, .45); } }
-  /* prête (V) et prochain départ proposé, « le ticket » : version test */
+  /* prête (V) et prochain départ proposé, « le ticket » */
   .pcV { position: relative; display: grid; place-items: center; flex: none; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 10px; box-sizing: border-box; border: 1.5px solid var(--field-line); color: var(--mute); background: var(--card); } .pcV::after { content: ''; position: absolute; inset: -11px -4px -11px -9px; } .pcV:hover { border-color: var(--blue); color: var(--blue); } .pcV.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
   #pcProp { flex: none; max-height: 60%; overflow-y: auto; } #pcProp:empty { display: none; }
   .pcTk { border-top: 1px solid var(--line); background: var(--card); padding: 11px 14px 13px; font-size: 15px; line-height: 1.3; } .pcTk.vide { color: var(--mute); } .pcTk .ko { color: var(--warn); font-weight: 700; }
@@ -1959,7 +1959,7 @@ async function refresh() {
     }
     loadPhotos();
     if (lotBusy) return;   // des changements d'ordre partent encore : on ne réécrit pas l'écran avec l'ancien état
-    staff = s; rows = d.map(fixMerged); adrLoad(); rows.forEach(adrPlace); if (PROP) propGarde(t0); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeMoveEnd(); maybeProfil();
+    staff = s; rows = d.map(fixMerged); adrLoad(); rows.forEach(adrPlace); if (propOn()) propGarde(t0); rowsLoaded = true; resolveMerged(); geoFixPool(); loadGeoStatus(); loadAppSettings(); pingMe(); maybeMoveAsk(); maybeMoveEnd(); maybeProfil();
     offline = false; banner(''); saveCache();
     if (tab === 'home' && me && Date.now() - statsAt > 30000) loadStats().then(() => requestRender()).catch(() => {});
     checkNewTour();
@@ -3325,7 +3325,8 @@ async function envoyer(who, items, left, lot) {   // items : dans l'ordre ; left
     envFin(); rentreFin();   // un envoi encore annulable juste avant : confirmé
     const avant = [...items, ...left].map(r => ({ id: r.id, sac: r.sac ?? null, tournee: r.tournee ?? null, num: numOf(r) }));
     const q = quickTarget(who), base = q.ajout ? nextSac(who, q.tour) - 1 : 0;
-    const res = await Promise.allSettled([...items.map((r, i) => patchSi(r.id, 'statut=eq.a_attribuer', { livreur: who, tournee: q.tour, sac: base + i + 1, statut: 'attribuee', lot: null })),
+    const note = propOn() ? { prop_suivie: lot == null ? propSuivie(items) : null } : {};
+    const res = await Promise.allSettled([...items.map((r, i) => patchSi(r.id, 'statut=eq.a_attribuer', { livreur: who, tournee: q.tour, sac: base + i + 1, statut: 'attribuee', lot: null, ...note })),
       ...left.map(r => patchSi(r.id, 'statut=eq.a_attribuer', { lot: null, sac: null }))]);
     const ok = i => res[i].status === 'fulfilled' && res[i].value, parties = avant.slice(0, items.length).filter((a, i) => ok(i)), prises = avant.slice(0, items.length).filter((a, i) => res[i].status === 'fulfilled' && !res[i].value);
     if (parties.length) {
@@ -4100,6 +4101,10 @@ function renderAdminSettings() {
       <button class="prow" data-a="setDrvTake" role="switch" aria-checked="${!!s.drv_prendre}">${pIco('<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>')}
         <span class="tx">Commandes sur le téléphone des livreurs<small>${s.drv_prendre ? 'Activé : ils voient les commandes à attribuer et peuvent se les mettre' : 'Coupé : ils ne voient que leur tournée et passent par le PC du shop'}</small></span>
         <span class="switch ${s.drv_prendre ? 'on' : ''}"><i></i></span></button></div>
+    ${'prop_on' in s ? `<h2>Écran PC des desks</h2><div class="card" data-key="set-prop" style="padding-top:4px;padding-bottom:4px">
+      <button class="prow" data-a="setProp" role="switch" aria-checked="${!!s.prop_on}">${pIco('<path d="M4 12.5 9 17.5 20 6.5"/>')}
+        <span class="tx">Prochain départ proposé<small>${s.prop_on ? 'Activé : la desk coche les commandes prêtes, l\'app propose le départ' : 'Coupé : ni V, ni proposition'}</small></span>
+        <span class="switch ${s.prop_on ? 'on' : ''}"><i></i></span></button></div>` : ''}
     <h2>Takeaway</h2><div class="card" data-key="set-tk" style="padding-top:4px;padding-bottom:4px">
       <button class="prow" data-a="setTkNotif" role="switch" aria-checked="${s.tk_notif !== false}">${pIco('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>')}
         <span class="tx">Notification à chaque commande Takeaway<small>${s.tk_notif !== false ? 'Activée : commune, montant, paiement, puis « liée » quand GeoLoc l\'a reçue' : 'Coupée : aucune notification Takeaway'}</small></span>
@@ -5768,9 +5773,9 @@ function pcRoule() {   // une descente à vitesse constante, puis une autre voit
   };
   go();
 }
-// ---- « Prête » et prochain départ proposé : le ticket (version test seulement) ----
+// ---- « Prête » et prochain départ proposé : le ticket ----
 // La desk coche le V quand une commande est prête. Le calcul (pas une IA) propose le départ qui fait le moins de retard cumulé, autour de la plus urgente, avec celles qui sont sur sa route.
-const PROP = !!window.SD_TEST;
+const propOn = () => !!(appSettings && appSettings.prop_on);   // Admin → Réglages : coupe tout, les écrans relisent les réglages toutes les 5 min
 // Calcul du prochain départ (le ticket). Source : ce fichier ; disp1.py le copie dans l'app entre les repères « dispatch : calcul ». Règles et valeurs : technique/PLAN-DISPATCH.md
 // Heures en minutes (n'importe quelle origine). Commande : { id, due, dif, prete, lieu } ; T(a, b) : minutes de route ; DI.shop : le shop
 const DI = { shop: { id: 'shop' }, stop: 4, prep: 0, batt: 3, max: 3, max4: 4, detour: 8, attente: 5, plus: 10, tot: 20, marge: 0, hors: 12, garde: 2, n: 6 };   // remise ; minutes entre « partir » et la route (0 : l'heure affichée est celle où le livreur quitte le shop, comme le bandeau de la carte ; 5 dans le rejeu, mesuré depuis le clic « envoyer ») ; au shop entre deux départs ; commandes par départ, et au même endroit ; détour « sur la route » (2 commandes ; + 2 min par commande en plus) ; attente ; minutes de plus pour une commande déjà en retard (au-delà, elles comptent double) ; différée « trop tôt » ; minutes ajoutées au retour (admin) ; poids d'une direction opposée ; gain minimum pour changer d'avis ; commandes comparées
@@ -5822,7 +5827,7 @@ function diProchain({ now, cmds, libres, ok = new Set(), avant = '', T, R }) {
   r.aide = r.bientot && r.bientot.lim != null ? 'attendre' : r.appel ? 'appel' : r.bientot ? 'trop tard' : '';
   return r;
 }
-const propT = {}; let propVer = 0, propBusy = false, propFail = 0, propMemo = { k: '' }, propAvant = '', propVu = '', propVuAt = 0;
+const propT = {}; let propVer = 0, propBusy = false, propFail = 0, propMemo = { k: '' }, propAvant = '', propVu = '', propVuAt = 0, propPris = '';
 const propK = p => (+p.lat).toFixed(5) + ',' + (+p.lon).toFixed(5), propP = (a, b) => propT[propK(a) + '>' + propK(b)];
 const propMin = (a, b) => { if (propK(a) === propK(b)) return 0; const v = propP(a, b); return v != null ? v * etaK() : 3 + 1.3 * Math.hypot((a.lat - b.lat) * 111.2, (a.lon - b.lon) * 70.4); };   // sans réponse du service : estimation à vol d'oiseau
 async function propCharge(L) {   // tous les temps de trajet entre le shop et les commandes, en un seul appel
@@ -5853,8 +5858,12 @@ function propCalc(free) {
 const propEdit = {};   // V touché pendant qu'une lecture était en route : la réponse, plus vieille, ne l'efface pas
 const propGarde = t0 => { for (const id in propEdit) { const e = propEdit[id], r = rows.find(x => x.id === id); if (e.fin > t0) { if (r) r.prete_at = e.v; } else delete propEdit[id]; } };
 const propV = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.6 6.6 12 13 4.6"/></svg>';
+function propSuivie(items) {   // au moment de l'envoi, pour le bilan : le départ envoyé est-il celui proposé ? null : pas de proposition
+  const v = propMemo.v; if (!pcOn() || !v || v.etat !== 'ok') return null;
+  const k = L => [...L].sort().join(), e = k(items.map(r => r.id)); return e === k(v.L.map(o => o.id)) || (!!propPris && e === k(propPris.split(',')));
+}
 function propHtml(free) {
-  if (!PROP || !free.length) return '';
+  if (!propOn() || !free.length) return '';
   const now = propNow(), k = [propVer, now, etaStop(), etaMarge(), etaK(), free.map(r => r.id + (r.prete_at || '') + r.heure_prevue + r.lat + r.lon + (addrIssue(r) ? 1 : 0)).join(), rows.filter(r => r.livreur || r.lot != null).map(r => r.id + r.statut + r.livreur + r.lot + r.sac).join(), staff.map(s => s.nom + s.retour_eta + s.vient_eta + s.est_eta + s.service_at + s.off_at).join()].join('|');
   if (propMemo.k !== k) { propMemo = { k, v: propCalc(free) }; propAvant = propMemo.v.memo || ''; }
   const v = propMemo.v, N = o => esc(numOf(o.r)), S = o => '<b>' + N(o) + '</b>', num = (o, x = '') => `<b class="pcTkN u-${pcUrg(o.r)} ${x}">${N(o)}${difPt(o.r)}</b>`, suite = L => L.map(o => num(o)).join('<i aria-hidden="true">→</i>');
@@ -5896,13 +5905,13 @@ function pcRender() {
       <span class="pcT"><span>${esc(r.heure_prevue || '--:--')}</span><b>${esc(numOf(r))}</b>${difPt(r)}</span>
       <span class="pcA"><span>${esc([r.numero, r.rue].filter(Boolean).join(' ') || 'Adresse manquante')}</span>
         <small>${d !== null ? (d < 10 ? '<em>' + dl(d) + '</em>' : dl(d)) + ' · ' : ''}${esc(villageN(r.ville))}</small>${!hasPos(r) ? '<small class="bad">Pas encore placée sur la carte</small>' : addrIssue(r) ? '<small class="bad">Adresse à vérifier</small>' : ''}</span>
-      <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}${PROP ? `<span class="pcV ${r.prete_at ? 'on' : ''}" data-a="pcPrete" data-id="${r.id}" title="${r.prete_at ? 'Prête depuis ' + hhmm(r.prete_at) : 'Prête ?'}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6 6.6 12 13 4.6"/></svg></span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span>
+      <span class="pcE">${k >= 0 ? `<span class="pcN">${k + 1}</span>` : ''}${propOn() ? `<span class="pcV ${r.prete_at ? 'on' : ''}" data-a="pcPrete" data-id="${r.id}" title="${r.prete_at ? 'Prête depuis ' + hhmm(r.prete_at) : 'Prête ?'}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6 6.6 12 13 4.6"/></svg></span>` : ''}<span class="pcI" data-a="pcInfo" data-id="${r.id}" title="Détail de la commande"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span></span>
       <span class="pcTps" aria-hidden="true">${!barre(d) ? '' : `<i style="width:${barre(d)}%"></i><em style="left:calc((100% - 14px) * ${barre(d) / 100})"></em>`}</span></button>`; };
   if (!mini) {   // petit écran : la liste est celle de l'app, sous la carte
   const decor = decorVa(pool.length);
   put('pcFil', `<div class="pcTit" role="heading" aria-level="2"><span>En attente</span><b title="À attribuer">${liste.length}</b></div>`);
   put('pcRows', free.length ? (liste.map(row).join('') || `<div class="pcVide"><div class="muted" style="padding:16px 14px 10px">Aucune commande pour ${filNow() === 'midi' ? 'le midi' : 'le soir'}.</div></div>`) + filReste(free, liste) : decor && !pool.length ? decorTexte() : `<div class="pcVide${pool.length ? '' : ' fondu'}"><div class="muted" style="padding:16px 14px 10px">${pool.length ? 'Tout est prêt à envoyer, à droite.' : 'Rien à attribuer. Les commandes de GeoLoc arrivent ici toutes seules.'}</div></div>`);
-  if (PROP) put('pcProp', propHtml(free));
+  put('pcProp', propHtml(free));
   // le décor n'existe que quand il n'y a plus aucune commande ; sinon fond de base, rien qui bouge
   if (decor) pcSc = null; else if (pool.length) { pcSc = null; put('pcDecor', ''); } else { put('pcDecor', pcScene()); pcRoule(); pcParcVa(); }
   }
@@ -6363,7 +6372,7 @@ let longPressed = false, lpTimer = null;
 document.addEventListener('pointerdown', e => {
   const sc = e.target.closest('.shopChip');
   if (sc && me && me.role === 'desk') { lpTimer = setTimeout(() => { longPressed = true; if (navigator.vibrate) navigator.vibrate(30); askDrvOff(sc.dataset.nom); }, 480); return; }
-  const t = e.target.closest('.ntile[data-id], .pcRow[data-id]'); if (!t || e.button) return;   // pas la tuile « + »
+  const t = e.target.closest('.ntile[data-id], .pcRow[data-id]'); if (!t || e.button || e.target.closest('.pcV')) return;   // pas la tuile « + »
   lpTimer = setTimeout(() => { longPressed = true; if (tab !== 'work') setTab('work'); detailId = t.dataset.id; render(); if (navigator.vibrate) navigator.vibrate(30);
     const c = $('detailCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 480);
 });
@@ -6418,13 +6427,13 @@ document.addEventListener('click', async e => {
       case 'pcPick': if (longPressed) { longPressed = false; break; } pcPick(id); break;
       case 'propPrete': if (Date.now() - propVuAt < 700) break;   // le ticket vient de changer sous le doigt
       // falls through
-      case 'pcPrete': if (longPressed) { longPressed = false; break; } if (it) { const avant = it.prete_at || null, f = { prete_at: avant ? null : new Date().toISOString() }; it.prete_at = f.prete_at; const ed = propEdit[id] = { v: f.prete_at, fin: Infinity }; pcRender();   // le V répond tout de suite
+      case 'pcPrete': longPressed = false; if (it) { const avant = it.prete_at || null, f = { prete_at: avant ? null : new Date().toISOString() }; it.prete_at = f.prete_at; const ed = propEdit[id] = { v: f.prete_at, fin: Infinity }; pcRender();   // le V répond tout de suite
         try { if (!await patchSi(id, 'statut=eq.a_attribuer', f)) { delete propEdit[id]; refresh().catch(() => {}); } ed.fin = Date.now(); } catch (x) { delete propEdit[id]; const r = rows.find(y => y.id === id); if (r) r.prete_at = avant; pcRender(); throw x; } pcRender(); } break;
       case 'propOk': if (Date.now() - propVuAt < 700) break; propOk.has(id) ? propOk.delete(id) : propOk.add(id); localStorage.setItem(PROP_OK, JSON.stringify([...propOk].slice(-40))); propVer++; pcRender(); break;
-      case 'propVoir': group.ids = b.dataset.ids.split(',').filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer' && r.lot == null)); saveGroup(); render(); break;
+      case 'propVoir': propPris = b.dataset.ids; group.ids = b.dataset.ids.split(',').filter(x => rows.some(r => r.id === x && r.statut === 'a_attribuer' && r.lot == null)); saveGroup(); render(); break;
       case 'propGo': { if (Date.now() - propVuAt < 700) break;   // la proposition vient de changer sous le doigt
         const L = b.dataset.ids.split(','); if (!L.every(x => rows.some(r => r.id === x && r.statut === 'a_attribuer' && r.lot == null))) break;
-        group.ids = L; saveGroup(); pickAt = Date.now(); dirPick = true; lotPick = false; deskAllDrivers = false; render(); break; }   // au shop ne veut pas dire libre : c'est la desk qui choisit le livreur
+        propPris = b.dataset.ids; group.ids = L; saveGroup(); pickAt = Date.now(); dirPick = true; lotPick = false; deskAllDrivers = false; render(); break; }   // au shop ne veut pas dire libre : c'est la desk qui choisit le livreur
       case 'pcInfo': if (longPressed) { longPressed = false; break; } pcInfo(id); break;
       case 'pcDecor': localStorage.setItem(DECOR_KEY, [b.dataset.v].concat(localStorage.getItem(DECOR_KEY).split(',').slice(1).filter(v => v !== b.dataset.v)).join(',')); decorFin(); pcRender(); break;
       case 'pcSat': if (pcMap && !!b.dataset.v !== (pcMap.getMapTypeId() === 'hybrid')) { const sat = !!b.dataset.v; pcMap.setOptions({ styles: sat ? pcSatStyle() : pcStyle(), mapTypeId: sat ? 'hybrid' : 'roadmap' }); pcZone.setOptions(pcZoneTrait(sat)); pcRender(); } break;
@@ -6629,6 +6638,7 @@ document.addEventListener('click', async e => {
       }
       case 'setTkNotif': try { appSettings = await rpc('admin_settings_set', { p: { tk_notif: appSettings.tk_notif === false } }); render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setDrvTake': try { appSettings = await rpc('admin_settings_set', { p: { drv_prendre: !appSettings.drv_prendre } }); render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
+      case 'setProp': try { appSettings = await rpc('admin_settings_set', { p: { prop_on: !appSettings.prop_on } }); render(); toast(appSettings.prop_on ? 'Activé. Les écrans suivent en 5 min au plus' : 'Coupé. Les écrans suivent en 5 min au plus'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'setEtaAuto': try { appSettings = await rpc('admin_settings_set', { p: { eta_auto: appSettings.eta_auto === false } }); etaDraft = null; render(); toast('Réglages enregistrés'); } catch (err) { toast('Enregistrement impossible, réessaie'); } break;
       case 'etaStep': {
         const d = etaDraftOf(appSettings), k = b.dataset.k, lim = { eta_k: [0.5, 2], eta_stop: [0, 15], eta_marge_min: [-10, 20], retour_marge_min: [0, 30] }[k];
