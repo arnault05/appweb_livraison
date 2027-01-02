@@ -6510,7 +6510,7 @@ document.addEventListener('click', async e => {
         const t = v === '' ? null : normTel(v);
         if (v !== '' && !t) { toast('Numéro pas reconnu. Exemple : 0470 12 34 56 (étranger : avec le +)'); break; }
         try { await api('staff?nom=eq.' + encodeURIComponent(me.nom), { method: 'PATCH', body: { tel: t } });
-          staff.filter(x => x.nom === me.nom).forEach(x => x.tel = t); toast(t ? 'Numéro enregistré : ' + fmtTel(t) : 'Numéro retiré'); render(); }
+          staff.filter(x => x.nom === me.nom).forEach(x => x.tel = t); toast(t ? 'Numéro enregistré' : 'Numéro retiré'); render(); }
         catch (e) { toast('Erreur réseau, réessaie'); }
         break;
       }
