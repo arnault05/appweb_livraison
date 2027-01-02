@@ -1007,7 +1007,7 @@
   /* écran PC : une ligne par livreur (points + heure de retour), qui déroule le détail de la tournée */
   /* « Au shop » (desk) sur la ligne d'un livreur qui rentre ; question « Tu as bien livré ? » (livreur) */
   .auShop { flex: none; display: inline-grid; place-items: center; min-height: 44px; margin: -6px 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--txt); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; } .auShop:hover, .auShop:active { background: var(--soft); }
-  .trow .auShop + .tcChev { margin-left: -2px; } .trow:has(.auShop) .tright { white-space: nowrap; } @media (max-width: 360px) { .trow:has(.auShop) { gap: 8px; } .trow:has(.auShop) .tdots > * { display: none; } }
+  .trow .auShop + .tcChev { margin-left: -2px; } .trow:has(.auShop) .tright { white-space: nowrap; } .trow:has(.auShop) .tdots { min-width: 0; overflow: hidden; } @media (max-width: 360px) { .trow:has(.auShop) { gap: 8px; } .trow:has(.auShop) .tdots > * { display: none; } }
   .oubliB { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; margin-top: 14px; } .oubliB button { min-height: 56px; font-size: 17px; padding: 0 6px; white-space: nowrap; }
   .tpc { border-top: 1px solid var(--line); } .tpc:first-child { border-top: 0; } .tpc .trow { width: 100%; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; justify-content: flex-start; } .tpc button.trow { cursor: pointer; } .tpc button.trow:hover .tcChev { color: var(--txt); }
   .tpc .tdots { flex-wrap: wrap; } .tpc .tcChev { flex: none; width: 18px; display: grid; } .tpc .tcChev.open { transform: rotate(180deg); } .tpc .tel { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; margin: -8px 0; border-radius: 50%; cursor: pointer; } .tpc .tel:hover { background: var(--soft); }
@@ -2627,6 +2627,7 @@ const callShell = (title, sub, inner) => `<div class="cHead"><div><div class="na
     <button class="cX" data-a="callClose" aria-label="Fermer">${X_SVG}</button></div>
   <div class="cScroll">${inner}</div>
   <button class="ghost cFoot" data-a="callClose">Fermer</button>`;
+let callFin = null;
 function openCallSheet(title, people, note, plus = '') {   // people : [{ label, sub, tel, code, nom }] (nom : pour la photo) ; null = chargement
   const codeLine = p => p.code === undefined ? '' : p.code ? `<div class="codeLine">Code pointage <b>${esc(p.code)}</b></div>` : '<div class="codeLine off">Pas de code pointage encodé</div>';
   const noms = (people || []).map(p => p.nom || ''), tete = p => `<div class="cQui">${avi(p.nom || p.label, noms, 50)}<div class="cInfo"><b>${esc(p.label)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}`;
@@ -2637,11 +2638,11 @@ function openCallSheet(title, people, note, plus = '') {   // people : [{ label,
   $('callBody').innerHTML = callShell(title, '', (people === null ? '<div class="loading" style="padding:18px 0"><div class="spin"></div></div>'
       : people.length ? `<div class="callList">${people.map(row).join('')}</div>` : '')
     + (note ? `<div class="muted" style="margin-top:10px;font-size:14px">${esc(note)}</div>` : '') + plus);
-  $('callModal').classList.remove('hidden', 'closing');
+  clearTimeout(callFin); $('callModal').classList.remove('hidden', 'closing');
 }
 function closeCall() {
   const m = $('callModal'); if (m.classList.contains('hidden')) return;
-  m.classList.add('closing'); setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
+  m.classList.add('closing'); clearTimeout(callFin); callFin = setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); }, 180);
 }
 // ---- Code pointage des livreurs (« départ en livraison » sur le PC) : encodé dans le profil, lu seulement par l'écran desk ----
 let deskCodes = null, deskCodesAt = 0, myCodeSet = null;
